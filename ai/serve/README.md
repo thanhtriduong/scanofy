@@ -1,9 +1,13 @@
 # Chạy inference service cho Chandra và Vintern
 
-Backend Scanofy không cần cài thêm model/venv để gọi hai engine này: adapter dùng
-HTTP OpenAI-compatible. Model chạy trên máy inference riêng. Hiện máy phát triển
-chỉ có PyTorch CPU và chưa có endpoint; các công thức triển khai dưới đây **chưa
-được chạy/benchmark trên GPU trong dự án**. Không có tài nguyên cloud nào được tạo.
+**Cập nhật:** Vintern đã chạy được trên CPU Windows local, không cần GPU cho demo
+ảnh ngắn. Xem [hướng dẫn Vintern CPU đã kiểm chứng](VINTERN_CPU.md). Phần GPU bên
+dưới vẫn là recipe triển khai chưa được kiểm chứng trong dự án.
+
+Adapter Scanofy dùng HTTP OpenAI-compatible. Vintern CPU hiện có thể chạy thành
+service riêng ngay trên máy phát triển; các recipe GPU dưới đây dùng môi trường
+inference phù hợp và **chưa được chạy/benchmark trên GPU trong dự án**.
+Không có tài nguyên cloud nào được tạo.
 
 ## Chandra
 

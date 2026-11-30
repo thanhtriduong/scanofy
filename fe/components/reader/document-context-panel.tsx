@@ -117,6 +117,19 @@ function OutlinePanel({
           </div>
         )}
 
+        {outline.length === 0 && blocks.length > 0 && geometryCount === 0 && (
+          <section aria-label="Nội dung trích xuất" className="mt-3 space-y-2">
+            <h3 className="px-3 text-xs font-medium text-muted-foreground">Nội dung trích xuất</h3>
+            <p className="px-3 text-xs leading-5 text-muted-foreground">Chọn đoạn để đọc nội dung. Engine chưa cung cấp tọa độ để đánh dấu trên trang.</p>
+            {blocks.map((block) => (
+              <button key={block.id} type="button" onClick={() => onNavigate(block)} className="w-full rounded-lg border border-border px-3 py-3 text-left transition-colors hover:bg-surface">
+                <span className="line-clamp-3 text-sm leading-5">{block.text || "Block không chứa văn bản"}</span>
+                <span className="mt-2 block text-xs text-muted-foreground">Trang {block.page_number}</span>
+              </button>
+            ))}
+          </section>
+        )}
+
         <details className="mt-4 rounded-lg border border-border bg-surface">
           <summary className="cursor-pointer px-3 py-3 text-sm font-medium">
             Kiểm tra dữ liệu trích xuất

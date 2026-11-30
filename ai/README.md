@@ -22,8 +22,8 @@ Hiện tại các adapter OCR cũ vẫn nằm trong `be/app/services` để gi�
 chạy. Chúng sẽ được tách dần sang `ai` sau khi data contract page/block/span được
 chốt; không di chuyển hàng loạt trước khi có test bảo vệ.
 
-Ngày 30/11/2026: MinerU/PaddleOCR chạy local; Chandra/Vintern có adapter HTTP nhưng
-chưa có inference service thực tế. Xem [cách triển khai service](serve/README.md)
+Ngày 30/11/2026: MinerU/PaddleOCR chạy local; Vintern CPU đã qua model smoke thật
+và luồng upload API. Chandra còn chờ service/model smoke. Xem [cách triển khai service](serve/README.md)
 và [trạng thái multi-engine](../docs/MULTI_ENGINE.md). Không cần cài các dependency
 GPU/model vào venv backend để dùng adapter HTTP.
 

@@ -7,11 +7,12 @@
 | MinerU | Registry + adapter/normalizer | CLI trong `be/.venv` | Model thật, upload/preview/artifact |
 | PaddleOCR | Registry + adapter/normalizer | CPU worker trong cùng venv | Model thật, upload/preview/artifact |
 | Chandra | Service adapter + layout normalizer | Cần endpoint inference | Contract/HTTP fixture đã qua; chưa chạy model thật |
-| Vintern | Service adapter + text normalizer | Cần endpoint inference, mặc định tắt | Contract/HTTP fixture đã qua; chưa chạy model thật |
+| Vintern | Service adapter + text normalizer | CPU local port 8012 trên máy phát triển | Model thật qua ảnh hai dòng + upload/preview/artifact; xem `../ai/serve/VINTERN_CPU.md` |
 
-**Không tuyên bố cả bốn model đã sẵn sàng inference.** User chưa có Chandra/Vintern
-server; máy hiện chỉ có PyTorch CPU. Code tích hợp, UI và orchestration đã có;
-triển khai service và model smoke của hai engine mới là bước còn thiếu.
+**Không tuyên bố cả bốn model đã sẵn sàng inference.** Chandra chưa có server/model
+smoke thật. Vintern nay đã có service CPU local, dùng weights/cache trên ổ D và
+runtime dependency riêng trong thư mục, không tạo thêm venv hay đổi thư viện backend.
+Mẫu Vintern đã qua là ảnh ngắn, chưa phải benchmark tài liệu dài/tiếng Việt diện rộng.
 
 ## Cách dùng trên web
 
@@ -123,8 +124,10 @@ routing policy và tên trong lựa chọn API/UI. Chưa có plugin discovery đ
   SQLite/storage riêng. MinerU/PaddleOCR chạy thật; Chandra/Vintern dùng HTTP fixture
   được đánh dấu rõ. Fallback endpoint 503 → PaddleOCR thật và reprocess thất bại
   giữ published snapshot đều qua. **Không phải bằng chứng chất lượng hai VLM mới.**
-- `python -m tests.live_vision_model_smoke --engine ... --input ...`: công cụ chạy
-  model thật sau khi service có; chưa chạy vì chưa có endpoint.
+- `python -m tests.live_vision_model_smoke --engine ... --input ...`: đã chạy với
+  Vintern CPU thật; Chandra chưa chạy model thật.
+- `python -m tests.live_vintern_cpu_smoke`: Vintern CPU thật qua API upload,
+  database, worker, normalizer, preview và artifact; khoảng 23,3 giây cho mẫu hai dòng.
 
 Chưa có ensemble, chia engine theo trang/vùng, benchmark CER/WER, durable queue,
 cancellation hoặc giới hạn tổng concurrency. Các mục này không được đánh dấu đã

@@ -17,7 +17,7 @@ Vai trò ưu tiên sau đây là chính sách dự kiến, cần benchmark để
 | MinerU | Document parsing, PDF số, bảng/công thức | Đã đăng ký, chạy thật |
 | PaddleOCR | OCR văn bản in, phát hiện vùng chữ | Đã đăng ký, CPU ảnh/PDF scan; xem `PADDLEOCR_PIPELINE.md` |
 | Chandra | Chữ viết tay, biểu mẫu và layout phức tạp | Service adapter đã đăng ký; chờ endpoint/model smoke thật |
-| Vintern | OCR/đối chiếu tiếng Việt, tài liệu đặc thù | Service adapter đã đăng ký; chờ endpoint/model smoke thật |
+| Vintern | OCR/đối chiếu tiếng Việt, tài liệu đặc thù | CPU local đã qua model smoke thật trên ảnh ngắn; xem `../ai/serve/VINTERN_CPU.md` |
 
 ## Luồng đã triển khai — batch nền tảng
 

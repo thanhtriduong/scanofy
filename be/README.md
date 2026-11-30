@@ -85,7 +85,9 @@ Install its optional dependencies in the existing environment:
 
 See [PaddleOCR setup, geometry and real smoke results](../docs/PADDLEOCR_PIPELINE.md).
 Chandra and Vintern service adapters are registered; they require configured
-OpenAI-compatible inference endpoints. Their real models have not been tested here.
+OpenAI-compatible inference endpoints. Vintern has now passed real CPU inference
+and the upload pipeline on a short synthetic image; Chandra remains untested.
+See [Vintern CPU setup and measurements](../ai/serve/VINTERN_CPU.md).
 See [multi-engine usage, readiness and attempt history](../docs/MULTI_ENGINE.md).
 
 After updating, run the additive migration before starting the API:

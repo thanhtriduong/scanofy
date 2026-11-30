@@ -66,7 +66,7 @@ Tài liệu đầu vào
 - [x] File Profiler v1 đo PDF page/text/image evidence, ảnh và DOCX; chữ viết tay chưa biết giữ null.
 - [x] MinerU 4 normalizer giữ Page/Block/Span và bbox 0–1 hợp lệ.
 - [x] Chandra service adapter/normalizer đã có; triển khai endpoint và model smoke thật còn chờ.
-- [x] PaddleOCR CPU adapter cho ảnh/PDF scan đã chạy thật; Vintern service adapter đã có, chờ kiểm chứng model thật.
+- [x] PaddleOCR CPU adapter cho ảnh/PDF scan đã chạy thật; Vintern CPU local đã kiểm chứng model thật trên ảnh ngắn.
 - [x] Đã có backend unit/API tests và script kiểm tra toàn dự án.
 - [x] Có PDF.js viewer cuộn liên tục, block overlay và mục lục heading.
 - [ ] Hierarchy tree có quan hệ cha–con chưa triển khai.
@@ -164,6 +164,7 @@ block có bbox; API trả dữ liệu đủ để vẽ overlay.
 - [x] Chandra adapter cho ảnh/PDF qua inference service; layout normalizer và HTTP fixture đã qua.
 - [x] Vintern-1B remote inference wrapper; giữ geometry/confidence null khi model không cung cấp.
 - [ ] Triển khai endpoint Chandra/Vintern và chạy model thật trên dữ liệu pilot; xem `ai/serve/README.md`.
+  Vintern CPU local đã qua smoke ảnh hai dòng + upload/preview/artifact; Chandra và tập pilot còn chờ. Xem `ai/serve/VINTERN_CPU.md`.
 - [x] Thêm lựa chọn upload: tự động, văn bản in, chữ viết tay, hỗn hợp; chọn engine cụ thể và reprocess không upload lại.
 - [ ] Tiền xử lý ảnh: rotate, perspective correction, deskew, contrast, denoise.
   Đã có EXIF và PDF native rotation/CropBox; perspective/deskew/contrast/denoise chưa triển khai.

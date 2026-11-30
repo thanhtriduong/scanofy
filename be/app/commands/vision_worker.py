@@ -136,9 +136,14 @@ def run(engine, source, output):
                 raise RuntimeError("Inference returned empty OCR text; not publishing an empty generation.")
             (output / f"page-{number:04d}.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
             pages.append({"page_number": number, "width": width, "height": height, "transform": transform,
-                          "response_text": text, "served_model": data.get("model"), "chunks": parse_vision_text(engine, text)})
+                          "response_text": text, "served_model": data.get("model"),
+                          "inference_metadata": data.get("scanofy") if isinstance(data.get("scanofy"), dict) else None,
+                          "chunks": parse_vision_text(engine, text)})
+    revisions = {(p.get("inference_metadata") or {}).get("revision") for p in pages
+                 if isinstance((p.get("inference_metadata") or {}).get("revision"), str)}
     raw = {"schema": "scanofy.vision.v1", "engine": engine,
-           "metadata": {"model": model, "transport": "openai_chat", "prompt_version": "ocr-v1"}, "pages": pages}
+           "metadata": {"model": model, "model_revision": next(iter(revisions)) if len(revisions) == 1 else None,
+                        "transport": "openai_chat", "prompt_version": "ocr-v1"}, "pages": pages}
     validate_vision_output(raw)
     (output / "vision.json").write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
     (output / "markdown.md").write_text("\n\n---\n\n".join("\n\n".join(c["text"] for c in p["chunks"]) for p in pages), encoding="utf-8")

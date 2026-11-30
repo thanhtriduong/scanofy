@@ -26,6 +26,9 @@ pnpm-debug.log*
 # Runtime files and OCR artifacts
 be/storage/
 tmp/
+ai/runtime/
+ai/models/
+ai/.cache/
 
 # Git migration backups
 .git-migration/
