@@ -15,6 +15,7 @@ from app.models.block import Block
 from app.models.span import Span
 from app.services.file_profiler import FileProfiler
 from app.services.engine_orchestrator import EngineOrchestrator, default_orchestrator
+from app.schemas.processing import ProcessingOptions
 
 
 class DocumentProcessingService:
@@ -42,58 +43,80 @@ class DocumentProcessingService:
             job.current_step = "routing"
             self.db.commit()
 
-            plan = self.orchestrator.plan(profile)
+            options = ProcessingOptions.model_validate(job.options or {})
+            plan = self.orchestrator.plan({**profile, "content_hint": options.content_hint},
+                                          None if options.engine == "auto" else options.engine)
+            previous_published = (document.router_decision or {}).get("published_output_id")
             document.router_decision = {
                 "engine": plan.engine, "reason": plan.reason, "fallback_engine": None,
-                "plan": plan.to_dict(),
+                "plan": plan.to_dict(), "published_output_id": previous_published,
             }
+            job.attempts = []
             self.db.commit()
 
-            if plan.status == "ready":
-                job.current_step = f"{plan.engine}_parsing"
+            candidates = [plan]
+            if options.fallback_engine and options.fallback_engine != plan.engine:
+                candidates.append(self.orchestrator.plan(profile, options.fallback_engine))
+            for candidate in candidates:
+                attempt = {"engine": candidate.engine, "plan": candidate.to_dict(),
+                           "started_at": datetime.now(timezone.utc).isoformat(), "status": "running"}
+                job.attempts = [*(job.attempts or []), attempt]
+                job.current_step = f"{candidate.engine}_parsing"
+                document.status = "processing"
                 self.db.commit()
-                ocr_result = self._run_async(self.orchestrator.execute(plan, file_path))
+                if candidate.status != "ready":
+                    self._finish_attempt(job, "unavailable", candidate.unavailable_reason or "Engine not registered.")
+                    self.db.commit()
+                    continue
+                try:
+                    ocr_result = self._run_async(self.orchestrator.execute(candidate, file_path))
+                    raw = dict(ocr_result["raw_output"])
+                    raw["_scanofy"] = {**raw.get("_scanofy", {}), "orchestration": {
+                        "job_id": job.id, "attempt": len(job.attempts), "plan": candidate.to_dict()}}
+                    ocr_result = {**ocr_result, "raw_output": raw}
+                    ocr_output = OCROutput(document_id=document.id, engine=candidate.engine,
+                        raw_output=raw, markdown_output=ocr_result.get("markdown_output"),
+                        average_confidence=ocr_result.get("average_confidence"))
+                    self.db.add(ocr_output)
+                    self.db.flush()
+                    job.attempts = [*job.attempts[:-1], {**job.attempts[-1], "output_id": ocr_output.id}]
+                    job.current_step = "normalizing"
+                    document.status = "normalizing"
+                    self.db.commit()
+                    normalized = self.orchestrator.normalize(ocr_result)
+                    if profile.get("page_count") is not None and len(normalized["pages"]) != profile["page_count"]:
+                        raise RuntimeError("Engine page count differs from the original document; normalized output was not published.")
+                    measured_pages = {p["page_number"]: p for p in profile.get("pages", [])}
+                    for page in normalized.get("pages", []):
+                        if page["page_number"] in measured_pages:
+                            page.update({key: measured_pages[page["page_number"]].get(key) for key in ("width", "height", "rotation")})
+                    with self.db.begin_nested():
+                        self._persist_normalized_output(document.id, normalized, ocr_output.id)
+                    document.router_decision = {"engine": candidate.engine, "reason": candidate.reason,
+                        "fallback_engine": options.fallback_engine, "plan": candidate.to_dict(),
+                        "primary_engine": plan.engine, "published_output_id": ocr_output.id}
+                    document.status = "parsed"
+                    job.current_step = "parsed"
+                    job.error_message = None
+                    self._finish_attempt(job, "completed")
+                    job.status = "completed"
+                    job.finished_at = datetime.now(timezone.utc)
+                    self.db.commit()
+                    return
+                except Exception as exc:
+                    self.db.rollback()
+                    self._finish_attempt(job, "failed", str(exc).strip() or type(exc).__name__)
+                    self.db.commit()
 
-                raw = dict(ocr_result["raw_output"])
-                raw["_scanofy"] = {
-                    **raw.get("_scanofy", {}),
-                    "orchestration": {"job_id": job.id, "plan": plan.to_dict()},
-                }
-                ocr_result = {**ocr_result, "raw_output": raw}
+            failures = [a for a in job.attempts or [] if a["status"] == "failed"]
+            document.status = "failed" if failures else "awaiting_ocr"
+            job.current_step = document.status
+            job.error_message = (job.attempts or [{}])[-1].get("error_message")
 
-                ocr_output = OCROutput(
-                    document_id=document.id,
-                    engine=plan.engine,
-                    raw_output=ocr_result["raw_output"],
-                    markdown_output=ocr_result.get("markdown_output"),
-                    average_confidence=ocr_result.get("average_confidence"),
-                )
-                self.db.add(ocr_output)
-                self.db.flush()
-
-                job.current_step = "normalizing"
-                document.status = "normalizing"
-                self.db.commit()
-
-                normalized = self.orchestrator.normalize(ocr_result)
-                if profile.get("page_count") is not None and len(normalized["pages"]) != profile["page_count"]:
-                    raise RuntimeError("Engine page count differs from the original document; normalized output was not published.")
-                measured_pages = {page["page_number"]: page for page in profile.get("pages", [])}
-                for page in normalized.get("pages", []):
-                    measured = measured_pages.get(page["page_number"])
-                    if measured is not None:
-                        for field in ("width", "height", "rotation"):
-                            page[field] = measured.get(field)
-                self._persist_normalized_output(document.id, normalized, ocr_output.id)
-                document.status = "parsed"
-                job.current_step = "parsed"
-            else:
-                job.current_step = "awaiting_ocr"
-                document.status = "awaiting_ocr"
-
-            job.status = "completed"
+            job.status = "failed" if failures else "completed"
             job.finished_at = datetime.now(timezone.utc)
             self.db.commit()
+
         except Exception as exc:
             self.db.rollback()
             job = self.db.get(DocumentJob, job_id)
@@ -105,6 +128,11 @@ class DocumentProcessingService:
             if document is not None:
                 document.status = "failed"
             self.db.commit()
+
+    @staticmethod
+    def _finish_attempt(job, status, error=None):
+        job.attempts = [*job.attempts[:-1], {**job.attempts[-1], "status": status,
+            "finished_at": datetime.now(timezone.utc).isoformat(), "error_message": error[:2048] if error else None}]
 
     def _persist_normalized_output(self, document_id: str, normalized: dict, parse_run_id: str | None = None) -> None:
         # Replace the normalized snapshot in one transaction. Reuse source IDs

@@ -36,6 +36,7 @@ class EngineBinding:
     adapter: OCRAdapter
     validate_raw: Callable[[dict], None]
     normalize: Callable[[dict], dict]
+    unavailable_reason: Callable[[], str | None] | None = None
 
 
 class EngineRegistry:
@@ -71,9 +72,10 @@ class ExecutionPlan:
     status: Literal["ready", "awaiting_engine"]
     task: str = "document_extraction"
     scope: str = "document"
-    policy_version: str = "routing-v1"
+    policy_version: str = "routing-v2"
     contract_version: str = "orchestration-v1"
     max_attempts: int = 1
+    unavailable_reason: str | None = None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -97,7 +99,18 @@ class EngineOrchestrator:
             return ExecutionPlan(name, decision["reason"], input_type, "awaiting_engine")
         if input_type not in binding.spec.input_types or "document_extraction" not in binding.spec.tasks or binding.spec.scope != "document":
             raise ValueError(f"Engine {name} does not support document extraction for {input_type}.")
+        unavailable = binding.unavailable_reason() if binding.unavailable_reason else None
+        if unavailable:
+            return ExecutionPlan(name, decision["reason"], input_type, "awaiting_engine", unavailable_reason=unavailable)
         return ExecutionPlan(name, decision["reason"], input_type, "ready")
+
+    def catalog(self) -> list[dict]:
+        catalog = []
+        for spec in self.registry.specs():
+            binding = self.registry.require(spec.name)
+            reason = binding.unavailable_reason() if binding.unavailable_reason else None
+            catalog.append({**asdict(spec), "available": reason is None, "unavailable_reason": reason})
+        return catalog
 
     async def execute(self, plan: ExecutionPlan, file_path: Path) -> dict:
         if plan.status != "ready":
@@ -126,14 +139,26 @@ def default_orchestrator() -> EngineOrchestrator:
     from app.services.ocr_engines.mineru_adapter import MinerUAdapter
     from app.services.ocr_engines.paddleocr_adapter import PaddleOCRAdapter
     from app.services.paddleocr_normalizer import validate_paddle_output, normalize_paddle_output
+    from app.services.ocr_engines.chandra_adapter import ChandraAdapter
+    from app.services.ocr_engines.vintern_adapter import VinternAdapter
+    from app.services.vision_normalizer import validate_vision_output, normalize_vision_output
+    from app.services.engine_readiness import unavailable_reason
 
     registry = EngineRegistry()
     registry.register(EngineBinding(
         EngineSpec("mineru", "document_parsing", ("pdf", "docx")),
         MinerUAdapter(), MinerUAdapter.validate_output, Normalizer().normalize,
+        lambda: unavailable_reason("mineru"),
     ))
     registry.register(EngineBinding(
         EngineSpec("paddleocr", "general_ocr", ("pdf", "jpg", "jpeg", "png", "webp")),
         PaddleOCRAdapter(), validate_paddle_output, normalize_paddle_output,
+        lambda: unavailable_reason("paddleocr"),
     ))
+    for adapter, role in ((ChandraAdapter(), "advanced_ocr"), (VinternAdapter(), "vietnamese_ocr")):
+        registry.register(EngineBinding(
+            EngineSpec(adapter.engine_name, role, ("pdf", "jpg", "jpeg", "png", "webp")),
+            adapter, validate_vision_output, normalize_vision_output,
+            lambda name=adapter.engine_name: unavailable_reason(name),
+        ))
     return EngineOrchestrator(registry)

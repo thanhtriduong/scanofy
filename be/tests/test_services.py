@@ -34,6 +34,7 @@ def test_repeated_normalization_preserves_ids_and_updates_content(db_session):
 
 
 def test_pipeline_publishes_parsed_output_after_normalization(db_session, tmp_path, monkeypatch):
+    monkeypatch.setattr("app.services.engine_readiness.unavailable_reason", lambda _name: None)
     from app.models.document_job import DocumentJob
     from app.models.ocr_output import OCROutput
     source = tmp_path / "lesson.pdf"

@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { deleteDocument, listDocuments, uploadDocument } from "@/lib/api";
 import { formatDocumentDate } from "@/lib/document-ui";
 import type { DocumentRecord } from "@/types/documents";
+import { defaultProcessingOptions } from "@/components/library/processing-options-fields";
 
 export function LibraryWorkspace() {
   const router = useRouter();
@@ -18,6 +19,7 @@ export function LibraryWorkspace() {
   const [filter, setFilter] = useState("all");
   const [showUpload, setShowUpload] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [options, setOptions] = useState(defaultProcessingOptions);
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +52,7 @@ export function LibraryWorkspace() {
     if (!file || uploading) return;
     setUploading(true); setError(null);
     try {
-      const result = await uploadDocument(file);
+      const result = await uploadDocument(file, options);
       router.push(`/documents/${result.document.id}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Không thể tải tài liệu lên.");
@@ -73,7 +75,7 @@ export function LibraryWorkspace() {
           </header>
           {error && <p role="alert" className="mt-5 rounded-lg bg-danger-soft p-4 text-sm text-danger">{error}</p>}
           {showUpload && <div className="mt-6" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (!uploading) setFile(event.dataTransfer.files[0] ?? null); }}>
-            <UploadPanel selectedFile={file} isUploading={uploading} onFileChange={(event) => setFile(event.target.files?.[0] ?? null)} onSubmit={upload} />
+            <UploadPanel selectedFile={file} isUploading={uploading} options={options} onOptionsChange={setOptions} onFileChange={(event) => setFile(event.target.files?.[0] ?? null)} onSubmit={upload} />
           </div>}
           <div className="my-6 flex flex-wrap items-end gap-3">
             <label className="min-w-48 flex-1 text-xs text-muted-foreground">Tìm tài liệu<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm theo tên tài liệu" className="mt-2 block h-10 w-full rounded-full border bg-background px-4 text-sm text-foreground" /></label>

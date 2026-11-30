@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, ArrowLeft, FileText, LoaderCircle } from "lucide-react";
 
 import { DocumentContextPanel } from "@/components/reader/document-context-panel";
+import { ProcessingTools } from "@/components/reader/processing-tools";
 import { PdfDocumentViewer } from "@/components/reader/pdf-document-viewer";
 import { AppSidebar } from "@/components/shell/app-sidebar";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -126,6 +127,11 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
           <StatusBadge status={preview.document.status} />
         </header>
 
+        <ProcessingTools document={preview.document} onQueued={() => {
+          setPreview((current) => current ? { ...current, document: { ...current.document, status: "uploaded" } } : current);
+          setProcessingError(null);
+          setSelectedBlockId(null);
+        }} />
         <main className="grid min-h-[calc(100vh-4rem)] xl:grid-cols-[minmax(0,1fr)_380px]">
           <section className="min-w-0 bg-surface p-3 sm:p-5" aria-label="Tài liệu gốc">
             <div className="mb-3 flex items-center justify-between gap-3">

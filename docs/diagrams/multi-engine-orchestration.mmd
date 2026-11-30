@@ -1,0 +1,22 @@
+flowchart TD
+    A[Library: upload hoặc Reader: phân tích lại] --> B[Job: engine, loại nội dung, fallback]
+    B --> C[Profiler: evidence từ file gốc]
+    C --> D[Routing Policy và Registry]
+    D --> E{Engine sẵn sàng theo cấu hình?}
+    E -->|Có| F[Attempt chính: một lần]
+    E -->|Không| W[awaiting_ocr hoặc fallback đã chọn]
+    F --> M[MinerU: document parsing]
+    F --> P[PaddleOCR: OCR chữ in]
+    F --> H[Chandra service: layout và viết tay]
+    F --> V[Vintern service: văn bản tiếng Việt]
+    M & P & H & V --> R[Raw validator, artifact và provenance]
+    R --> N[Normalizer riêng về Page / Block / Span]
+    N --> Q[Contract, số trang và giao dịch lưu snapshot]
+    Q --> S[Publish output ID; parsed]
+    F & R & N & Q -->|Lỗi| X{Còn fallback khác engine chưa chạy?}
+    X -->|Có, tối đa một lần| Y[Attempt dự phòng]
+    Y --> R
+    X -->|Không| Z[failed; giữ snapshot cũ và file gốc]
+    S & Z --> U[Workspace: đọc, nguồn và lịch sử attempts]
+    H -.-> T[Chandra/Vintern: adapter đã có; chưa kiểm chứng model thật]
+    V -.-> T

@@ -2,12 +2,16 @@ import { ChangeEvent, FormEvent } from "react";
 import { FileText, Loader2, Upload } from "lucide-react";
 
 import { formatBytes } from "@/lib/document-ui";
+import { ProcessingOptionsFields } from "@/components/library/processing-options-fields";
+import type { ProcessingOptions } from "@/types/documents";
 
 type UploadPanelProps = {
   selectedFile: File | null;
   isUploading: boolean;
   onFileChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  options: ProcessingOptions;
+  onOptionsChange: (options: ProcessingOptions) => void;
 };
 
 export function UploadPanel({
@@ -15,6 +19,8 @@ export function UploadPanel({
   isUploading,
   onFileChange,
   onSubmit,
+  options,
+  onOptionsChange,
 }: UploadPanelProps) {
   return (
     <form
@@ -55,6 +61,7 @@ export function UploadPanel({
         />
       </label>
 
+      <ProcessingOptionsFields value={options} onChange={onOptionsChange} disabled={isUploading} fileType={selectedFile?.name.split(".").pop()?.toLowerCase()} />
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">
           File gốc luôn được giữ lại để đối chiếu nguồn.

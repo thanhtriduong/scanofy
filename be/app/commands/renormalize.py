@@ -36,6 +36,7 @@ def renormalize(db, document_id: str, apply: bool = False, reprofile: bool = Fal
         if reprofile:
             document.profile = profile
         document.status = "parsed"
+        document.router_decision = {**(document.router_decision or {}), "engine": output.engine, "published_output_id": output.id}
         db.commit()
     return summary
 

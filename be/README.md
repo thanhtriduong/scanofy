@@ -84,4 +84,12 @@ Install its optional dependencies in the existing environment:
 ```
 
 See [PaddleOCR setup, geometry and real smoke results](../docs/PADDLEOCR_PIPELINE.md).
-Chandra and Vintern remain unintegrated.
+Chandra and Vintern service adapters are registered; they require configured
+OpenAI-compatible inference endpoints. Their real models have not been tested here.
+See [multi-engine usage, readiness and attempt history](../docs/MULTI_ENGINE.md).
+
+After updating, run the additive migration before starting the API:
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic upgrade head
+```

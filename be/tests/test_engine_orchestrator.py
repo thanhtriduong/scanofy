@@ -58,8 +58,9 @@ def test_planner_keeps_unintegrated_engine_pending():
     assert plan.engine == "chandra"
     assert plan.status == "awaiting_engine"
     assert plan.max_attempts == 1
+    assert orchestrator.plan(profile, "chandra").status == "awaiting_engine"
     with pytest.raises(ValueError, match="not registered"):
-        orchestrator.plan(profile, "chandra")
+        orchestrator.plan(profile, "unregistered")
 
 
 def test_planner_checks_capabilities_and_manual_choice():
@@ -123,5 +124,5 @@ def test_new_engine_uses_existing_persistence_without_service_branch(db_session,
     output = db_session.scalars(select(OCROutput).where(OCROutput.document_id == document.id)).one()
     assert output.engine == "example"
     assert output.raw_output["_scanofy"]["orchestration"]["job_id"] == job.id
-    assert document.router_decision["plan"]["policy_version"] == "routing-v1"
+    assert document.router_decision["plan"]["policy_version"] == "routing-v2"
     assert db_session.scalars(select(Page).where(Page.document_id == document.id)).one().raw_text == "Lesson"

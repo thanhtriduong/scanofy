@@ -17,11 +17,14 @@ class DocumentRouter:
         scan_score = profile.get("scan_score") or 0
         handwriting_score = profile.get("handwriting_score") or 0
 
-        if handwriting_score >= 0.4:
-            return asdict(RouterDecision(engine="chandra", reason="explicit_handwriting_signal"))
-
         if file_type == "docx":
             return asdict(RouterDecision(engine="mineru", reason="docx_document"))
+
+        if profile.get("content_hint") in {"handwritten", "mixed"}:
+            return asdict(RouterDecision(engine="chandra", reason="user_content_hint"))
+
+        if handwriting_score >= 0.4:
+            return asdict(RouterDecision(engine="chandra", reason="explicit_handwriting_signal"))
 
         if file_type == "pdf" and profile.get("classification") == "mixed":
             return asdict(RouterDecision(engine="mineru", reason="mixed_pdf_requires_page_aware_parsing"))

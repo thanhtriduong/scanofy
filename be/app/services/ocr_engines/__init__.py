@@ -1,1 +1,1 @@
-"""OCR engine placeholders."""
+"""OCR adapters for local runtimes and configured inference services."""

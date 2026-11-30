@@ -17,10 +17,34 @@ export type DocumentJob = {
   job_type: string;
   status: string;
   current_step: string | null;
+  options?: ProcessingOptions | null;
+  attempts?: EngineAttempt[] | null;
   error_message: string | null;
   started_at: string | null;
   finished_at: string | null;
   created_at: string;
+};
+
+export type EngineName = "mineru" | "paddleocr" | "chandra" | "vintern";
+export type ProcessingOptions = {
+  engine: "auto" | EngineName;
+  content_hint: "auto" | "printed" | "handwritten" | "mixed";
+  fallback_engine: EngineName | null;
+};
+export type EngineInfo = {
+  name: EngineName;
+  role: string;
+  input_types: string[];
+  available: boolean;
+  unavailable_reason: string | null;
+};
+export type EngineAttempt = {
+  engine: string;
+  status: string;
+  started_at: string;
+  finished_at?: string;
+  error_message?: string | null;
+  output_id?: string;
 };
 
 export type FileProfile = {

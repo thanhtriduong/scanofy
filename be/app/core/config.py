@@ -3,6 +3,7 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
+from pydantic import SecretStr
 
 BE_ROOT = Path(__file__).resolve().parents[2]
 
@@ -34,6 +35,17 @@ class Settings(BaseSettings):
     paddleocr_max_pixels: int = Field(default=25_000_000, ge=1)
     chandra_enabled: bool = True
     vintern_enabled: bool = False
+    chandra_base_url: str | None = None
+    chandra_model: str = "datalab-to/chandra-ocr-2"
+    chandra_api_key: SecretStr | None = None
+    vintern_base_url: str | None = None
+    vintern_model: str = "5CD-AI/Vintern-1B-v3_5"
+    vintern_api_key: SecretStr | None = None
+    vision_timeout_seconds: int = Field(default=900, ge=1)
+    vision_max_tokens: int = Field(default=8192, ge=128, le=32768)
+    vision_render_dpi: int = Field(default=192, ge=72, le=300)
+    vision_max_pages: int = Field(default=50, ge=1)
+    vision_max_pixels: int = Field(default=25_000_000, ge=1)
 
     model_config = SettingsConfigDict(
         env_file=BE_ROOT / ".env",

@@ -1,15 +1,5 @@
-from pathlib import Path
-
-from app.services.ocr_engines.base import OCRAdapter
+from app.services.ocr_engines.vision_adapter import VisionServiceAdapter
 
 
-class ChandraAdapter(OCRAdapter):
+class ChandraAdapter(VisionServiceAdapter):
     engine_name = "chandra"
-
-    async def parse(self, file_path: Path) -> dict:
-        return {
-            "engine": self.engine_name,
-            "file_path": str(file_path),
-            "status": "placeholder",
-            "message": "Chandra OCR integration is planned after Week 1.",
-        }

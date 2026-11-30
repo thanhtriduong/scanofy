@@ -136,6 +136,7 @@ async def test_adapter_reports_worker_timeout(tmp_path, monkeypatch):
 
 
 def test_image_pipeline_and_renormalize_keep_span_ids(db_session, tmp_path, monkeypatch):
+    monkeypatch.setattr("app.services.engine_readiness.unavailable_reason", lambda _name: None)
     source = tmp_path / "image.png"
     Image.new("RGB", (200, 100), "white").save(source)
     document = Document(filename=source.name, file_type="png", storage_url=str(source), status="uploaded")

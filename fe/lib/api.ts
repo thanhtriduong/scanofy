@@ -3,6 +3,9 @@ import type {
   DocumentPreviewResponse,
   DocumentStatusResponse,
   UploadResponse,
+  ProcessingOptions,
+  EngineInfo,
+  DocumentJob,
 } from "@/types/documents";
 
 const API_BASE_URL = "/api/backend";
@@ -34,13 +37,32 @@ export function deleteDocument(documentId: string): Promise<void> {
   return request<void>(`/documents/${documentId}`, { method: "DELETE" });
 }
 
-export async function uploadDocument(file: File): Promise<UploadResponse> {
+export async function uploadDocument(file: File, options?: ProcessingOptions): Promise<UploadResponse> {
   const formData = new FormData();
   formData.append("file", file);
+  if (options) {
+    formData.append("engine", options.engine);
+    formData.append("content_hint", options.content_hint);
+    if (options.fallback_engine) formData.append("fallback_engine", options.fallback_engine);
+  }
 
   return request<UploadResponse>("/documents/upload", {
     method: "POST",
     body: formData,
+  });
+}
+
+export function getEngineCatalog(): Promise<EngineInfo[]> {
+  return request<EngineInfo[]>("/documents/engines", { cache: "no-store" });
+}
+
+export function getDocumentJobs(id: string): Promise<DocumentJob[]> {
+  return request<DocumentJob[]>(`/documents/${id}/jobs`, { cache: "no-store" });
+}
+
+export function reprocessDocument(id: string, options: ProcessingOptions): Promise<DocumentStatusResponse> {
+  return request<DocumentStatusResponse>(`/documents/${id}/reprocess`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(options),
   });
 }
 

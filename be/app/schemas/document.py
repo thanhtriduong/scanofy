@@ -9,6 +9,8 @@ class DocumentJobRead(BaseModel):
     job_type: str
     status: str
     current_step: str | None
+    options: dict | None = None
+    attempts: list[dict] | None = None
     error_message: str | None
     started_at: datetime | None
     finished_at: datetime | None

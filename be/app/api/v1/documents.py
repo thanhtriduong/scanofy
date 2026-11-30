@@ -3,7 +3,8 @@ import uuid
 import mimetypes
 from pathlib import Path
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, File, Form, HTTPException, UploadFile, status
+from pydantic import ValidationError
 from fastapi.responses import FileResponse
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
@@ -31,10 +32,30 @@ from app.schemas.document import (
 from app.services.document_processing import run_document_processing
 from app.services.engine_orchestrator import default_orchestrator
 from app.services.artifact_storage import artifact_root
+from app.schemas.processing import ProcessingOptions
+from app.schemas.document import DocumentJobRead
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 ALLOWED_FILE_TYPES = {"pdf", "docx", "jpg", "jpeg", "png", "webp"}
+
+
+@router.get("/engines")
+def get_engine_catalog() -> list[dict]:
+    return default_orchestrator().catalog()
+
+
+def validate_processing_options(options: ProcessingOptions, file_type: str) -> None:
+    orchestrator = default_orchestrator()
+    for name in (options.engine, options.fallback_engine):
+        if name in {None, "auto"}:
+            continue
+        try:
+            plan = orchestrator.plan({"file_type": file_type}, name)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if plan.status != "ready":
+            raise HTTPException(status_code=409, detail=plan.unavailable_reason or "Engine unavailable.")
 
 
 @router.get("/{document_id}/outputs/{output_id}/artifacts/{artifact_path:path}")
@@ -64,6 +85,9 @@ async def upload_document(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     user_id: str | None = Form(default=None),
+    engine: str = Form(default="auto"),
+    content_hint: str = Form(default="auto"),
+    fallback_engine: str | None = Form(default=None),
     db: Session = Depends(get_db),
 ) -> DocumentUploadResponse:
     settings = get_settings()
@@ -74,6 +98,17 @@ async def upload_document(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Unsupported file type '{file_type}'. Allowed: {sorted(ALLOWED_FILE_TYPES)}",
         )
+
+    try:
+        options = ProcessingOptions(engine=engine, content_hint=content_hint, fallback_engine=fallback_engine)
+    except ValidationError as exc:
+        await file.close()
+        raise HTTPException(status_code=422, detail="Invalid engine/content hint/fallback selection.") from exc
+    try:
+        validate_processing_options(options, file_type)
+    except HTTPException:
+        await file.close()
+        raise
 
     upload_id = str(uuid.uuid4())
     document_dir = settings.upload_root / upload_id
@@ -110,6 +145,7 @@ async def upload_document(
             job_type="process_document",
             status="queued",
             current_step="queued",
+            options=options.model_dump(),
         )
         db.add(job)
         db.commit()
@@ -173,12 +209,16 @@ def get_document_preview(
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
 
-    latest_output = db.scalars(
+    published_id = (document.router_decision or {}).get("published_output_id")
+    output_query = (
         select(OCROutput)
         .where(OCROutput.document_id == document_id)
-        .order_by(desc(OCROutput.created_at))
+        .order_by(desc(OCROutput.created_at), desc(OCROutput.id))
         .limit(1)
-    ).first()
+    )
+    if published_id:
+        output_query = output_query.where(OCROutput.id == published_id)
+    latest_output = None if not published_id and "published_output_id" in (document.router_decision or {}) else db.scalars(output_query).first()
 
     if latest_output is not None:
         normalized = default_orchestrator().normalize(
@@ -320,7 +360,10 @@ def retry_document(
     if not source.is_file():
         raise HTTPException(status_code=404, detail="Document file not found.")
     document.status = "uploaded"
-    job = DocumentJob(document_id=document.id, status="queued", current_step="queued")
+    previous = db.scalars(select(DocumentJob).where(DocumentJob.document_id == document.id).order_by(desc(DocumentJob.created_at), desc(DocumentJob.id))).first()
+    options = ProcessingOptions.model_validate(previous.options or {}) if previous else ProcessingOptions()
+    validate_processing_options(options, document.file_type)
+    job = DocumentJob(document_id=document.id, status="queued", current_step="queued", options=options.model_dump())
     db.add(job)
     db.commit()
     db.refresh(job)
@@ -329,6 +372,40 @@ def retry_document(
         document_id=document.id, status=document.status, profile=document.profile,
         router_decision=document.router_decision, latest_job=job,
     )
+
+
+@router.get("/{document_id}/jobs", response_model=list[DocumentJobRead])
+def get_document_jobs(document_id: str, db: Session = Depends(get_db)):
+    if db.get(Document, document_id) is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    return list(db.scalars(select(DocumentJob).where(DocumentJob.document_id == document_id)
+                           .order_by(desc(DocumentJob.created_at), desc(DocumentJob.id))).all())
+
+
+@router.post("/{document_id}/reprocess", response_model=DocumentStatusResponse)
+def reprocess_document(document_id: str, background_tasks: BackgroundTasks,
+                       options: ProcessingOptions = Body(default_factory=ProcessingOptions), db: Session = Depends(get_db)):
+    document = db.scalars(select(Document).where(Document.id == document_id).with_for_update()).first()
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    if document.status in {"uploaded", "queued", "processing", "normalizing"}:
+        raise HTTPException(status_code=409, detail="Document is already processing.")
+    source = Path(document.storage_url)
+    if not source.is_file():
+        raise HTTPException(status_code=404, detail="Document file not found.")
+    validate_processing_options(options, document.file_type)
+    if "published_output_id" not in (document.router_decision or {}):
+        previous = db.scalars(select(OCROutput).where(OCROutput.document_id == document.id)
+                              .order_by(desc(OCROutput.created_at), desc(OCROutput.id))).first() if document.status in {"parsed", "completed"} else None
+        document.router_decision = {**(document.router_decision or {}), "published_output_id": previous.id if previous else None}
+    document.status = "uploaded"
+    job = DocumentJob(document_id=document.id, status="queued", current_step="queued", options=options.model_dump())
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+    background_tasks.add_task(run_document_processing, document.id, job.id, str(source))
+    return DocumentStatusResponse(document_id=document.id, status=document.status, profile=document.profile,
+                                  router_decision=document.router_decision, latest_job=job)
 
 
 @router.get("/{document_id}/pages", response_model=list[PageRead])

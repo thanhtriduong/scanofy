@@ -1,5 +1,9 @@
 # Kiến trúc Engine Orchestrator của Scanofy
 
+**Cập nhật 30/11/2026:** xem [multi-engine hiện tại](MULTI_ENGINE.md) cho UI chọn
+engine, fallback, attempts và published snapshot. Các thông số batch nền tảng
+bên dưới là lịch sử thiết kế; phần multi-engine mở rộng chúng mà giữ contract nguồn.
+
 ## Mục tiêu và ranh giới
 
 Engine là thành phần mở rộng của Scanofy. API, lưu trữ cấu trúc và Workspace dùng
@@ -12,8 +16,8 @@ Vai trò ưu tiên sau đây là chính sách dự kiến, cần benchmark để
 | --- | --- | --- |
 | MinerU | Document parsing, PDF số, bảng/công thức | Đã đăng ký, chạy thật |
 | PaddleOCR | OCR văn bản in, phát hiện vùng chữ | Đã đăng ký, CPU ảnh/PDF scan; xem `PADDLEOCR_PIPELINE.md` |
-| Chandra | Chữ viết tay, biểu mẫu và layout phức tạp | Adapter cũ là placeholder, chưa đăng ký |
-| Vintern | OCR/đối chiếu tiếng Việt, tài liệu đặc thù | Chưa tích hợp |
+| Chandra | Chữ viết tay, biểu mẫu và layout phức tạp | Service adapter đã đăng ký; chờ endpoint/model smoke thật |
+| Vintern | OCR/đối chiếu tiếng Việt, tài liệu đặc thù | Service adapter đã đăng ký; chờ endpoint/model smoke thật |
 
 ## Luồng đã triển khai — batch nền tảng
 
