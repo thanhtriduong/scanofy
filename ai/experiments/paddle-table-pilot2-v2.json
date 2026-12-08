@@ -1,0 +1,115 @@
+{
+  "experiment_id": "paddle-table-pilot2-v2",
+  "declared_at_utc": "2026-12-08T19:18:56.024436+00:00",
+  "variant": "paddleocr_table_v1",
+  "reference_sha256": "fce763098bf495c74b59b33476c8830ef0afe109d0c796ea70b5c142633c083c",
+  "source_bindings": {
+    "vi_textbook_45_digital": "12d5ebf981a54cb6c5bbff5b6204fb66206fe09d89821e4b67032aa392eafd9e",
+    "vi_exampaper_1_digital": "a8d129cb9563f4413bc9382153948cc855c2e6ec218f9bb3fc5887921808f34e"
+  },
+  "models_manifest_sha256": "ce0951cf77bcc641b129ed59b2b1fc97adf929fc86a553155ff5f3b971bddbf5",
+  "models": {
+    "layout": {
+      "model_name": "PicoDet_layout_1x_table",
+      "model_dir": "D:\\EduScan\\be\\storage\\model_cache\\paddleocr\\table_models\\PicoDet_layout_1x_table\\a85fc8c201fff0db451cde0d6664976fcc05f8ac",
+      "repository": "PaddlePaddle/PicoDet_layout_1x_table",
+      "revision": "a85fc8c201fff0db451cde0d6664976fcc05f8ac",
+      "files": {
+        "inference.json": "354a9ea0b93cc92b95df29ee1ac2f86dc0ee9a5ca16ccf635a60ce25485965fc",
+        "inference.pdiparams": "e4c8c1bc39ccd51fb9661fd0b5fc1aee0c8b4772a8c4c013e960be7340610924",
+        "inference.yml": "cd4ef81d428bed03c26937df572bad5f1819b3265d2be78da03d7f277317bbf4"
+      }
+    },
+    "structure": {
+      "model_name": "SLANet_plus",
+      "model_dir": "D:\\EduScan\\be\\storage\\model_cache\\paddleocr\\table_models\\SLANet_plus\\bae6e5f8c3c4e7da0c0b7639fdf3228fe76184e2",
+      "repository": "PaddlePaddle/SLANet_plus",
+      "revision": "bae6e5f8c3c4e7da0c0b7639fdf3228fe76184e2",
+      "files": {
+        "inference.json": "aba91cd956f4a1648b0f89df94c3cf8acaa066b47e2b689d109843b40d8545a2",
+        "inference.pdiparams": "012986b0e2bfe90410618bfb4b7cf4fcb6c978caefd84c63c2934f8387b09ab8",
+        "inference.yml": "8a6372d3269a6f112fe13a2da7952a84da6e112c10a3146cbb43de5bd01d19fa"
+      }
+    },
+    "detector": {
+      "model_name": "PP-OCRv3_mobile_det",
+      "model_dir": "D:\\EduScan\\be\\storage\\model_cache\\paddleocr\\official_models\\PP-OCRv3_mobile_det",
+      "origin": "existing_local_cache",
+      "files": {
+        "inference.json": "26c59bd5c5bea8b63efecb9115c35b7eea300081bd8703dc464da4aa19825b98",
+        "inference.pdiparams": "7e9518c6ab706fe87842a8de1c098f990e67f9212b67c9ef8bc4bca6dc17b91a",
+        "inference.yml": "ccfc8b069bb0d5505ecefa6defc54140c10bf0194fde5395aba0a1a99e5ea90f"
+      }
+    },
+    "recognizer": {
+      "model_name": "latin_PP-OCRv3_mobile_rec",
+      "model_dir": "D:\\EduScan\\be\\storage\\model_cache\\paddleocr\\official_models\\latin_PP-OCRv3_mobile_rec",
+      "origin": "existing_local_cache",
+      "files": {
+        "inference.json": "022b9fd837182ee83bb699d3d1cee7d05811997c887cae179a8c128ea29da3fa",
+        "inference.pdiparams": "fa6f22a8b2a669c7d5b4dfd2607491abd4cd2467adf7077c9cc70ce8c47b61d9",
+        "inference.yml": "f193ba660245a417090b757722f955930a2af750ac9258166cc006fe147e6794"
+      }
+    }
+  },
+  "pipeline_config": {
+    "pipeline_name": "table_recognition",
+    "use_doc_preprocessor": false,
+    "use_layout_detection": true,
+    "use_ocr_model": true,
+    "SubModules": {
+      "LayoutDetection": {
+        "module_name": "layout_detection",
+        "model_name": "PicoDet_layout_1x_table",
+        "model_dir": "D:\\EduScan\\be\\storage\\model_cache\\paddleocr\\table_models\\PicoDet_layout_1x_table\\a85fc8c201fff0db451cde0d6664976fcc05f8ac"
+      },
+      "TableStructureRecognition": {
+        "module_name": "table_structure_recognition",
+        "model_name": "SLANet_plus",
+        "model_dir": "D:\\EduScan\\be\\storage\\model_cache\\paddleocr\\table_models\\SLANet_plus\\bae6e5f8c3c4e7da0c0b7639fdf3228fe76184e2"
+      }
+    },
+    "SubPipelines": {
+      "GeneralOCR": {
+        "pipeline_name": "OCR",
+        "text_type": "general",
+        "use_doc_preprocessor": false,
+        "use_textline_orientation": false,
+        "SubModules": {
+          "TextDetection": {
+            "module_name": "text_detection",
+            "model_name": "PP-OCRv3_mobile_det",
+            "model_dir": "D:\\EduScan\\be\\storage\\model_cache\\paddleocr\\official_models\\PP-OCRv3_mobile_det",
+            "limit_side_len": 960,
+            "limit_type": "max",
+            "max_side_limit": 4000,
+            "thresh": 0.3,
+            "box_thresh": 0.6,
+            "unclip_ratio": 1.5
+          },
+          "TextRecognition": {
+            "module_name": "text_recognition",
+            "model_name": "latin_PP-OCRv3_mobile_rec",
+            "model_dir": "D:\\EduScan\\be\\storage\\model_cache\\paddleocr\\official_models\\latin_PP-OCRv3_mobile_rec",
+            "batch_size": 1,
+            "score_thresh": 0.0
+          }
+        }
+      }
+    }
+  },
+  "worker_sha256": "e67f919da95f64b9ba7d99b063888b35adb884413b0c0b4a43863779e42ac92f",
+  "fixed": {
+    "device": "cpu",
+    "threads": 4,
+    "run_mode": "paddle",
+    "render_dpi": 144,
+    "deskew": false,
+    "orientation": false,
+    "unwarping": false,
+    "trial_timeout_seconds": 900,
+    "no_gt_crops": true
+  },
+  "analysis": "Native table_res_list/pred_html only. Zero detected tables is a miss. Multiple candidates require explicit region registration, none silently discarded. No GT/text-derived cell grid.",
+  "output": "ai/evaluation_runs/paddle-table-pilot2-v2"
+}

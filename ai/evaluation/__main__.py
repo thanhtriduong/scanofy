@@ -52,8 +52,17 @@ def main():
     table_import.add_argument("--reference", required=True, type=Path)
     table_import.add_argument("--raw-output", required=True, nargs="+", type=Path)
     table_import.add_argument("--output", required=True, type=Path)
+    paddle_import = commands.add_parser("import-paddle-tables", help="Convert source-bound native PaddleOCR table HTML, without inferring cells from lines.")
+    paddle_import.add_argument("--reference", required=True, type=Path)
+    paddle_import.add_argument("--raw-output", required=True, nargs="+", type=Path)
+    paddle_import.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     try:
+        if args.command == "import-paddle-tables":
+            from .table_import import import_paddle_files
+            report = import_paddle_files(args.reference, args.raw_output, args.output)
+            print(f"Report: {args.output.resolve() / 'comparison/report.md'}")
+            return 0 if next(row for row in report["engines"] if row["engine"] == "paddleocr")["score"] is not None else 1
         if args.command == "import-mineru-tables":
             from .table_import import import_mineru_files
             report = import_mineru_files(args.reference, args.raw_output, args.output)

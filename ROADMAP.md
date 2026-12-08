@@ -297,6 +297,11 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
       stop nhưng chỉ có một phần bài tập, không grid; exam 1 length/truncated.
       Không chấm partial hoặc dựng ô từ GT. Report mới 2/4 engine đã chạy thật,
       1/4 có điểm; giữ baseline MinerU. Xem `docs/VINTERN_TABLE_PILOT2.md`.
+    - [x] Variant PaddleOCR table CPU v1: PicoDet + SLANet Plus, tái dùng OCR
+      tiếng Việt. Run v3 trả 1/2 bảng, micro F1 0.9804/CER 54.55%, tính cả header
+      bị bỏ sót. Model mới 15.66 MB trên D; 283 tests qua. Hiện 3/4 đã inference,
+      2/4 scored; Chandra chưa được chuẩn bị theo người dùng, vẫn unavailable.
+      Xem `docs/PADDLE_TABLE_PILOT2.md`; default OCR/API không đổi.
 - [x] Annotation format v1 cho text theo trang, bbox 0–1 nullable, block type và
   reading order; validate file/ID/trang/hash. Chưa có annotation UI hoặc layout metrics.
 - [x] CER/WER evaluation harness với Unicode NFC, giữ dấu/case/punctuation,

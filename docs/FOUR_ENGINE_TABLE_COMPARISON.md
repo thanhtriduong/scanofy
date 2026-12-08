@@ -6,6 +6,12 @@ engine không được âm thầm biến thành báo cáo so sánh đủ bốn.
 
 ## Trạng thái hiện hành
 
+Cập nhật mới nhất: PaddleOCR table v1 đã chạy thật, trả 1/2 bảng; F1 micro 0.9804,
+cell CER 54.55% gồm bảng bị bỏ sót. Report
+`ai/evaluation_runs/paddle-table-pilot2-v3/combined-v1/comparison/` có 3/4 engine
+đã inference, 2/4 scored. Chandra unavailable, người dùng xác nhận chưa chuẩn bị.
+Xem `PADDLE_TABLE_PILOT2.md`. Các ledger trước giữ nguyên làm lịch sử.
+
 Cập nhật mới nhất: Vintern đã chạy thật trên cùng hai trang nhưng chưa có điểm
 bảng (một response không có grid, một truncated). Report mới ở
 `ai/evaluation_runs/vintern-table-pilot2-v1/assessed-v1/comparison/`: 2/4 engine

@@ -135,3 +135,51 @@ def test_cli_imports_saved_output_without_inference(tmp_path,monkeypatch):
         '--raw-output',str(path),'--output',str(tmp_path/'out')])
     assert main()==0
     assert (tmp_path/'out/comparison/report.md').exists()
+
+
+def paddle_raw(html='<table><tr><td>20</td></tr></table>'):
+    return {'schema':'scanofy.paddle-table.v1','engine':'paddleocr',
+        'pages':[{'page_number':1,'result':{'table_res_list':[{'pred_html':html}]}}]}
+
+
+def test_native_paddle_grid_missing_detection_and_no_text_grid_inference():
+    from ai.evaluation.table_import import paddle_table
+    args={'document_id':'doc1','page_number':1,'table_id':'t1'}
+    data=paddle_raw()
+    grids,_=paddle_table(data,**args)
+    assert grids[0]['cells'][0]['text']=='20'
+    data['pages'][0]['result']['table_res_list']=[]
+    assert paddle_table(data,**args)[0]==[]
+    data['pages'][0]['result']['table_res_list']=[{'rec_texts':['20']}]
+    with pytest.raises(UnsupportedTable,match='HTML'):
+        paddle_table(data,**args)
+    data['pages'][0]['result']['table_res_list']=[{},{}]
+    with pytest.raises(UnsupportedTable,match='Multiple'):
+        paddle_table(data,**args)
+
+
+def test_paddle_saved_import_and_cli_keep_source_binding(tmp_path,monkeypatch):
+    import json
+    from ai.evaluation.__main__ import main
+    reference,path,mineru=saved_files(tmp_path)
+    data=paddle_raw()
+    data.update(source_sha256=mineru['_scanofy']['source_sha256'],metadata={'packages':{'paddleocr':'fixture'}})
+    path.write_text(json.dumps(data),encoding='utf-8')
+    monkeypatch.setattr(sys,'argv',['eval','import-paddle-tables','--reference',str(reference),
+        '--raw-output',str(path),'--output',str(tmp_path/'out')])
+    assert main()==0
+    result=json.loads((tmp_path/'out/comparison/table-comparison.json').read_text(encoding='utf-8'))
+    assert result['engines'][1]['score']['structure']['f1']==1
+    assert result['engines'][0]['score'] is None
+
+
+def test_paddle_wrong_metadata_rejected_before_output(tmp_path):
+    import json
+    from ai.evaluation.table_import import import_paddle_files
+    reference,path,_=saved_files(tmp_path)
+    data=paddle_raw()
+    data['metadata']=None
+    path.write_text(json.dumps(data),encoding='utf-8')
+    with pytest.raises(ValueError,match='metadata'):
+        import_paddle_files(reference,[path],tmp_path/'out')
+    assert not (tmp_path/'out').exists()

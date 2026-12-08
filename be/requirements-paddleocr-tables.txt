@@ -1,0 +1,13 @@
+# Optional table pipeline on the project's existing CPU OCR environment.
+-r requirements-paddleocr.txt
+premailer==3.10.0
+scikit-learn==1.9.1
+joblib==1.6.0
+narwhals==2.31.0
+scipy==1.17.1
+threadpoolctl==3.8.0
+cachetools==8.0.5
+cssselect==1.6.0
+cssutils==2.15.0
+encutils==1.0.0
+more-itertools==11.2.1

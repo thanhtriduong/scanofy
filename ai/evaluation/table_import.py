@@ -151,7 +151,38 @@ def mineru_table(raw, *, document_id, page_number, table_id):
         "raw_block_position":index,"raw_block_bbox":block.get("bbox")}
 
 
+def paddle_table(raw, *, document_id, page_number, table_id):
+    if not isinstance(raw,dict) or raw.get("schema")!="scanofy.paddle-table.v1" or raw.get("engine")!="paddleocr":
+        raise UnsupportedTable("Unsupported PaddleOCR table schema.")
+    pages=raw.get("pages")
+    if not isinstance(pages,list):
+        raise UnsupportedTable("PaddleOCR table pages missing.")
+    matches=[p for p in pages if isinstance(p,dict) and p.get("page_number")==page_number]
+    if len(matches)!=1 or not isinstance(matches[0].get("result"),dict):
+        raise UnsupportedTable("PaddleOCR source page missing or duplicate.")
+    tables=matches[0]["result"].get("table_res_list")
+    if not isinstance(tables,list):
+        raise UnsupportedTable("Native table result list missing.")
+    if not tables:
+        return [],{"registration":"single_table_scope","detected_table_blocks":0}
+    if len(tables)!=1:
+        raise UnsupportedTable("Multiple PaddleOCR tables require explicit region registration; none discarded.")
+    if not isinstance(tables[0],dict) or not isinstance(tables[0].get("pred_html"),str):
+        raise UnsupportedTable("Native table HTML missing; OCR lines are not a cell grid.")
+    grid=html_grid(tables[0]["pred_html"],document_id=document_id,page_number=page_number,table_id=table_id)
+    return [grid],{"registration":"single_table_scope","detected_table_blocks":1,
+        "raw_table_position":0,"raw_table_bbox":tables[0].get("table_box")}
+
+
 def import_mineru_files(reference_path, raw_paths, output):
+    return _import_files(reference_path,raw_paths,output,"mineru")
+
+
+def import_paddle_files(reference_path, raw_paths, output):
+    return _import_files(reference_path,raw_paths,output,"paddleocr")
+
+
+def _import_files(reference_path, raw_paths, output, engine):
     """Bind saved raw output to sources using the adapter's captured fingerprint."""
     from .dataset import sha256
     from .tables import load_reference
@@ -169,9 +200,15 @@ def import_mineru_files(reference_path, raw_paths, output):
     status = "completed"
     for path in raw_paths:
         raw = json.loads(path.read_text(encoding="utf-8"))
-        metadata = raw.get("_scanofy") if isinstance(raw, dict) else None
-        if not isinstance(metadata, dict) or metadata.get("source_engine") != "mineru":
-            raise ValueError("Raw file lacks captured MinerU input provenance.")
+        metadata = raw.get("_scanofy") if isinstance(raw, dict) and engine=="mineru" else None
+        if isinstance(raw,dict) and engine=="paddleocr":
+            details=raw.get("metadata")
+            if not isinstance(details,dict) or not isinstance(details.get("packages"),dict):
+                raise ValueError("PaddleOCR raw metadata/packages missing.")
+            metadata={"source_engine":raw.get("engine"),"source_sha256":raw.get("source_sha256"),
+                "source_version":details["packages"].get("paddleocr")}
+        if not isinstance(metadata, dict) or metadata.get("source_engine") != engine:
+            raise ValueError("Raw file lacks captured engine/input provenance.")
         digest = metadata.get("source_sha256")
         if not isinstance(digest,str) or digest not in sources or digest in seen:
             raise ValueError("Raw source fingerprint missing, duplicated or outside reference scope.")
@@ -180,7 +217,8 @@ def import_mineru_files(reference_path, raw_paths, output):
         observation = {"document_id":table["document_id"],"raw_file":path.resolve().as_posix(),
             "raw_sha256":sha256(path),"source_sha256":digest,"source_version":metadata.get("source_version")}
         try:
-            grids, registration = mineru_table(raw,document_id=table["document_id"],
+            converter=mineru_table if engine=="mineru" else paddle_table
+            grids, registration = converter(raw,document_id=table["document_id"],
                 page_number=table["page_number"],table_id=table["table_id"])
             tables.extend(grids)
             observation.update(converted=True,registration=registration)
@@ -193,17 +231,18 @@ def import_mineru_files(reference_path, raw_paths, output):
     output.mkdir(parents=True,exist_ok=False)
     (output/"import-report.json").write_bytes(json.dumps({"status":status,"observations":observations,
         "reference_sha256":sha256(reference_path),"converter_sha256":sha256(Path(__file__))},ensure_ascii=False,indent=2).encode())
-    entry = {"engine":"mineru","status":status}
+    entry = {"engine":engine,"status":status}
     if status == "completed":
         prediction_path = output/"predictions.json"
-        prediction_path.write_bytes(json.dumps({"version":"scanofy.table-predictions.v1","engine":"mineru",
-            "variant":"mineru_html_v1","tables":tables},ensure_ascii=False,indent=2).encode())
+        variant="mineru_html_v1" if engine=="mineru" else "paddleocr_table_v1"
+        prediction_path.write_bytes(json.dumps({"version":"scanofy.table-predictions.v1","engine":engine,
+            "variant":variant,"tables":tables},ensure_ascii=False,indent=2).encode())
         entry.update(predictions_file=prediction_path.name,predictions_sha256=sha256(prediction_path),source_bindings=bindings)
     else:
         entry["reason"] = "Raw evidence cannot be converted without unsupported structure or ambiguous registration; inspect import-report.json."
     ledger = {"version":"scanofy.table-runs.v1","run_kind":"recorded","reference_sha256":sha256(reference_path),
-        "engines":[entry]+[{"engine":engine,"status":"not_run","reason":"No structured-table trial supplied on this scope."}
-                          for engine in ENGINES if engine!="mineru"]}
+        "engines":[entry]+[{"engine":other,"status":"not_run","reason":"No structured-table trial supplied on this scope."}
+                          for other in ENGINES if other!=engine]}
     ledger_path = output/"runs.json"
     ledger_path.write_bytes(json.dumps(ledger,ensure_ascii=False,indent=2).encode())
     return compare_files(reference_path,ledger_path,output/"comparison")

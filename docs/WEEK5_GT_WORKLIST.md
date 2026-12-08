@@ -28,6 +28,9 @@ trang vẫn chờ người duyệt độc lập. Đây chưa phải benchmark ch
    Vintern cũng đã chạy hai trang với prompt/cap mặc định: thiếu grid ở trang
    đầu, truncation ở trang sau; không có điểm bảng. Tiếp theo kiểm tra nhánh bảng
    PaddleOCR/runtime Chandra. Xem `VINTERN_TABLE_PILOT2.md`.
+   PaddleOCR table v1 đã inference và chấm trên hai trang: trả 1/2 bảng, micro
+   F1 0.9804/CER 54.55%, có tính bảng bị bỏ sót. Hiện 3/4 đã inference, 2/4 scored;
+   Chandra chưa được chuẩn bị theo xác nhận người dùng. Xem `PADDLE_TABLE_PILOT2.md`.
 3. Chốt biểu diễn công thức và metric riêng trước khi mở rộng sang trang toán.
    Không coi LaTeX khác cú pháp nhưng cùng nội dung là lỗi chữ thuần một cách tự động.
 4. Mỗi lần sửa tiếp tạo review version mới, giữ nguyên v1–v7; khóa lại input/GT/policy sau duyệt.
