@@ -1,0 +1,36 @@
+{
+  "version": "scanofy.table-reference.v1",
+  "review_status": "assistant_visual",
+  "human_review": "pending",
+  "scope": "Only the two bordered header cells; banner, questions, footer and full-page text outside scope.",
+  "notes": "Original PNG inspected at native resolution. One row and two visibly bordered cells, not the upstream HTML 5x2 line-alignment grid. Text inside each physical cell is multiline. Blank vertical space does not create an empty cell. Preserve three dots after institution/class fields. Printed name field has 51 dots, year field has 14 dots, checked on native crop and black-column component runs at thresholds 80/120/180. Upstream dot counts are not copied. No year/name/answer filled in; no inferred cell bbox. Logical border-grid convention declared before any model comparison.",
+  "tables": [
+    {
+      "document_id": "vi_exampaper_1_digital",
+      "page_number": 1,
+      "table_id": "exam-header",
+      "source_file": "local/mdpbench-vi20-v1/pdf/vi_exampaper_1_digital.pdf",
+      "source_sha256": "a8d129cb9563f4413bc9382153948cc855c2e6ec218f9bb3fc5887921808f34e",
+      "evidence_file": "local/mdpbench-vi20-v1/images/vi_exampaper_1.png",
+      "evidence_sha256": "8565bc046b8b77ab8475911f8ee5d3eff9904943f83a2ab6273b48ac7b8acdd4",
+      "rows": 1,
+      "columns": 2,
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "PHÒNG GD - ĐT ...\nTRƯỜNG TIỂU HỌC ...\nLớp: 4 ...\nHọ và tên: ..................................................."
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "ĐỀ THI CUỐI HỌC KÌ I\nLỚP 4 - NĂM HỌC ..............\nMÔN: TOÁN\nThời gian làm bài: 40 phút\nĐề số: 1"
+        }
+      ]
+    }
+  ]
+}

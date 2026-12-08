@@ -52,7 +52,11 @@ Ví dụ gộp hai ô thành một nhưng chữ tại anchor đầu đúng có t
 structure F1=0 và mất ô trống. Phải đọc các chỉ số cùng nhau, không gọi CER=0 là
 bảng hoàn hảo. Không làm fuzzy row alignment hay xét tương đương công thức.
 
-## Reference đầu tiên
+## Reference đã đối chiếu
+
+Reference thứ hai: `ai/datasets/table-reference-exampaper1-v1.json`, header
+exam 1 với 1 hàng × 2 ô có đường viền, text nhiều dòng. HTML nguồn 5×2 dùng
+căn dòng. Xem `EXAM1_TABLE_REVIEW.md` về convention và kiểm chứng chia sai ô.
 
 `ai/datasets/table-reference-textbook45-v1.json`: bảng đếm số của
 `vi_textbook_45_digital`, **10 hàng × 5 cột, 50 ô, 4 ô trống, không ô gộp**.
@@ -84,6 +88,6 @@ không phải kết quả của MinerU, PaddleOCR hoặc Vintern.
 
 Scoring policy v1/GT lock cũ giữ nguyên hash và vẫn ghi bảng chưa triển khai trong
 phạm vi policy đó. CLI mới là prototype riêng; chưa thay policy đã khóa hoặc
-ghép điểm này vào báo cáo CER toàn trang. Cần review bảng exam 1, chốt quy ước
-header/merged cells, adapter output thật và matching trước benchmark structured.
+ghép điểm này vào báo cáo CER toàn trang. Cần mở rộng annotation ô gộp,
+adapter output thật và matching trước benchmark structured.
 Công thức vẫn chưa có metric riêng. Không dùng output tổng hợp để hiệu chỉnh gate.

@@ -18,8 +18,9 @@ trang vẫn chờ người duyệt độc lập. Đây chưa phải benchmark ch
 2. Chốt quy ước bảng trên textbook 45 và exam 1 trước khi áp dụng cho các bảng
    khó hơn. Mỗi ô lưu hàng/cột, nội dung và span; ô trống giữ trống. Plain text
    chỉ là phép chiếu riêng, không thay metric cấu trúc và không so HTML với OCR.
-   Đã có prototype `score-tables` và reference 50 ô textbook 45; tiếp theo review
-   bảng exam 1 rồi adapter/matching output engine thật. Xem `TABLE_EVALUATION.md`.
+   Đã có prototype `score-tables`, reference 50 ô textbook 45 và header exam 1
+   (hai ô có đường viền, khác HTML căn dòng). Tiếp theo adapter/matching output
+   engine thật. Xem `TABLE_EVALUATION.md` và `EXAM1_TABLE_REVIEW.md`.
 3. Chốt biểu diễn công thức và metric riêng trước khi mở rộng sang trang toán.
    Không coi LaTeX khác cú pháp nhưng cùng nội dung là lỗi chữ thuần một cách tự động.
 4. Mỗi lần sửa tiếp tạo review version mới, giữ nguyên v1–v7; khóa lại input/GT/policy sau duyệt.
@@ -37,7 +38,7 @@ trang vẫn chờ người duyệt độc lập. Đây chưa phải benchmark ch
 | ID | Phạm vi phải chốt |
 | --- | --- |
 | `vi_textbook_45_digital` | Đã có reference bảng 50 ô và metric prototype riêng; còn matching output engine và phạm vi toàn trang/dòng điền |
-| `vi_exampaper_1_digital` | Header dạng bảng, watermark và footer |
+| `vi_exampaper_1_digital` | Đã có reference header 1×2 ô và kiểm chứng synthetic; còn adapter/matching, watermark/footer và phạm vi toàn trang |
 | `vi_textbook_43_digital` | Bảng/nhãn dấu thanh dạng hình, thứ tự đọc |
 | `vi_textbook_25_photo` | Công thức sin/cos, nhãn trục/tick còn thiếu; trang cong/gấp |
 | `vi_academicpaper_16_digital` | Bảng, nhãn giống lúa và biểu đồ; bổ sung figure text trước chấm |

@@ -282,6 +282,9 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
       CER/WER theo anchor riêng, tính bảng thiếu/thừa/ô trống. Reference 50 ô
       textbook 45 đã so ảnh; 233 tests qua. Chưa ghép output engine thật, chưa
       thay policy/GT lock cũ hoặc chốt benchmark. Xem `docs/TABLE_EVALUATION.md`.
+    - [x] Reference header exam 1 theo đường viền thật: 1×2 ô multiline, không
+      dùng HTML nguồn 5×2 làm topology. Giữ dấu chấm nhìn thấy; synthetic chia
+      sai ô cho F1 1/3, chưa chạy model. Xem `docs/EXAM1_TABLE_REVIEW.md`.
 - [x] Annotation format v1 cho text theo trang, bbox 0–1 nullable, block type và
   reading order; validate file/ID/trang/hash. Chưa có annotation UI hoặc layout metrics.
 - [x] CER/WER evaluation harness với Unicode NFC, giữ dấu/case/punctuation,
@@ -395,7 +398,7 @@ Tuần 5 đã có scoring policy v1, GT v7 tám trang smoke và diagnostic trên
 năm trang. Ưu tiên tiếp theo là hoàn thiện GT/metric 12 trang còn lại và review
 độc lập trước benchmark chính thức. Academicpaper 18 và slide 35 đã bổ sung từng
 phần, vẫn pending do chữ nhỏ/mốc ngày nhòe. Đã có metric bảng prototype và reference
-textbook 45; tiếp theo review bảng exam 1 rồi matching output engine thật.
+textbook 45 và header exam 1; tiếp theo adapter/matching output engine thật.
 Đã thử thêm một prompt literal nhưng regression; giữ prompt cũ và dừng mở thêm
 thí nghiệm Vintern trong batch này. Danh sách từng trang và thứ tự xử lý xem
 `docs/WEEK5_GT_WORKLIST.md`.
