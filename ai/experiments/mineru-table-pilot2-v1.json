@@ -1,0 +1,38 @@
+{
+  "experiment_id": "mineru-table-pilot2-v1",
+  "declared_at_utc": "2026-12-08T18:39:08.091161+00:00",
+  "reference_sha256": "fce763098bf495c74b59b33476c8830ef0afe109d0c796ea70b5c142633c083c",
+  "documents": [
+    "vi_textbook_45_digital",
+    "vi_exampaper_1_digital"
+  ],
+  "source_bindings": {
+    "vi_textbook_45_digital": "12d5ebf981a54cb6c5bbff5b6204fb66206fe09d89821e4b67032aa392eafd9e",
+    "vi_exampaper_1_digital": "a8d129cb9563f4413bc9382153948cc855c2e6ec218f9bb3fc5887921808f34e"
+  },
+  "fixed": {
+    "engine": "mineru",
+    "ocr_mode": "auto",
+    "adapter_timeout_seconds": 900,
+    "trial_timeout_seconds": 1200,
+    "device": "cpu",
+    "torch": "2.12.1+cpu",
+    "cuda_available": false,
+    "cpu_jobs": 1,
+    "offline_model_loading": true
+  },
+  "registration": "One reference table per page. Zero table blocks is a detection miss. More than one requires explicit registration, none silently discarded.",
+  "analysis": "Convert only explicit HTML cells preserving spans/text. Reject unsupported/malformed grids, never infer from OCR lines. No whole-page CER from HTML GT.",
+  "provenance": {
+    "origin": "live_adapters",
+    "utc_started_at": "2026-12-08T18:39:08.121698+00:00",
+    "python": "3.11.0 (main, Oct 24 2022, 18:26:48) [MSC v.1933 64 bit (AMD64)]",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "logical_cpus": 16,
+    "source_tree_sha256": "e8543a0f29518c601c430da720d5eab60e3e0eb27694d9722110d6dd6941779e",
+    "cache_policy": "Existing caches retained; no server/model warmup or restart.",
+    "inference_load_timing": "Adapter wall time only; model load and inference not separated."
+  },
+  "output": "ai/evaluation_runs/mineru-table-pilot2-v1"
+}

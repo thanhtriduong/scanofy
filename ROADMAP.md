@@ -289,6 +289,10 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
       input/reference/prediction. Not-run/unavailable/unsupported/failed/timeout
       không có điểm, không giả thành 0. Readiness hiện 0/4 scored; 250 tests qua.
       Chưa có inference benchmark bảng. Xem `docs/FOUR_ENGINE_TABLE_COMPARISON.md`.
+    - [x] MinerU 4.2.3 CPU thật trên hai bảng, import raw HTML gắn source hash:
+      2/2 bảng, 52/52 ô cấu trúc khớp, cell CER 23.52%, ô trống không lỗi.
+      Rescore giống từng byte; report đủ 4 hàng nhưng mới 1/4 có điểm.
+      Xem `docs/MINERU_TABLE_PILOT2.md`; chưa benchmark độc lập hoặc đủ 4 engine.
 - [x] Annotation format v1 cho text theo trang, bbox 0–1 nullable, block type và
   reading order; validate file/ID/trang/hash. Chưa có annotation UI hoặc layout metrics.
 - [x] CER/WER evaluation harness với Unicode NFC, giữ dấu/case/punctuation,

@@ -48,8 +48,17 @@ def main():
     table_compare.add_argument("--reference", required=True, type=Path)
     table_compare.add_argument("--runs", required=True, type=Path)
     table_compare.add_argument("--output", required=True, type=Path)
+    table_import = commands.add_parser("import-mineru-tables", help="Convert source-bound MinerU raw HTML to cell grids, without inference or guessed structure.")
+    table_import.add_argument("--reference", required=True, type=Path)
+    table_import.add_argument("--raw-output", required=True, nargs="+", type=Path)
+    table_import.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     try:
+        if args.command == "import-mineru-tables":
+            from .table_import import import_mineru_files
+            report = import_mineru_files(args.reference, args.raw_output, args.output)
+            print(f"Report: {args.output.resolve() / 'comparison/report.md'}")
+            return 0 if report["engines"][0]["score"] is not None else 1
         if args.command == "compare-tables":
             from .table_comparison import compare_files
             report = compare_files(args.reference, args.runs, args.output)

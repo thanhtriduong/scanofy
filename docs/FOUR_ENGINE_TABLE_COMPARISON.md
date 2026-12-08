@@ -6,6 +6,11 @@ engine không được âm thầm biến thành báo cáo so sánh đủ bốn.
 
 ## Trạng thái hiện hành
 
+Cập nhật: đã có run MinerU thật 2/2 bảng, structure F1 1.0000, cell CER 23.52%;
+report `ai/evaluation_runs/mineru-table-pilot2-v1/imported-v1/comparison/` có
+1/4 scored. Ba engine còn not_run trên scope bảng. Xem `MINERU_TABLE_PILOT2.md`.
+Readiness ledger 0/4 bên dưới được giữ nguyên làm lịch sử, không ghi đè.
+
 Reference `ai/datasets/table-reference-pilot2-v1.json` ghép nguyên hai annotation:
 bảng textbook 45 (50 ô) và header exam 1 (2 ô). Giữ source/evidence hashes và hash
 hai reference thành phần; assistant visual, human review pending, không phải gold

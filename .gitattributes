@@ -2,3 +2,4 @@ ai/evaluation/scoring-policy-v1.json text eol=lf
 *.pdf binary
 ai/datasets/table-reference-*.json text eol=lf
 ai/experiments/table-four-engine-*.json text eol=lf
+ai/experiments/mineru-table-*.json text eol=lf
