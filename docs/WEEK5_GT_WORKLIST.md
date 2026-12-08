@@ -21,6 +21,8 @@ trang vẫn chờ người duyệt độc lập. Đây chưa phải benchmark ch
    Đã có prototype `score-tables`, reference 50 ô textbook 45 và header exam 1
    (hai ô có đường viền, khác HTML căn dòng). Tiếp theo adapter/matching output
    engine thật. Xem `TABLE_EVALUATION.md` và `EXAM1_TABLE_REVIEW.md`.
+   Đã có report bắt buộc đủ 4 engine và ledger 0/4 chưa chấm trên scope hai bảng;
+   xem `FOUR_ENGINE_TABLE_COMPARISON.md`. Không coi fixture là model thật.
 3. Chốt biểu diễn công thức và metric riêng trước khi mở rộng sang trang toán.
    Không coi LaTeX khác cú pháp nhưng cùng nội dung là lỗi chữ thuần một cách tự động.
 4. Mỗi lần sửa tiếp tạo review version mới, giữ nguyên v1–v7; khóa lại input/GT/policy sau duyệt.

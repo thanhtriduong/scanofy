@@ -44,8 +44,17 @@ def main():
     table_score.add_argument("--reference", required=True, type=Path)
     table_score.add_argument("--predictions", required=True, type=Path)
     table_score.add_argument("--output", required=True, type=Path)
+    table_compare = commands.add_parser("compare-tables", help="Compare saved table evidence for all four engines; unavailable/failed outputs have no score.")
+    table_compare.add_argument("--reference", required=True, type=Path)
+    table_compare.add_argument("--runs", required=True, type=Path)
+    table_compare.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     try:
+        if args.command == "compare-tables":
+            from .table_comparison import compare_files
+            report = compare_files(args.reference, args.runs, args.output)
+            print(f"Report: {args.output.resolve() / 'report.md'}")
+            return 0 if report["all_four_scored"] else 1
         if args.command == "score-tables":
             from .tables import score_files
             score_files(args.reference, args.predictions, args.output)

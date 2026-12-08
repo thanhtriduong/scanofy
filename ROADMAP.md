@@ -285,6 +285,10 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
     - [x] Reference header exam 1 theo đường viền thật: 1×2 ô multiline, không
       dùng HTML nguồn 5×2 làm topology. Giữ dấu chấm nhìn thấy; synthetic chia
       sai ô cho F1 1/3, chưa chạy model. Xem `docs/EXAM1_TABLE_REVIEW.md`.
+    - [x] `compare-tables` bắt buộc đủ 4 engine, cùng scope hai bảng và hash
+      input/reference/prediction. Not-run/unavailable/unsupported/failed/timeout
+      không có điểm, không giả thành 0. Readiness hiện 0/4 scored; 250 tests qua.
+      Chưa có inference benchmark bảng. Xem `docs/FOUR_ENGINE_TABLE_COMPARISON.md`.
 - [x] Annotation format v1 cho text theo trang, bbox 0–1 nullable, block type và
   reading order; validate file/ID/trang/hash. Chưa có annotation UI hoặc layout metrics.
 - [x] CER/WER evaluation harness với Unicode NFC, giữ dấu/case/punctuation,

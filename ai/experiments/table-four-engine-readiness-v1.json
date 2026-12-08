@@ -1,0 +1,28 @@
+{
+  "version": "scanofy.table-runs.v1",
+  "run_kind": "recorded",
+  "reference_sha256": "a71d6a424bedccd77180a674ad7a5302040cac9c04f5188b7b606337db987515",
+  "notes": "Readiness ledger only: all four not_run, no model scores. Do not treat adapter support or synthetic tests as real inference.",
+  "engines": [
+    {
+      "engine": "mineru",
+      "status": "not_run",
+      "reason": "Not yet run on this two-table scope or registered to the declared physical-cell grid."
+    },
+    {
+      "engine": "paddleocr",
+      "status": "not_run",
+      "reason": "Not run on this scope. Current adapter returns text lines/polygons, not native table cells; no grid will be invented."
+    },
+    {
+      "engine": "vintern",
+      "status": "not_run",
+      "reason": "Not run on this scope. Current prompt returns Markdown; accepted structured-cell evidence is not yet registered."
+    },
+    {
+      "engine": "chandra",
+      "status": "not_run",
+      "reason": "No real Chandra model trial has been recorded. HTTP fixtures do not count as model evidence."
+    }
+  ]
+}

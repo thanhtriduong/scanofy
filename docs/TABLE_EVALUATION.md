@@ -1,5 +1,9 @@
 # Chấm bảng theo lưới ô v1 — 09/12/2026
 
+Đã có `compare-tables` để báo cáo đủ MinerU, PaddleOCR, Vintern và Chandra,
+phân biệt lỗi runtime/thiếu cấu trúc với điểm 0. Scope hai bảng chưa chạy model;
+xem `FOUR_ENGINE_TABLE_COMPARISON.md`.
+
 Đã có CLI `score-tables` để chấm **cấu trúc ô và chữ trong ô riêng biệt**, không
 so HTML với plain text. Đây là metric nội bộ `scanofy.table-grid.v1`, không phải
 TEDS, metric phát hiện bảng hoặc benchmark ba engine đã chạy.
