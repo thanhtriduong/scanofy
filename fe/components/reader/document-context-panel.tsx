@@ -13,9 +13,14 @@ import {
   X,
 } from "lucide-react";
 
+import { BlockEditor, type SaveCorrection } from "@/components/reader/block-editor";
+import { formatBlockType } from "@/components/reader/block-types";
+import { hasGeometry } from "@/components/reader/block-region";
 import type { DocumentPreviewBlock } from "@/types/documents";
 
 type DocumentContextPanelProps = {
+  onSaveCorrection: SaveCorrection;
+  pageNumber: number;
   blocks: DocumentPreviewBlock[];
   selectedBlock: DocumentPreviewBlock | null;
   sourceEngine: string | null;
@@ -24,6 +29,8 @@ type DocumentContextPanelProps = {
 };
 
 export function DocumentContextPanel({
+  onSaveCorrection,
+  pageNumber,
   blocks,
   selectedBlock,
   sourceEngine,
@@ -40,8 +47,27 @@ export function DocumentContextPanel({
 
   return (
     <aside className="border-t border-border bg-background xl:border-l xl:border-t-0">
+      <section aria-label={`Nội dung trang ${pageNumber}`} className="border-b border-border p-3">
+        <h2 className="mb-2 text-sm font-semibold">Nội dung trang {pageNumber}</h2>
+        <div className="max-h-72 space-y-2 overflow-y-auto">
+          {blocks.filter((block) => block.page_number === pageNumber)
+            .sort((a, b) => (a.reading_order ?? Number.MAX_SAFE_INTEGER) - (b.reading_order ?? Number.MAX_SAFE_INTEGER))
+            .map((block) => (
+              <button key={block.id} type="button" onClick={() => onNavigate(block)}
+                aria-pressed={selectedBlock?.id === block.id}
+                className={`w-full rounded-lg border px-3 py-2 text-left text-sm hover:bg-surface ${selectedBlock?.id === block.id ? "border-primary bg-info-soft" : "border-border"}`}>
+                <span className="line-clamp-3 whitespace-pre-wrap">{block.text || "Block không chứa văn bản"}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">{formatBlockType(block.block_type)}{!hasGeometry(block) ? " · Chưa có vị trí trên trang" : ""}</span>
+                {(block.needs_review || !!block.review_reasons?.length) && <span className="mt-1 block text-xs text-amber-700">Cần kiểm tra</span>}
+              </button>
+            ))}
+          {!blocks.some((block) => block.page_number === pageNumber) && <p className="text-sm text-muted-foreground">Không có block phù hợp trên trang này.</p>}
+        </div>
+      </section>
       {selectedBlock ? (
         <SelectedBlockPanel
+          key={`${selectedBlock.id}:${selectedBlock.correction_revision ?? 0}`}
+          onSaveCorrection={onSaveCorrection}
           block={selectedBlock}
           sourceEngine={sourceEngine}
           onClose={onClearSelection}
@@ -66,7 +92,7 @@ function OutlinePanel({
 }) {
   const pagesWithContent = new Set(blocks.map((block) => block.page_number)).size;
   const geometryCount = blocks.filter(
-    (block) => block.coordinate_system === "normalized_0_1" && block.bbox,
+    hasGeometry,
   ).length;
 
   return (
@@ -117,19 +143,6 @@ function OutlinePanel({
           </div>
         )}
 
-        {outline.length === 0 && blocks.length > 0 && geometryCount === 0 && (
-          <section aria-label="Nội dung trích xuất" className="mt-3 space-y-2">
-            <h3 className="px-3 text-xs font-medium text-muted-foreground">Nội dung trích xuất</h3>
-            <p className="px-3 text-xs leading-5 text-muted-foreground">Chọn đoạn để đọc nội dung. Engine chưa cung cấp tọa độ để đánh dấu trên trang.</p>
-            {blocks.map((block) => (
-              <button key={block.id} type="button" onClick={() => onNavigate(block)} className="w-full rounded-lg border border-border px-3 py-3 text-left transition-colors hover:bg-surface">
-                <span className="line-clamp-3 text-sm leading-5">{block.text || "Block không chứa văn bản"}</span>
-                <span className="mt-2 block text-xs text-muted-foreground">Trang {block.page_number}</span>
-              </button>
-            ))}
-          </section>
-        )}
-
         <details className="mt-4 rounded-lg border border-border bg-surface">
           <summary className="cursor-pointer px-3 py-3 text-sm font-medium">
             Kiểm tra dữ liệu trích xuất
@@ -147,11 +160,13 @@ function OutlinePanel({
 }
 
 function SelectedBlockPanel({
+  onSaveCorrection,
   block,
   sourceEngine,
   onClose,
 }: {
   block: DocumentPreviewBlock;
+  onSaveCorrection: SaveCorrection;
   sourceEngine: string | null;
   onClose: () => void;
 }) {
@@ -197,6 +212,18 @@ function SelectedBlockPanel({
             {block.text || "Block này không chứa nội dung chữ."}
           </p>
         </div>
+
+        <ReviewNotice block={block} />
+        <BlockEditor block={block} onSave={onSaveCorrection} />
+        {!!block.spans?.length && <details className="mt-3 rounded-lg border border-border p-3 text-xs">
+          <summary className="cursor-pointer font-medium">Span của block ({block.spans.length})</summary>
+          <ol className="mt-3 space-y-3">
+            {block.spans.map((span, index) => <li key={index} className="border-t border-border pt-2">
+              <p className="text-muted-foreground">Span {index + 1} · {span.span_type} · Thứ tự {span.reading_order}{!hasGeometry(span) ? " · Chưa có vị trí hợp lệ" : ""}</p>
+              <p className="mt-1 whitespace-pre-wrap">{span.text || "Span không chứa văn bản"}</p>
+            </li>)}
+          </ol>
+        </details>}
 
         <button
           type="button"
@@ -272,24 +299,6 @@ function MetadataRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function formatBlockType(type: string): string {
-  const labels: Record<string, string> = {
-    title: "Tiêu đề tài liệu",
-    heading: "Tiêu đề mục",
-    paragraph: "Đoạn văn",
-    doc_title: "Tiêu đề tài liệu",
-    paragraph_title: "Tiêu đề mục",
-    text: "Đoạn văn",
-    image: "Hình ảnh",
-    table: "Bảng",
-    equation: "Công thức",
-    page_number: "Số trang",
-    header: "Đầu trang",
-    footer: "Chân trang",
-  };
-  return labels[type] ?? type.replaceAll("_", " ");
-}
-
 function formatEngine(engine: string | null): string {
   const labels: Record<string, string> = {
     mineru: "MinerU",
@@ -298,4 +307,26 @@ function formatEngine(engine: string | null): string {
     vintern: "Vintern",
   };
   return engine ? labels[engine] ?? engine : "Chưa xác định";
+}
+
+function ReviewNotice({ block }: { block: DocumentPreviewBlock }) {
+  const labels: Record<string, string> = {
+    geometry_missing: "Chưa có tọa độ để đánh dấu trên trang.",
+    unknown_block_type: "Chưa xác định được loại nội dung.",
+    low_recognition_confidence: "Độ tin cậy nhận dạng thấp; cần đối chiếu bản gốc.",
+    engine_text_disagreement: "Nội dung khác kết quả từ engine trước đó.",
+    engine_requested_review: "Engine đề nghị kiểm tra nội dung.",
+  };
+  const reasons = [...new Set(block.review_reasons ?? [])];
+  if (!block.needs_review && reasons.length === 0 && hasGeometry(block)) return null;
+  return (
+    <section aria-label="Lý do cần kiểm tra" className="mt-3 rounded-lg border border-amber-500/40 bg-amber-50 p-3 text-sm text-amber-900">
+      <h3 className="font-medium">Cần kiểm tra với bản gốc</h3>
+      <ul className="mt-2 list-disc space-y-1 pl-4">
+        {!hasGeometry(block) && !reasons.includes("geometry_missing") && <li>{labels.geometry_missing}</li>}
+        {reasons.map((reason) => <li key={reason}>{labels[reason] ?? "Engine yêu cầu đối chiếu nội dung với bản gốc."}</li>)}
+        {block.needs_review && reasons.length === 0 && hasGeometry(block) && <li>Engine đánh dấu nội dung cần được kiểm tra.</li>}
+      </ul>
+    </section>
+  );
 }

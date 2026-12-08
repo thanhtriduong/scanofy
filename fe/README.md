@@ -24,3 +24,14 @@ Open [http://localhost:3000](http://localhost:3000).
 npm run lint
 npm run build
 ```
+
+Browser checks cover PDF/image geometry, filters/spans, viewport overlays,
+upload and persistent block edits. The runner starts its own FastAPI/SQLite
+backend for the edit test; install `be/.venv` first. No model service is needed:
+
+```powershell
+npx playwright install chromium
+npm run test:viewer
+```
+
+See [viewer verification](../docs/VIEWER_VERIFICATION.md) for fixtures and scope.

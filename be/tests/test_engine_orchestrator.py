@@ -51,7 +51,8 @@ def test_registry_rejects_duplicate_and_mismatched_names():
         EngineRegistry().register(EngineBinding(EngineSpec("wrong", "ocr", ("pdf",)), binding.adapter, validate_example, normalize_example))
 
 
-def test_planner_keeps_unintegrated_engine_pending():
+def test_planner_keeps_unintegrated_engine_pending(monkeypatch):
+    monkeypatch.setattr("app.services.engine_readiness.unavailable_reason", lambda name: "not running" if name in {"chandra", "vintern"} else None)
     orchestrator = default_orchestrator()
     profile = {"file_type": "png", "handwriting_score": 0.9}
     plan = orchestrator.plan(profile)
@@ -86,7 +87,8 @@ async def test_executor_rejects_placeholder_and_wrong_engine(monkeypatch):
 
 
 @pytest.mark.anyio
-async def test_executor_does_not_run_pending_plan():
+async def test_executor_does_not_run_pending_plan(monkeypatch):
+    monkeypatch.setattr("app.services.engine_readiness.unavailable_reason", lambda name: "not running")
     orchestrator = default_orchestrator()
     with pytest.raises(ValueError, match="not ready"):
         await orchestrator.execute(orchestrator.plan({"file_type": "png", "handwriting_score": 0.9}), Path("unused.png"))
@@ -124,5 +126,5 @@ def test_new_engine_uses_existing_persistence_without_service_branch(db_session,
     output = db_session.scalars(select(OCROutput).where(OCROutput.document_id == document.id)).one()
     assert output.engine == "example"
     assert output.raw_output["_scanofy"]["orchestration"]["job_id"] == job.id
-    assert document.router_decision["plan"]["policy_version"] == "routing-v2"
+    assert document.router_decision["plan"]["policy_version"] == "routing-v3"
     assert db_session.scalars(select(Page).where(Page.document_id == document.id)).one().raw_text == "Lesson"

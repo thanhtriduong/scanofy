@@ -10,6 +10,10 @@ import type {
 
 const API_BASE_URL = "/api/backend";
 
+export class ApiError extends Error {
+  constructor(message: string, public status: number) { super(message); }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
@@ -22,11 +26,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     let message = `Request failed with ${response.status}`;
     try {
       const body = await response.json();
-      message = body.detail ?? message;
+      message = typeof body.detail === "string" ? body.detail : Array.isArray(body.detail)
+        ? body.detail.map((item: { msg?: string }) => item.msg ?? "Dữ liệu không hợp lệ").join("; ") : message;
     } catch {
       message = response.statusText || message;
     }
-    throw new Error(message);
+    throw new ApiError(message, response.status);
   }
 
   if (response.status === 204) return undefined as T;
@@ -94,4 +99,19 @@ export function getDocumentFileUrl(documentId: string): string {
 
 export function retryDocument(documentId: string): Promise<DocumentStatusResponse> {
   return request<DocumentStatusResponse>(`/documents/${documentId}/retry`, { method: "POST" });
+}
+
+export type BlockCorrectionUpdate = {
+  block_id: string;
+  parse_run_id: string | null;
+  source_fingerprint: string;
+  expected_revision: number;
+  corrected_text: string | null;
+  corrected_block_type: string | null;
+};
+
+export function saveBlockCorrection(documentId: string, update: BlockCorrectionUpdate): Promise<DocumentPreviewResponse> {
+  return request<DocumentPreviewResponse>(`/documents/${documentId}/block-corrections`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(update),
+  });
 }

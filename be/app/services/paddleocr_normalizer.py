@@ -15,6 +15,9 @@ def validate_paddle_output(raw: dict) -> None:
             value = page.get(key)
             if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
                 raise ValueError("PaddleOCR raster dimensions must be positive.")
+        if "preprocessing" in page:
+            from app.services.deskew import validate_transform
+            validate_transform(page["preprocessing"], page["width"], page["height"])
         result = page.get("result", {})
         if not isinstance(result, dict):
             raise ValueError("PaddleOCR page requires a result object.")
@@ -51,12 +54,19 @@ def normalize_paddle_output(envelope: dict) -> dict:
         pages.append({"page_number": number, "width": page["width"], "height": page["height"],
                       "raw_text": "\n".join(result["rec_texts"])})
         for index, (text, polygon, score) in enumerate(zip(result["rec_texts"], result["rec_polys"], result["rec_scores"])):
+            original_polygon = polygon
+            preprocessing = page.get("preprocessing")
+            if preprocessing:
+                from app.services.deskew import source_polygon
+                polygon = source_polygon(polygon, preprocessing)
             bbox = polygon_bbox(polygon, page["width"], page["height"])
             geometry = {"bbox": bbox, "coordinate_system": "normalized_0_1" if bbox else None}
             blocks.append({"page_number": number, "block_type": "paragraph", "text": text,
                            "reading_order": index, "confidence": score, "source_engine": "paddleocr",
                            "needs_review": bbox is None, **geometry,
-                           "raw_json": {"polygon": polygon, "granularity": "line", "coordinate_frame": "rendered_page"},
+                           "raw_json": {"polygon": original_polygon, "source_polygon": polygon,
+                                        "ocr_coordinate_frame": "deskewed_page" if preprocessing and preprocessing["applied"] else "rendered_page",
+                                        "granularity": "line", "coordinate_frame": "rendered_page"},
                            "spans": [{"reading_order": 0, "span_type": "text", "text": text,
                                       "confidence": score, **geometry}]})
     return {"source": "paddleocr", "status": "completed", "pages": pages, "blocks": blocks}

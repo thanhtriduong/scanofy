@@ -1,5 +1,12 @@
 # Scanofy Backend
 
+Viewer block editing requires Alembic revision `202612070001` (`alembic upgrade head`).
+See [block corrections](../docs/BLOCK_CORRECTIONS.md) for the API and source/revision rules.
+
+VLM workers now use [bounded image/request transport and failure diagnostics](../docs/VISION_TRANSPORT.md).
+Defaults match local Vintern's 16 MiB image / 24 MiB request limits; new settings
+are listed in `.env.example`. Partial output remains unpublished.
+
 Backend for the Vietnamese Educational Document Intelligence System.
 
 ## Runtime
@@ -31,6 +38,17 @@ Run the backend checks:
 ```powershell
 python -m pytest
 ```
+
+Read-only engine diagnostics (no inference/download):
+
+```powershell
+.\.venv\Scripts\python.exe -m app.commands.engine_status
+```
+
+VLM readiness probes the configured `/models` endpoint and verifies the model ID.
+CPU background jobs default to one concurrent pipeline across API processes sharing
+`WORKER_LOCK_DIR`; adjust `CPU_MAX_CONCURRENT_JOBS` only after measuring RAM use.
+See [CPU operation and limitations](../docs/MULTI_ENGINE.md#vận-hành-cpu-và-admission-control).
 
 ## Week 1 Endpoints
 
@@ -89,6 +107,15 @@ OpenAI-compatible inference endpoints. Vintern has now passed real CPU inference
 and the upload pipeline on a short synthetic image; Chandra remains untested.
 See [Vintern CPU setup and measurements](../ai/serve/VINTERN_CPU.md).
 See [multi-engine usage, readiness and attempt history](../docs/MULTI_ENGINE.md).
+The processing pipeline also applies [quality gate v1](../docs/QUALITY_GATE.md)
+before publishing. It records review reasons and uses the selected fallback for
+rejected results; initial Paddle confidence thresholds require pilot calibration.
+Optional [CPU deskew](../docs/DESKEW.md) is available for PaddleOCR with
+`PADDLEOCR_DESKEW_ENABLED=true`; it preserves the source and maps OCR geometry
+back to the original page. It remains off by default pending pilot evaluation.
+For ground-truth datasets, CER/WER, coverage and controlled deskew comparisons,
+see the [OCR evaluation harness](../docs/OCR_EVALUATION.md). It runs isolated
+adapters without writing to the application database.
 
 After updating, run the additive migration before starting the API:
 

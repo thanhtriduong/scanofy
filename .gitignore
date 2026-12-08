@@ -15,10 +15,13 @@
 # Node / Next.js
 **/node_modules/
 **/.next/
+**/.next-viewer-test/
 **/out/
 **/build/
 *.tsbuildinfo
 npm-debug.log*
+**/playwright-report/
+**/test-results/
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
@@ -29,6 +32,8 @@ tmp/
 ai/runtime/
 ai/models/
 ai/.cache/
+ai/datasets/local/
+ai/evaluation_runs/
 
 # Git migration backups
 .git-migration/

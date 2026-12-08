@@ -104,9 +104,16 @@ export type DocumentSpan = {
 export type DocumentPreviewBlock = {
   id: string;
   parse_run_id?: string | null;
+  source_fingerprint?: string | null;
+  correction_revision?: number;
+  corrected_text?: string | null;
+  corrected_block_type?: string | null;
+  original_text?: string | null;
+  original_block_type?: string;
   heading_level?: number | null;
   is_handwritten?: boolean | null;
   needs_review?: boolean;
+  review_reasons?: string[];
   quality_score?: number | null;
   spans?: Pick<DocumentSpan, "reading_order" | "span_type" | "text" | "bbox" | "coordinate_system">[];
   page_number: number;

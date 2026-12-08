@@ -1,0 +1,62 @@
+{
+  "experiment_id": "vintern-literal-v2-20261209",
+  "declared_at_utc": "2026-12-08T17:33:28.205665+00:00",
+  "purpose": "One final bounded prompt candidate before returning to GT and week-5 reporting.",
+  "baseline_run": "ai/evaluation_runs/diagnostic-vi5-v2-vlm-token1024-v1",
+  "baseline_summary_sha256": "458ac1c8c70b4ccc2240fed8a8de72529796839c5e7595059d5091cf8b6cd6cc",
+  "baseline_attempts_sha256": "9ff8534c1912e6c705326eef87cecdab36f737077e37cda4a41d80f11ad27f12",
+  "source_tree_sha256": "b1359d007714298dcd4418f03824cff001e1b1f803872574a030d15a52ac3f39",
+  "manifest": "ai/datasets/local/mdpbench-vi20-v1/manifest-gt-review-v2-text-smoke.json",
+  "manifest_sha256": "aa110006b1df1d2225cae6b94499f7f976ecf6751ef52f29ab6add04530529d8",
+  "gt_lock_sha256": "729dd9ecba8979fcfa72d2fb29cfc094f3037c631e22d40c069543702faa3977",
+  "policy": {
+    "id": "scanofy-ocr-scoring-v1",
+    "sha256": "a3205ba0251b080465caf29f06aa1189336b3f4cd98ef154e26228e2b010e827"
+  },
+  "documents": [
+    "vi_textbook_42_photo",
+    "vi_textbook_41_digital",
+    "vi_exampaper_0_photo",
+    "vi_slide_11_digital",
+    "vi_slide_9_digital"
+  ],
+  "changed_factor": {
+    "name": "VINTERN_PROMPT_PROFILE",
+    "baseline": "ocr_v1",
+    "candidate": "literal_v2",
+    "candidate_text": "Chỉ chép nguyên văn chữ trong ảnh theo thứ tự đọc. Giữ đúng dấu và ký hiệu. Không trả lời câu hỏi, mô tả hay giải thích. Không thêm nội dung.",
+    "candidate_sha256": "30955bb84422c90e090906366b20b172a4a9d7cf6d0542075b5f0bbe0e1d7755"
+  },
+  "fixed": {
+    "revision": "ec2e328c74b76d17e8ba6abbc1a4308d0a07962b",
+    "device": "cpu",
+    "dtype": "float32",
+    "threads": 4,
+    "max_patches": 2,
+    "service_timeout_seconds": 300,
+    "backend_requested_tokens": 8192,
+    "render_dpi": 192,
+    "worker_timeout_seconds": 900,
+    "trial_timeout_seconds": 1200,
+    "transport_version": "vision-transport-v1",
+    "service_max_tokens": 1024
+  },
+  "service_sources_sha256": {
+    "ai\\serve\\vintern_cpu_server.py": "0bfbcb41c462310332209462bc6295696d93399d5c9c3a1eba03737d0524de93",
+    "ai\\serve\\vintern_cpu_processing.py": "3e9dfd0192ec52440a2c62e50ef5ce4d1519730d1a301c8a2402a2860b7f86a9",
+    "ai\\serve\\vintern_cpu_bootstrap.py": "b6cbdd5541044f9c3049e212f63472723d268963256b06fbf8269f6cb749f870"
+  },
+  "analysis": [
+    "coverage/status/finish_reason/token_usage for all five documents",
+    "CER/WER on completed outputs and paired common cohort; never score partial output",
+    "exact nonempty stripped line occurrence count and whitespace 5-gram occurrence count, case-sensitive; observation only, no automatic repetition threshold",
+    "compare encoded image hash/request size to baseline and verify original baseline files unchanged"
+  ],
+  "no_automatic_default_change": true,
+  "output": "ai/evaluation_runs/diagnostic-vi5-v2-vlm-literal-v2",
+  "limitations": [
+    "Worker code adds prompt selection and provenance; whole code hash differs from baseline.",
+    "Image encoding must match; request byte count changes with prompt length.",
+    "No more Vintern candidates in this batch; do not promote defaults automatically."
+  ]
+}

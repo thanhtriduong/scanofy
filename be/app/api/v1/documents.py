@@ -17,8 +17,11 @@ from app.models.ocr_output import OCROutput
 from app.models.page import Page
 from app.models.block import Block
 from app.models.span import Span
+from app.models.block_correction import BlockCorrection
+from app.services.block_corrections import attach_corrections, correction_id
 from app.schemas.document import (
     BlockRead,
+    BlockCorrectionUpdate,
     DocumentRead,
     DocumentPreviewBlock,
     DocumentPreviewPage,
@@ -244,6 +247,7 @@ def get_document_preview(
                 spans=block.get("spans", []),
                 is_handwritten=block.get("is_handwritten"),
                 needs_review=block.get("needs_review", False),
+                review_reasons=block.get("raw_json", {}).get("_scanofy_quality", {}).get("review_reasons", []),
                 quality_score=block.get("quality_score"),
                 page_number=block["page_number"],
                 block_type=block.get("block_type", "unknown"),
@@ -256,13 +260,13 @@ def get_document_preview(
             )
             for position, block in enumerate(normalized.get("blocks", []), 1)
         ]
-        return DocumentPreviewResponse(
+        return attach_corrections(DocumentPreviewResponse(
             document=document,
             pages=pages,
             blocks=blocks,
             source_engine=normalized.get("source"),
             parse_run_id=latest_output.id,
-        )
+        ), db)
 
     persisted_pages = list(
         db.scalars(select(Page).where(Page.document_id == document_id).order_by(Page.page_number)).all()
@@ -274,7 +278,7 @@ def get_document_preview(
             .order_by(Block.page_number, Block.reading_order)
         ).all()
     )
-    return DocumentPreviewResponse(
+    return attach_corrections(DocumentPreviewResponse(
         document=document,
         pages=[
             DocumentPreviewPage(
@@ -294,6 +298,7 @@ def get_document_preview(
                 block_type=block.block_type,
                 is_handwritten=block.is_handwritten,
                 needs_review=block.needs_review,
+                review_reasons=(block.raw_json or {}).get("_scanofy_quality", {}).get("review_reasons", []),
                 quality_score=block.quality_score,
                 heading_level=block.heading_level,
                 text=block.text,
@@ -306,7 +311,37 @@ def get_document_preview(
             for block in persisted_blocks
         ],
         source_engine=persisted_blocks[0].source_engine if persisted_blocks else None,
-    )
+    ), db)
+
+
+@router.patch("/{document_id}/block-corrections", response_model=DocumentPreviewResponse)
+def update_block_correction(document_id: str, update: BlockCorrectionUpdate,
+                            db: Session = Depends(get_db)) -> DocumentPreviewResponse:
+    # Serialize corrections with other edits and reprocess requests for this document.
+    document = db.scalars(select(Document).where(Document.id == document_id).with_for_update()).first()
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    if document.status not in {"parsed", "completed"}:
+        raise HTTPException(status_code=409, detail="Document is not ready for editing. Reload the preview.")
+    preview = get_document_preview(document_id, db)
+    if preview.parse_run_id != update.parse_run_id:
+        raise HTTPException(status_code=409, detail="OCR output changed. Reload the preview before editing.")
+    block = next((block for block in preview.blocks if block.id == update.block_id), None)
+    if block is None or block.source_fingerprint != update.source_fingerprint:
+        raise HTTPException(status_code=409, detail="Source block changed. Reload the preview before editing.")
+    row_id = correction_id(document_id, block.id, block.source_fingerprint)
+    row = db.get(BlockCorrection, row_id)
+    if (row.revision if row else 0) != update.expected_revision:
+        raise HTTPException(status_code=409, detail="Correction changed in another session. Reload before saving.")
+    if row is None:
+        row = BlockCorrection(id=row_id, document_id=document_id, output_id=preview.parse_run_id,
+            block_ref=block.id, source_fingerprint=block.source_fingerprint, revision=0)
+        db.add(row)
+    row.corrected_text = update.corrected_text
+    row.corrected_block_type = update.corrected_block_type
+    row.revision += 1
+    db.commit()
+    return get_document_preview(document_id, db)
 
 
 @router.get("/{document_id}/status", response_model=DocumentStatusResponse)

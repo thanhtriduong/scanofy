@@ -7,9 +7,11 @@ import { AlertCircle, ArrowLeft, FileText, LoaderCircle } from "lucide-react";
 import { DocumentContextPanel } from "@/components/reader/document-context-panel";
 import { ProcessingTools } from "@/components/reader/processing-tools";
 import { PdfDocumentViewer } from "@/components/reader/pdf-document-viewer";
+import { ImageDocumentViewer } from "@/components/reader/image-document-viewer";
+import { OverlayControls } from "@/components/reader/overlay-controls";
 import { AppSidebar } from "@/components/shell/app-sidebar";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { getDocumentFileUrl, getDocumentPreview, getDocumentStatus, retryDocument } from "@/lib/api";
+import { getDocumentFileUrl, getDocumentPreview, getDocumentStatus, retryDocument, saveBlockCorrection } from "@/lib/api";
 import type {
   DocumentPreviewBlock,
   DocumentPreviewResponse,
@@ -24,6 +26,8 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
   const [pageNumber, setPageNumber] = useState(1);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [showGeometry, setShowGeometry] = useState(true);
+  const [showSpans, setShowSpans] = useState(false);
+  const [hiddenTypes, setHiddenTypes] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [processingError, setProcessingError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
@@ -79,15 +83,29 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
     };
   }, [documentId]);
 
-  const selectedBlock =
-    preview?.blocks.find((block) => block.id === selectedBlockId) ?? null;
+  const displayBlocks = (preview?.blocks ?? []).map((block) => ({ ...block,
+    original_text: block.text, original_block_type: block.block_type,
+    text: block.corrected_text ?? block.text,
+    block_type: block.corrected_block_type ?? block.block_type,
+  }));
+  const selectedBlock = displayBlocks.find((block) => block.id === selectedBlockId) ?? null;
+
+  async function saveCorrection(block: DocumentPreviewBlock, text: string | null, type: string | null) {
+    if (!block.source_fingerprint) throw new Error("Kết quả cũ chưa hỗ trợ sửa. Hãy tải lại tài liệu.");
+    const updated = await saveBlockCorrection(documentId, {
+      block_id: block.id, parse_run_id: block.parse_run_id ?? null,
+      source_fingerprint: block.source_fingerprint, expected_revision: block.correction_revision ?? 0,
+      corrected_text: text, corrected_block_type: type,
+    });
+    setPreview(updated);
+    const saved = updated.blocks.find((item) => item.id === block.id);
+    if (saved && hiddenTypes.has(saved.corrected_block_type ?? saved.block_type)) setSelectedBlockId(null);
+  }
 
   const changePage = useCallback((nextPage: number) => {
     setPageNumber(nextPage);
-    if (selectedBlock?.page_number !== nextPage) {
-      setSelectedBlockId(null);
-    }
-  }, [selectedBlock]);
+    setSelectedBlockId((current) => preview?.blocks.find((block) => block.id === current)?.page_number === nextPage ? current : null);
+  }, [preview]);
 
   const navigateToBlock = useCallback((block: DocumentPreviewBlock) => {
     setPageNumber(block.page_number);
@@ -104,6 +122,13 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
 
   const fileUrl = getDocumentFileUrl(documentId);
   const isPdf = preview.document.file_type === "pdf";
+  const ready = ["parsed", "completed"].includes(preview.document.status);
+  const visibleBlocks = ready ? displayBlocks.filter((block) => !hiddenTypes.has(block.block_type)) : [];
+
+  function changeHiddenTypes(types: Set<string>) {
+    setHiddenTypes(types);
+    if (selectedBlock && types.has(selectedBlock.block_type)) setSelectedBlockId(null);
+  }
 
   return (
     <div className="min-h-screen bg-background lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
@@ -149,14 +174,18 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
               </a>
             </div>
 
+            {ready && <OverlayControls blocks={displayBlocks} hiddenTypes={hiddenTypes}
+              showSpans={showSpans} onHiddenTypesChange={changeHiddenTypes} onShowSpansChange={setShowSpans} />}
+
             {isPdf ? (
               <PdfDocumentViewer
                 fileUrl={fileUrl}
                 filename={preview.document.filename}
                 pageNumber={pageNumber}
-                blocks={["parsed", "completed"].includes(preview.document.status) ? preview.blocks : []}
+                blocks={visibleBlocks}
                 selectedBlockId={selectedBlockId}
                 showGeometry={showGeometry}
+                showSpans={showSpans}
                 onPageChange={changePage}
                 onSelectBlock={setSelectedBlockId}
                 onToggleGeometry={() => setShowGeometry((current) => !current)}
@@ -164,20 +193,19 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
             ) : preview.document.file_type === "docx" ? (
               <div className="rounded-lg border bg-background p-8 text-sm leading-6"><p>File gốc đã sẵn sàng. Định dạng DOCX chưa hỗ trợ đọc trực tiếp trong trình duyệt.</p><a href={fileUrl} className="mt-4 inline-block text-primary underline">Tải file gốc để đọc</a></div>
             ) : (
-              <div className="overflow-auto rounded-lg border border-border bg-muted p-4 sm:p-8">
-                {/* The source is a document-scoped endpoint on the same application. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={fileUrl}
-                  alt={`Bản gốc ${preview.document.filename}`}
-                  className="mx-auto max-h-[calc(100vh-10rem)] bg-background object-contain shadow-sm"
-                />
-              </div>
+              <ImageDocumentViewer key={fileUrl} fileUrl={fileUrl} filename={preview.document.filename}
+                blocks={visibleBlocks}
+                selectedBlockId={selectedBlockId} showGeometry={showGeometry}
+                showSpans={showSpans}
+                onSelectBlock={setSelectedBlockId}
+                onToggleGeometry={() => setShowGeometry((current) => !current)} />
             )}
           </section>
 
           {["parsed", "completed"].includes(preview.document.status) ? <DocumentContextPanel
-            blocks={preview.blocks}
+            pageNumber={pageNumber}
+            onSaveCorrection={saveCorrection}
+            blocks={visibleBlocks}
             selectedBlock={selectedBlock}
             sourceEngine={preview.source_engine}
             onNavigate={navigateToBlock}

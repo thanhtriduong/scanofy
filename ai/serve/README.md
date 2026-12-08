@@ -79,8 +79,9 @@ Không dùng một bbox phủ cả trang để giả làm geometry của đoạn
 
 Lệnh sẽ gửi file đã chỉ định tới endpoint cấu hình, lưu output dưới `tmp/`, không
 ghi database. Sau khi qua, thử upload/reprocess trên UI và đo CER/WER trên tập pilot.
-Không coi `available=true` trong catalog là bằng chứng model đã được chạy: đó chỉ
-là kiểm tra cấu hình/dependency cục bộ, không phải health/inference probe.
+`available=true` không phải bằng chứng inference thành công. Catalog hiện probe
+`/models` cho Chandra/Vintern và xác nhận model ID; MinerU/PaddleOCR vẫn kiểm tra
+CLI/dependency. Cần smoke model thật để kiểm chứng transport, output và runtime.
 
 ## Nguồn upstream
 

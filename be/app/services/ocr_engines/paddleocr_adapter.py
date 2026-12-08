@@ -29,6 +29,8 @@ class PaddleOCRAdapter(OCRAdapter):
                    "--output", str(run_dir), "--lang", settings.paddleocr_lang,
                    "--dpi", str(settings.paddleocr_render_dpi), "--max-pages", str(settings.paddleocr_max_pages),
                    "--max-pixels", str(settings.paddleocr_max_pixels)]
+        if settings.paddleocr_deskew_enabled:
+            command.append("--deskew")
         env = os.environ.copy()
         env["PYTHONIOENCODING"] = "utf-8"
         # Keep optional model downloads inside the workspace, shared across runs.

@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
@@ -15,6 +16,11 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379"
     upload_dir: Path = Path("storage/uploads")
     max_upload_size_mb: int = 50
+    cpu_max_concurrent_jobs: int = Field(default=1, ge=1, le=8)
+    worker_lock_dir: Path = Path("storage/worker_locks")
+    engine_probe_timeout_seconds: float = Field(default=2, gt=0, le=10)
+    ocr_paddle_min_confidence: float = Field(default=0.5, ge=0, le=1)
+    ocr_paddle_max_low_confidence_ratio: float = Field(default=0.5, gt=0, le=1)
 
     object_storage_endpoint: str | None = None
     object_storage_access_key: str | None = None
@@ -33,6 +39,7 @@ class Settings(BaseSettings):
     paddleocr_render_dpi: int = Field(default=144, ge=72, le=300)
     paddleocr_max_pages: int = Field(default=200, ge=1)
     paddleocr_max_pixels: int = Field(default=25_000_000, ge=1)
+    paddleocr_deskew_enabled: bool = False
     chandra_enabled: bool = True
     vintern_enabled: bool = False
     chandra_base_url: str | None = None
@@ -40,12 +47,18 @@ class Settings(BaseSettings):
     chandra_api_key: SecretStr | None = None
     vintern_base_url: str | None = None
     vintern_model: str = "5CD-AI/Vintern-1B-v3_5"
+    vintern_prompt_profile: Literal["ocr_v1", "literal_v2"] = "ocr_v1"
     vintern_api_key: SecretStr | None = None
     vision_timeout_seconds: int = Field(default=900, ge=1)
     vision_max_tokens: int = Field(default=8192, ge=128, le=32768)
     vision_render_dpi: int = Field(default=192, ge=72, le=300)
     vision_max_pages: int = Field(default=50, ge=1)
     vision_max_pixels: int = Field(default=25_000_000, ge=1)
+    vision_max_image_bytes: int = Field(default=16 * 1024 * 1024, ge=1024, le=64 * 1024 * 1024)
+    vision_max_request_bytes: int = Field(default=24 * 1024 * 1024, ge=1024, le=128 * 1024 * 1024)
+    vision_min_image_long_edge: int = Field(default=1024, ge=64, le=8192)
+    vision_max_response_bytes: int = Field(default=2 * 1024 * 1024, ge=1024, le=16 * 1024 * 1024)
+    vision_diagnostic_text_chars: int = Field(default=16384, ge=0, le=131072)
 
     model_config = SettingsConfigDict(
         env_file=BE_ROOT / ".env",

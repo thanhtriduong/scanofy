@@ -15,6 +15,7 @@ import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 
 import type { DocumentPreviewBlock } from "@/types/documents";
 import { PageThumbnail } from "@/components/reader/page-thumbnail";
+import { BlockRegion, SpanRegions, hasGeometry } from "@/components/reader/block-region";
 
 type PdfDocumentViewerProps = {
   fileUrl: string;
@@ -23,6 +24,7 @@ type PdfDocumentViewerProps = {
   blocks: DocumentPreviewBlock[];
   selectedBlockId: string | null;
   showGeometry: boolean;
+  showSpans: boolean;
   onPageChange: (pageNumber: number) => void;
   onSelectBlock: (blockId: string) => void;
   onToggleGeometry: () => void;
@@ -35,13 +37,13 @@ export function PdfDocumentViewer({
   blocks,
   selectedBlockId,
   showGeometry,
+  showSpans,
   onPageChange,
   onSelectBlock,
   onToggleGeometry,
 }: PdfDocumentViewerProps) {
   const viewerRef = useRef<HTMLDivElement>(null);
   const pageElementsRef = useRef(new Map<number, HTMLDivElement>());
-  const visibilityRef = useRef(new Map<number, number>());
   const visiblePageRef = useRef(1);
   const navigationTargetRef = useRef<number | null>(null);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
@@ -139,41 +141,61 @@ export function PdfDocumentViewer({
     const viewer = viewerRef.current;
     if (!pdf || !viewer) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const candidate = Number(
-            (entry.target as HTMLElement).dataset.pageNumber,
-          );
-          visibilityRef.current.set(candidate, entry.intersectionRatio);
+    let frame = 0;
+    function updateVisiblePage() {
+      frame = 0;
+      if (!viewer) return;
+      const bounds = viewer.getBoundingClientRect();
+      const center = bounds.top + viewer.clientHeight / 2;
+      let active = visiblePageRef.current;
+      let bestRatio = -1;
+      let bestDistance = Infinity;
+      for (const [number, element] of pageElementsRef.current) {
+        const rect = element.getBoundingClientRect();
+        const overlap = Math.max(0, Math.min(rect.bottom, bounds.bottom) - Math.max(rect.top, bounds.top));
+        if (!overlap) continue;
+        const ratio = overlap / Math.min(rect.height, viewer.clientHeight);
+        const distance = Math.abs((rect.top + rect.bottom) / 2 - center);
+        if (ratio > bestRatio + 0.001 || (Math.abs(ratio - bestRatio) <= 0.001 && distance < bestDistance)) {
+          active = number; bestRatio = ratio; bestDistance = distance;
         }
-
-        let mostVisiblePage = visiblePageRef.current;
-        let largestRatio = 0;
-        for (const [candidate, ratio] of visibilityRef.current) {
-          if (ratio > largestRatio) {
-            mostVisiblePage = candidate;
-            largestRatio = ratio;
-          }
-        }
-        if (largestRatio <= 0 || mostVisiblePage === visiblePageRef.current) return;
-
-        const target = navigationTargetRef.current;
-        if (target !== null && mostVisiblePage !== target) return;
-        navigationTargetRef.current = null;
-        visiblePageRef.current = mostVisiblePage;
-        onPageChange(mostVisiblePage);
-      },
-      {
-        root: viewer,
-        threshold: [0.1, 0.25, 0.5, 0.75, 0.9],
-      },
-    );
-
-    for (const element of pageElementsRef.current.values()) {
-      observer.observe(element);
+      }
+      if (viewer.scrollTop <= 1) active = 1;
+      else if (viewer.scrollTop + viewer.clientHeight >= viewer.scrollHeight - 2) active = pdf!.numPages;
+      const target = navigationTargetRef.current;
+      if (target !== null && active !== target) return;
+      navigationTargetRef.current = null;
+      if (bestRatio < 0 || active === visiblePageRef.current) return;
+      visiblePageRef.current = active;
+      onPageChange(active);
     }
-    return () => observer.disconnect();
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(updateVisiblePage);
+    }
+    function finishNavigation() {
+      navigationTargetRef.current = null;
+      schedule();
+    }
+    // Scroll measures current bounds, avoiding stale intersection ratios after zoom.
+    // A manual gesture or scrollend releases a smooth-navigation target.
+    viewer.addEventListener("scroll", schedule, { passive: true });
+    viewer.addEventListener("scrollend", finishNavigation);
+    viewer.addEventListener("wheel", finishNavigation, { passive: true });
+    viewer.addEventListener("touchstart", finishNavigation, { passive: true });
+    viewer.addEventListener("pointerdown", finishNavigation, { passive: true });
+    const observer = new ResizeObserver(schedule);
+    observer.observe(viewer);
+    for (const element of pageElementsRef.current.values()) observer.observe(element);
+    schedule();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      viewer.removeEventListener("scroll", schedule);
+      viewer.removeEventListener("scrollend", finishNavigation);
+      viewer.removeEventListener("wheel", finishNavigation);
+      viewer.removeEventListener("touchstart", finishNavigation);
+      viewer.removeEventListener("pointerdown", finishNavigation);
+    };
   }, [onPageChange, pdf]);
 
   useEffect(() => {
@@ -187,22 +209,24 @@ export function PdfDocumentViewer({
   useEffect(() => {
     if (!selectedBlockId || !viewerRef.current) return;
     const viewer = viewerRef.current;
-    const region = Array.from(viewer.querySelectorAll<HTMLElement>("[data-block-id]"))
-      .find((element) => element.dataset.blockId === selectedBlockId);
-    if (!region) return;
     const block = blocks.find((item) => item.id === selectedBlockId);
     if (!block) return;
+    const source = pageElementsRef.current.get(block.page_number);
+    if (!source) return;
+    const canvas = source.querySelector("canvas");
     navigationTargetRef.current = block.page_number;
     const scrollToSource = () => {
-      const target = region.getBoundingClientRect();
+      const target = (canvas ?? source).getBoundingClientRect();
+      const top = target.top + (hasGeometry(block) ? block.bbox![1] * target.height : 0);
       const container = viewer.getBoundingClientRect();
       viewer.scrollTo({
-        top: viewer.scrollTop + target.top - container.top - viewer.clientHeight / 3,
+        top: viewer.scrollTop + top - container.top - viewer.clientHeight / 3,
         behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
     };
     const observer = new ResizeObserver(scrollToSource);
-    observer.observe(region);
+    scrollToSource();
+    observer.observe(canvas ?? source);
     return () => observer.disconnect();
   }, [blocks, pdf, selectedBlockId]);
 
@@ -213,7 +237,7 @@ export function PdfDocumentViewer({
     <div className="flex h-[calc(100vh-10.5rem)] min-h-[560px] flex-col overflow-hidden rounded-lg border border-border bg-background">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-3 py-2">
         <div className="flex items-center gap-2">
-          <button ref={thumbnailToggleRef} type="button" disabled={!pdf} aria-expanded={showThumbnails} aria-controls="pdf-thumbnails" onClick={() => setShowThumbnails((current) => !current)} className={`scanofy-control inline-flex h-9 items-center gap-2 border px-3 text-sm font-medium disabled:opacity-40 ${showThumbnails ? "border-primary/30 bg-info-soft text-primary" : "border-border hover:bg-surface"}`}>
+          <button ref={thumbnailToggleRef} type="button" aria-label="Danh sách trang" disabled={!pdf} aria-expanded={showThumbnails} aria-controls="pdf-thumbnails" onClick={() => setShowThumbnails((current) => !current)} className={`scanofy-control inline-flex h-9 items-center gap-2 border px-3 text-sm font-medium disabled:opacity-40 ${showThumbnails ? "border-primary/30 bg-info-soft text-primary" : "border-border hover:bg-surface"}`}>
             <PanelLeft className="h-4 w-4" aria-hidden="true" /> Các trang
           </button>
           <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">{pageNumber} / {pageCount || "—"}</span>
@@ -316,6 +340,7 @@ export function PdfDocumentViewer({
                   blocks={blocks.filter((block) => block.page_number === currentPage)}
                   selectedBlockId={selectedBlockId}
                   showGeometry={showGeometry}
+                  showSpans={showSpans}
                   onSelectBlock={onSelectBlock}
                 />
               </div>
@@ -336,6 +361,7 @@ function PdfPage({
   blocks,
   selectedBlockId,
   showGeometry,
+  showSpans,
   onSelectBlock,
 }: {
   pdf: PDFDocumentProxy;
@@ -345,21 +371,22 @@ function PdfPage({
   blocks: DocumentPreviewBlock[];
   selectedBlockId: string | null;
   showGeometry: boolean;
+  showSpans: boolean;
   onSelectBlock: (blockId: string) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const renderTaskRef = useRef<RenderTask | null>(null);
   const [isRendering, setIsRendering] = useState(true);
   const [nearViewport, setNearViewport] = useState(false);
+  const [overlayNearViewport, setOverlayNearViewport] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        setNearViewport(true);
-        observer.disconnect();
-      }
+      const near = entries.some((entry) => entry.isIntersecting);
+      setOverlayNearViewport(near);
+      if (near) setNearViewport(true);
     }, { root: canvas.closest("[data-pdf-scroll]"), rootMargin: "900px" });
     observer.observe(canvas);
     return () => observer.disconnect();
@@ -377,16 +404,16 @@ function PdfPage({
         const viewport = page.getViewport({ scale: zoom });
         const outputScale = window.devicePixelRatio || 1;
         const canvas = canvasRef.current;
-        canvas.style.width = `${Math.floor(viewport.width)}px`;
-        canvas.style.height = `${Math.floor(viewport.height)}px`;
+        canvas.style.width = `${viewport.width}px`;
+        canvas.style.height = `${viewport.height}px`;
         if (!nearViewport) return;
         const context = canvas.getContext("2d");
         if (!context) return;
 
         canvas.width = Math.floor(viewport.width * outputScale);
         canvas.height = Math.floor(viewport.height * outputScale);
-        canvas.style.width = `${Math.floor(viewport.width)}px`;
-        canvas.style.height = `${Math.floor(viewport.height)}px`;
+        canvas.style.width = `${viewport.width}px`;
+        canvas.style.height = `${viewport.height}px`;
         const transform =
           outputScale === 1
             ? undefined
@@ -417,18 +444,16 @@ function PdfPage({
     };
   }, [nearViewport, pageNumber, pdf, zoom]);
 
-  const geometricBlocks = blocks.filter(
-    (block) =>
-      block.coordinate_system === "normalized_0_1" && block.bbox?.length === 4,
-  );
+  const geometricBlocks = blocks.filter(hasGeometry);
 
   return (
     <div
       className="relative h-fit w-fit bg-background shadow-sm"
+      data-overlay-active={overlayNearViewport}
       aria-label={`Trang ${pageNumber} của ${filename}`}
     >
       <canvas ref={canvasRef} className="block max-w-none" />
-      {geometricBlocks.map((block) => (
+      {overlayNearViewport && geometricBlocks.map((block) => (
         <BlockRegion
           key={block.id}
           block={block}
@@ -437,49 +462,13 @@ function PdfPage({
           onSelect={() => onSelectBlock(block.id)}
         />
       ))}
+      {overlayNearViewport && showSpans && <SpanRegions blocks={blocks} selectedBlockId={selectedBlockId} onSelectBlock={onSelectBlock} />}
       {isRendering && (
-        <div className="absolute inset-0 grid min-h-96 min-w-72 place-items-center bg-background/85">
+        <div className="pointer-events-none absolute inset-0 grid place-items-center bg-background/85">
           <LoaderCircle className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
         </div>
       )}
     </div>
-  );
-}
-
-function BlockRegion({
-  block,
-  selected,
-  showGeometry,
-  onSelect,
-}: {
-  block: DocumentPreviewBlock;
-  selected: boolean;
-  showGeometry: boolean;
-  onSelect: () => void;
-}) {
-  const [left, top, right, bottom] = block.bbox as number[];
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      data-block-id={block.id}
-      aria-label={`Chọn ${formatBlockType(block.block_type)} trên trang ${block.page_number}`}
-      className={`absolute transition-colors focus:z-20 ${
-        selected
-          ? "z-10 border-2 border-primary bg-primary/15"
-          : showGeometry
-            ? "border border-primary/30 bg-info-soft/20 hover:border-primary hover:bg-primary/10"
-            : "border border-transparent bg-transparent hover:border-primary/60 hover:bg-primary/10"
-      }`}
-      style={{
-        left: `${left * 100}%`,
-        top: `${top * 100}%`,
-        width: `${Math.max((right - left) * 100, 0.8)}%`,
-        height: `${Math.max((bottom - top) * 100, 0.5)}%`,
-      }}
-    >
-      <span className="sr-only">{block.text}</span>
-    </button>
   );
 }
 
@@ -523,16 +512,4 @@ function ToolbarButton({
       {children}
     </button>
   );
-}
-
-function formatBlockType(type: string): string {
-  const labels: Record<string, string> = {
-    doc_title: "tiêu đề tài liệu",
-    paragraph_title: "tiêu đề mục",
-    text: "đoạn văn",
-    image: "hình ảnh",
-    table: "bảng",
-    equation: "công thức",
-  };
-  return labels[type] ?? type.replaceAll("_", " ");
 }

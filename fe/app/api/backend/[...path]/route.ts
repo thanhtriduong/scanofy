@@ -41,4 +41,5 @@ async function proxyRequest(request: Request, context: ProxyContext) {
 export const GET = proxyRequest;
 export const HEAD = proxyRequest;
 export const POST = proxyRequest;
+export const PATCH = proxyRequest;
 export const DELETE = proxyRequest;

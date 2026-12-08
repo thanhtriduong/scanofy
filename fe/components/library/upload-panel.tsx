@@ -56,6 +56,7 @@ export function UploadPanel({
           id="document-upload"
           className="sr-only"
           type="file"
+          disabled={isUploading}
           accept=".pdf,.docx,.jpg,.jpeg,.png,.webp"
           onChange={onFileChange}
         />

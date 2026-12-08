@@ -21,6 +21,12 @@ from tests.pdf_fixtures import write_pdf
 class FixtureInference(BaseHTTPRequestHandler):
     fail_vintern = False
 
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps({"data": [{"id": "fixture-chandra"}, {"id": "fixture-vintern"}]}).encode())
+
     def log_message(self, *_args):
         pass
 

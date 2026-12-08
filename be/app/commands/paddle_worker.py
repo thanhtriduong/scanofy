@@ -51,6 +51,7 @@ def main():
     parser.add_argument("--dpi", type=int, default=144)
     parser.add_argument("--max-pages", type=int, default=200)
     parser.add_argument("--max-pixels", type=int, default=25_000_000)
+    parser.add_argument("--deskew", action="store_true")
     args = parser.parse_args()
     if not 72 <= args.dpi <= 300 or args.max_pages < 1 or args.max_pixels < 1:
         raise ValueError("Invalid PaddleOCR rendering limits.")
@@ -58,24 +59,33 @@ def main():
         from paddleocr import PaddleOCR
     except ImportError as exc:
         raise RuntimeError("Install optional OCR dependencies: python -m pip install -r requirements-paddleocr.txt") from exc
-    # PP-OCRv3 Latin recognition supports vi. Geometry-changing preprocessing is off.
+    # Paddle's internal transforms stay off; optional deskew records its inverse.
     ocr = PaddleOCR(lang=args.lang, ocr_version="PP-OCRv3", device="cpu",
                     use_doc_orientation_classify=False, use_doc_unwarping=False,
                     use_textline_orientation=False, enable_mkldnn=False, cpu_threads=4)
     pages = []
     for number, path, (width, height), transform in raster_pages(args.input, args.output, args.dpi, args.max_pages, args.max_pixels):
-        results = list(ocr.predict(str(path)))
+        preprocessing = None
+        ocr_path = path
+        if args.deskew:
+            from app.services.deskew import deskew_page
+            ocr_path, preprocessing = deskew_page(path, args.max_pixels)
+        results = list(ocr.predict(str(ocr_path)))
         if len(results) != 1:
             raise ValueError("Expected one PaddleOCR result per rendered page.")
         result = results[0].json["res"]
         # Preserve engine JSON without numpy arrays or in-memory image objects.
         (args.output / f"page-{number:04d}.json").write_text(json.dumps(result, ensure_ascii=False, allow_nan=False), encoding="utf-8")
-        pages.append({"page_number": number, "width": width, "height": height,
-                      "raster_artifact": path.name, "transform": transform, "result": result})
+        page_output = {"page_number": number, "width": width, "height": height,
+                       "raster_artifact": path.name, "transform": transform, "result": result}
+        if preprocessing is not None:
+            page_output.update(preprocessing=preprocessing, ocr_raster_artifact=ocr_path.name)
+        pages.append(page_output)
     raw = {"schema": "scanofy.paddleocr.v1", "metadata": {
         "paddleocr_version": version("paddleocr"), "paddlepaddle_version": version("paddlepaddle"),
         "lang": args.lang, "ocr_version": "PP-OCRv3", "device": "cpu",
-        "preprocessing": {"doc_orientation": False, "unwarping": False, "textline_orientation": False}}, "pages": pages}
+        "preprocessing": {"doc_orientation": False, "unwarping": False, "textline_orientation": False,
+                          "deskew_enabled": args.deskew}}, "pages": pages}
     from app.services.paddleocr_normalizer import validate_paddle_output
     validate_paddle_output(raw)
     (args.output / "paddleocr.json").write_text(json.dumps(raw, ensure_ascii=False, allow_nan=False), encoding="utf-8")

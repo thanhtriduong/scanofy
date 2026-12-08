@@ -1,4 +1,5 @@
 """Opt-in real PaddleOCR HTTP smoke on synthetic Vietnamese image and scanned PDF."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,12 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--deskew-angle", type=float, default=None,
+                        help="Rotate the synthetic input by up to 4.5 degrees and enable deskew.")
+    args = parser.parse_args()
+    if args.deskew_angle is not None and not -4.5 <= args.deskew_angle <= 4.5:
+        parser.error("deskew angle must be between -4.5 and 4.5 degrees")
     root = Path(__file__).resolve().parents[2] / "tmp" / f"paddleocr-smoke-{uuid4()}"
     root.mkdir(parents=True)
     image = Image.new("RGB", (1200, 600), "white")
@@ -21,6 +28,9 @@ def main():
     draw.text((60, 90), "SCANOFY - Tài liệu giáo dục", font=font, fill="black")
     draw.text((60, 180), "Học tập và nhận dạng văn bản tiếng Việt.", font=font, fill="black")
     draw.text((60, 270), "Trang kiểm thử OCR 12345", font=font, fill="black")
+    if args.deskew_angle is not None:
+        image = image.rotate(args.deskew_angle, resample=Image.Resampling.BICUBIC, expand=True, fillcolor="white")
+        os.environ["PADDLEOCR_DESKEW_ENABLED"] = "true"
     source_image = root / "synthetic-vietnamese.png"
     source_pdf = root / "synthetic-scan.pdf"
     image.save(source_image)
@@ -75,6 +85,17 @@ def main():
                 outputs = client.get(f"/documents/{document_id}/ocr-output").json()
                 output = outputs[0]
                 meta = output["raw_output"]["_scanofy"]
+                deskew_transforms = []
+                if args.deskew_angle is not None:
+                    for page in output["raw_output"]["pages"]:
+                        transform = page["preprocessing"]
+                        if abs(args.deskew_angle) >= 0.5:
+                            assert transform["applied"]
+                            assert abs(transform["correction_degrees"] + args.deskew_angle) <= 0.5
+                        assert client.get(f"/documents/{document_id}/outputs/{output['id']}/artifacts/{meta['json_artifact'].rsplit('/', 1)[0]}/{page['raster_artifact']}").is_success
+                        assert client.get(f"/documents/{document_id}/outputs/{output['id']}/artifacts/{meta['json_artifact'].rsplit('/', 1)[0]}/{page['ocr_raster_artifact']}").is_success
+                        deskew_transforms.append(transform)
+                    assert [b["bbox"] for b in preview.json()["blocks"]] == [b["bbox"] for b in blocks]
                 for path in (meta["markdown_artifact"], meta["json_artifact"]):
                     assert client.get(f"/documents/{document_id}/outputs/{output['id']}/artifacts/{path}").is_success
                 document_root = root / "outputs" / document_id
@@ -83,7 +104,8 @@ def main():
                 assert not document_root.exists()
                 summary["documents"].append({"input": source.suffix, "pages": len(pages), "blocks": len(blocks),
                     "spans": len(spans), "elapsed_seconds": round(time.monotonic() - started, 3),
-                    "preview_artifacts_delete": True, "paddleocr_version": meta["source_version"]})
+                    "preview_artifacts_delete": True, "paddleocr_version": meta["source_version"],
+                    "deskew_transforms": deskew_transforms})
                 print(json.dumps(summary["documents"][-1]), flush=True)
         (root / "result.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
         print(json.dumps(summary), flush=True)

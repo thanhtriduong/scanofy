@@ -1,0 +1,220 @@
+{
+  "review_id": "gt-review-v4",
+  "source_manifest_sha256": "18e123d47b433b5d2a2069c8f22cfdd7bd841e0f6a2595040da8021bda1d82d2",
+  "reviewer_kind": "assistant_visual",
+  "human_review": "pending",
+  "documents": [
+    {
+      "id": "vi_textbook_43_digital",
+      "status": "needs_structured_metric",
+      "text_smoke_eligible": false,
+      "notes": "Tone marks are drawn symbols and table labels are serialized as HTML. Table reading order and visible-text projection must be specified before plain CER.",
+      "source_truth_sha256": "73b18633615db1e6ed7339891e3a80b70404581eccd56f8ec6fb210e9a5f9e53",
+      "evidence_file": "images/vi_textbook_43.jpg",
+      "evidence_sha256": "1066befb506b1fa060426ddf22f782e1b221348e44b1226ecfc1a50cc9940406",
+      "edits": []
+    },
+    {
+      "id": "vi_textbook_42_photo",
+      "status": "text_smoke_ready",
+      "text_smoke_eligible": true,
+      "notes": "Rechecked the full visible page against the reviewed transcript. Freeze diagram groups left/top, right/top, bottom; within each group input-column, central syllable, output-column. Exercise questions and printed answer keys remain paired row by row. All 21 diagram labels retained; no inferred photo bbox. Eligible only for exploratory text+order scoring; independent human review pending.",
+      "source_truth_sha256": "4859ee189df4f7e71d4cd45af51081f1ff4e5bbfeb80f3a5189038f6cdd611de",
+      "evidence_file": "images/vi_textbook_42_bend-out_hold_indoor_shadow_top.jpg",
+      "evidence_sha256": "2f534e6d3a15afa7c548b34d3cd7774666c86a7f4e0b8fe0245393b696c1b733",
+      "edits": []
+    },
+    {
+      "id": "vi_textbook_41_digital",
+      "status": "text_smoke_ready",
+      "text_smoke_eligible": true,
+      "notes": "Whole page visually compared to transcript: questions/options, essay prompts, instructions and page 210. No visible figure text to add. Original text retained. Assistant visual check only.",
+      "source_truth_sha256": "eea8bf7bf82d359696ef04c22fc26b8b48eba243055bf267fa2d74b959f7300e",
+      "evidence_file": "images/vi_textbook_41.jpg",
+      "evidence_sha256": "5ac5bef578afcf5c1e8b89569ff0f6961d913af54f7b2d781f30b1db0e6734e2",
+      "edits": []
+    },
+    {
+      "id": "vi_textbook_25_photo",
+      "status": "needs_structured_metric",
+      "text_smoke_eligible": false,
+      "notes": "Sine/cosine charts contain axis/tick labels absent from text GT; formula markup and curved/folded page need separate evaluation. Do not infer unreadable labels.",
+      "source_truth_sha256": "090355e8514b498cd3e5ae7f4d2575678a68292f2384693de45d95610ae33770",
+      "evidence_file": "images/vi_textbook_25_bend-out_blur_crease_outdoor_top.jpg",
+      "evidence_sha256": "8ae520e78cd284a234c8cf0aebb6894aef4e2421930f60eb930c7ba561cd1384",
+      "edits": []
+    },
+    {
+      "id": "vi_textbook_45_digital",
+      "status": "needs_structured_metric",
+      "text_smoke_eligible": false,
+      "notes": "Number table is HTML and fill-in lines need a consistent representation. Illustration has no extra words, but full-page text score must not compare HTML tags to plain OCR.",
+      "source_truth_sha256": "c841c226ff96d2508085136b1063ea33f61d82217a20a37be1ae4ae1ec63052a",
+      "evidence_file": "images/vi_textbook_45.jpg",
+      "evidence_sha256": "c23be08ac31e05243a538c6b26e2d9c7cfd073c62c0fc067bb8a2973515f7d0b",
+      "edits": []
+    },
+    {
+      "id": "vi_academicpaper_21_photo",
+      "status": "needs_reference_completion",
+      "text_smoke_eligible": false,
+      "notes": "SEM panels contain A/B/C, instrument strings and scale labels absent from source GT. Two-column truncated-paragraph relations need checking.",
+      "source_truth_sha256": "b75f4c7f5ee6a5aff697c5c70cce1cc8982123dc4a07013b7a9105726e102af2",
+      "evidence_file": "images/vi_academicpaper_21_outdoor_light_top.jpg",
+      "evidence_sha256": "111989509e7aaf5afeeba626c9c811962b08e9e34c0d1abe63211b9f46e83595",
+      "edits": []
+    },
+    {
+      "id": "vi_academicpaper_16_digital",
+      "status": "needs_structured_metric",
+      "text_smoke_eligible": false,
+      "notes": "HTML table, rice-panel labels and chart axes/cultivar labels are mixed with prose. Figure text is incomplete; source relations also need checking.",
+      "source_truth_sha256": "e10450b5431180f22b2baa5b2bb276cee0fe0c1fa848227c7c9fa99c20953145",
+      "evidence_file": "images/vi_academicpaper_16.jpg",
+      "evidence_sha256": "fe647ea6978d70f18c853355f2942740002c14fca07ac09093217ee93f98dfb6",
+      "edits": []
+    },
+    {
+      "id": "vi_academicpaper_22_photo",
+      "status": "needs_structured_metric",
+      "text_smoke_eligible": false,
+      "notes": "HTML table and EDX plots; tiny spectrum labels are not all readable. Preserve source strings and flag uncertainty rather than infer values.",
+      "source_truth_sha256": "3bc64410c7b0e79b9b26da7945a16200b71ccbd2664ac2e63e5035581534590b",
+      "evidence_file": "images/vi_academicpaper_22_bend-in_blur_crease_hold_outdoor_top.jpg",
+      "evidence_sha256": "35427be9bd40c5cb82ce731f17768905fbb9003b8f1f4e4fe4c477562480c163",
+      "edits": []
+    },
+    {
+      "id": "vi_academicpaper_19_digital",
+      "status": "text_smoke_ready",
+      "text_smoke_eligible": true,
+      "notes": "Full page visually checked against the source image without model predictions. Added all readable flowchart labels before the caption. Freeze order: upper headers; upper left headings/prose then upper right continuation; complete flowchart top to bottom (node, then each operation left label before right conditions, then next node); caption; lower left heading/prose then lower right continuation/prose; page number. Keep original body blocks and source relations unchanged; do not infer continuation beyond page. Figure uses literal Unicode CaCO₃ and raised zero ⁰ as visibly printed in 95⁰C and 120⁰C, not repaired to a degree sign. Simple literal symbols only; no formula equivalence or graph-structure claim. Assistant visual exploratory text/order review only; independent human review pending.",
+      "source_truth_sha256": "84675ac1733cf2bd3d543ab7ea9f0669302c6c6e25d515fdf7d3d70796f0fac1",
+      "evidence_file": "images/vi_academicpaper_19.jpg",
+      "evidence_sha256": "e16474a06b27e522b674d97b3d8fbb2aa3ad251d89004e88d651ab4e6cc99849",
+      "edits": []
+    },
+    {
+      "id": "vi_academicpaper_18_photo",
+      "status": "needs_reference_completion",
+      "text_smoke_eligible": false,
+      "notes": "Journal banner/ISSN/cover inset contain additional visible text. Body is bilingual; tiny cover text not fully legible in preview, so no inferred transcription added.",
+      "source_truth_sha256": "b49e5a886810eeac67671e937657b3d68435154766495a45fe35aea650a15ef1",
+      "evidence_file": "images/vi_academicpaper_18_crease_indoor_underexposure_flashlight-on_top.jpg",
+      "evidence_sha256": "a73d3f53c922be96cdf3a760cd1ac1443257ac70bde0b2bca3171ef0969ef895",
+      "edits": []
+    },
+    {
+      "id": "vi_exampaper_1_digital",
+      "status": "needs_structured_metric",
+      "text_smoke_eligible": false,
+      "notes": "Exam header uses table HTML; visible watermark/footer must be retained. Needs a plain-text/table convention before comparison.",
+      "source_truth_sha256": "469041d7fce887fa5f714dc5f58e2509cf688f921c6c74657e209040584ee7ec",
+      "evidence_file": "images/vi_exampaper_1.png",
+      "evidence_sha256": "8565bc046b8b77ab8475911f8ee5d3eff9904943f83a2ab6273b48ac7b8acdd4",
+      "edits": []
+    },
+    {
+      "id": "vi_exampaper_4_photo",
+      "status": "needs_structured_metric",
+      "text_smoke_eligible": false,
+      "notes": "Perspective-distorted mathematics with fractions and Greek notation; source LaTeX is not a plain-text OCR gold reference.",
+      "source_truth_sha256": "93d3468d08c3cd13b97e6ac3a73a5c78907f1710c79ed6e9804ecf09de2f30b9",
+      "evidence_file": "images/vi_exampaper_4_bend-out_blur_crease_oblique_outdoor_shadow_light.jpg",
+      "evidence_sha256": "058b60e27f76251c788ca5499bda0acb56c9e0f26dcf2558e0f6891cb5142d5a",
+      "edits": []
+    },
+    {
+      "id": "vi_exampaper_5_digital",
+      "status": "needs_structured_metric",
+      "text_smoke_eligible": false,
+      "notes": "Dense functions, systems and domain notation. Keep visible blanks exactly; do not solve the questions or fill missing mathematical symbols.",
+      "source_truth_sha256": "b244e608b5e378b536584fd686acf18236717ff8a859c018f9b87de077868ea1",
+      "evidence_file": "images/vi_exampaper_5.png",
+      "evidence_sha256": "d9ee511e26d8d0ec6e8633a38ba7055efd3a5256616fc55f2b951cf5c1b21850",
+      "edits": []
+    },
+    {
+      "id": "vi_exampaper_0_photo",
+      "status": "text_smoke_ready",
+      "text_smoke_eligible": true,
+      "notes": "Whole main paper text compared after rotating only a review preview. Cartoon contains no written labels; source transcript retained. Input stays sideways as an orientation challenge. Keyboard/background text is outside the document task. Assistant visual check only.",
+      "source_truth_sha256": "26176c25d12a3534e8d90b2adb4f4761301c02a9fbb118ab04c563c3f09b6b7f",
+      "evidence_file": "images/vi_exampaper_0_blur_hold_outdoor_right_light_wrinkle.jpg",
+      "evidence_sha256": "176a3d9ab3e28dd6797de9648300e78045cc6e5230d6a476961d7682e841e3e2",
+      "edits": []
+    },
+    {
+      "id": "vi_exampaper_3_digital",
+      "status": "needs_structured_metric",
+      "text_smoke_eligible": false,
+      "notes": "Confirmed source typo phut accent corrected from phùt to phút. Math/LaTeX convention remains unresolved; blank choices in the source image must remain blank.",
+      "source_truth_sha256": "8d0c5f4fb1dcf3c8ddf876593cf286b262fab6d4d3713fe01262558c5d123fde",
+      "evidence_file": "images/vi_exampaper_3.png",
+      "evidence_sha256": "ef30c75f44db770124776402b0b022dc0c651299950d2477ef732a7efb18e79f",
+      "edits": []
+    },
+    {
+      "id": "vi_slide_12_photo",
+      "status": "needs_structured_metric",
+      "text_smoke_eligible": false,
+      "notes": "Sideways pKa/pH slide with formulas and additional diagram labels. Orientation and formula metrics needed; not a deskew-only case.",
+      "source_truth_sha256": "2239db0d9d4938c25f70bbf898fd43b29cb5ecdea6abfc94720726aa5fa0af47",
+      "evidence_file": "images/vi_slide_12_indoor_right_light.jpg",
+      "evidence_sha256": "34e95f81d37bfea59789bb0a5ecc860149a79a7470c8038a269fd12b8dc1aecb",
+      "edits": []
+    },
+    {
+      "id": "vi_slide_11_digital",
+      "status": "text_smoke_ready",
+      "text_smoke_eligible": true,
+      "notes": "Rechecked title, four diagram labels and every visible bullet. Freeze order: title, left diagram labels in the recorded sequence, upper-right mechanism/features list, lower-right prerequisite list. Preserve printed KHUYẾCH in title, Khuếch in diagram, bullet characters and =>. Exploratory whole-page text+order only; independent human review pending.",
+      "source_truth_sha256": "b0a0d9697efdd30ea723f358a6b7d77ec3603e27d126edc543284bad840d9eba",
+      "evidence_file": "images/vi_slide_11.jpg",
+      "evidence_sha256": "1e8f0c85f0e393af6e08a73785a7a52377d2e21117cb75510c6c85beed580abd",
+      "edits": []
+    },
+    {
+      "id": "vi_slide_10_photo",
+      "status": "text_smoke_ready",
+      "text_smoke_eligible": true,
+      "notes": "Visually checked the photograph using a rotated inspection preview only; source image/PDF orientation unchanged. Added seven readable English labels and the arrow word Lọc. Freeze order: title; diagram upper labels left-to-right (Lọc, Protein channel, Glycoprotein, Extracellular fluid, Carbohydrate moiety), then lower labels left-to-right (Cholesterol, Phospholipid, Transmembrane protein); existing three Vietnamese text boxes top-to-bottom. Arrow word is line-wrapped within one word, serialized Lọc. A lower diagram leader points behind the overlaid text box; hidden label text is not visible and is not reconstructed from a canonical diagram or biological knowledge. Whole-page scope is visible text in this photograph, not labels hidden by the overlay. Geometry remains null. Exploratory assistant visual text/order review only; independent human review pending.",
+      "source_truth_sha256": "f43d87de5fb03d710bfcdb269ecb1acbb2b3185b100792322e7e8a2164635932",
+      "evidence_file": "images/vi_slide_10_bend-in_blur_hold_outdoor_right_underexposure_flashlight-on.jpg",
+      "evidence_sha256": "dab5cd03a3ca5c5b587b0cafaafe007c259e873f5596fbcbd2bd7beb36de612b",
+      "edits": [
+        {
+          "operation": "insert_after",
+          "reading_order": 0,
+          "text": "Lọc\nProtein channel\nGlycoprotein\nExtracellular fluid\nCarbohydrate moiety\nCholesterol\nPhospholipid\nTransmembrane protein",
+          "reason": "Eight visible labels missing from source transcript; reading order declared before inference. No invented hidden labels, image rotation or bbox."
+        }
+      ]
+    },
+    {
+      "id": "vi_slide_9_digital",
+      "status": "text_smoke_ready",
+      "text_smoke_eligible": true,
+      "notes": "Rechecked title, ten readable English diagram labels and bottom text. Freeze title, explicitly listed diagram-label sequence, bottom-left numbered items 1 then 2, bottom-right conclusion. Correct source whitespace tan /nước to visible tan/nước. Do not add semantic diagram relationships or infer new geometry. Exploratory text+order only; independent human review pending.",
+      "source_truth_sha256": "3258aae28f56743a97b707bd1ebec42ab9ba1e23a9e6bf1e1e0fe539e4d4f940",
+      "evidence_file": "images/vi_slide_9.jpg",
+      "evidence_sha256": "3850e7e55a2eb8415f86da9e778846036ed822c1b4e33e5dedd953f7cb716c9a",
+      "edits": []
+    },
+    {
+      "id": "vi_slide_35_photo",
+      "status": "needs_reference_completion",
+      "text_smoke_eligible": false,
+      "notes": "Chart ticks/dates/legend text missing from GT; several tiny labels are blurry. Do not infer financial values from context.",
+      "source_truth_sha256": "3718d79f867c7f7f32bdb234b21057e105b43f0c66b981d5e1b2d4f4421c05cd",
+      "evidence_file": "images/vi_slide_35_blur_indoor_shadow_top.jpg",
+      "evidence_sha256": "b38b8da8ad16645bf1cbc0bccadb55c27505f557dbd965efb8b254b29e9389cf",
+      "edits": []
+    }
+  ],
+  "scoring_policy": {
+    "id": "scanofy-ocr-scoring-v1",
+    "sha256": "a3205ba0251b080465caf29f06aa1189336b3f4cd98ef154e26228e2b010e827"
+  },
+  "parent_review_id": "gt-review-v3"
+}

@@ -1,0 +1,20 @@
+{
+  "version": "scanofy.ocr-eval.v1",
+  "dataset_id": "vietnamese-education-pilot-v1",
+  "synthetic": false,
+  "description": "Template only. Add 20-50 actual pages and reviewed ground truth before evaluation.",
+  "documents": [
+    {
+      "id": "doc01",
+      "file": "local/inputs/doc01.pdf",
+      "category": "scan_printed",
+      "pages": [
+        {
+          "page_number": 1,
+          "text_file": "local/truth/doc01-page1.txt",
+          "blocks": []
+        }
+      ]
+    }
+  ]
+}

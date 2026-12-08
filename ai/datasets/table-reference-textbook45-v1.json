@@ -1,0 +1,372 @@
+{
+  "version": "scanofy.table-reference.v1",
+  "review_status": "assistant_visual",
+  "human_review": "pending",
+  "scope": "Only the visible number table, not full-page text or illustration/exercise blanks.",
+  "notes": "Manually transcribed after viewing original image; 10 rows x 5 columns, no merged cells, four explicitly empty cells. No inference from counting sequences or predictions. Grid origin top-left; row-major order. Image-native table registration only; no invented cell bbox.",
+  "tables": [
+    {
+      "document_id": "vi_textbook_45_digital",
+      "page_number": 1,
+      "table_id": "dem-so",
+      "source_file": "local/mdpbench-vi20-v1/pdf/vi_textbook_45_digital.pdf",
+      "source_sha256": "12d5ebf981a54cb6c5bbff5b6204fb66206fe09d89821e4b67032aa392eafd9e",
+      "evidence_file": "local/mdpbench-vi20-v1/images/vi_textbook_45.jpg",
+      "evidence_sha256": "c23be08ac31e05243a538c6b26e2d9c7cfd073c62c0fc067bb8a2973515f7d0b",
+      "rows": 10,
+      "columns": 5,
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "20"
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "21"
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "22"
+        },
+        {
+          "row": 0,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "23"
+        },
+        {
+          "row": 0,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "24"
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "hai mươi"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "hai mươi mốt"
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "hai mươi hai"
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "hai mươi ba"
+        },
+        {
+          "row": 1,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "hai mươi bốn"
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "25"
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "26"
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "27"
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "28"
+        },
+        {
+          "row": 2,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "29"
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "hai mươi lăm"
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "hai mươi sáu"
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "hai mươi bảy"
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "hai mươi tám"
+        },
+        {
+          "row": 3,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "hai mươi chín"
+        },
+        {
+          "row": 4,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "30"
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "31"
+        },
+        {
+          "row": 4,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "32"
+        },
+        {
+          "row": 4,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "33"
+        },
+        {
+          "row": 4,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "34"
+        },
+        {
+          "row": 5,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "ba mươi"
+        },
+        {
+          "row": 5,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "ba mươi mốt"
+        },
+        {
+          "row": 5,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "ba mươi hai"
+        },
+        {
+          "row": 5,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "ba mươi ba"
+        },
+        {
+          "row": 5,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "ba mươi bốn"
+        },
+        {
+          "row": 6,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "35"
+        },
+        {
+          "row": 6,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "40"
+        },
+        {
+          "row": 6,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "41"
+        },
+        {
+          "row": 6,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "42"
+        },
+        {
+          "row": 6,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "43"
+        },
+        {
+          "row": 7,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "ba mươi lăm"
+        },
+        {
+          "row": 7,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "bốn mươi"
+        },
+        {
+          "row": 7,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "bốn mươi mốt"
+        },
+        {
+          "row": 7,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "bốn mươi hai"
+        },
+        {
+          "row": 7,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "bốn mươi ba"
+        },
+        {
+          "row": 8,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "44"
+        },
+        {
+          "row": 8,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "45"
+        },
+        {
+          "row": 8,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "50"
+        },
+        {
+          "row": 8,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 8,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 9,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "bốn mươi bốn"
+        },
+        {
+          "row": 9,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "bốn mươi lăm"
+        },
+        {
+          "row": 9,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "năm mươi"
+        },
+        {
+          "row": 9,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 9,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,10 @@
 # Scanofy multi-engine — trạng thái và vận hành
 
-## Trạng thái ngày 30/11/2026
+Cập nhật 07/12: [VLM transport/diagnostic v1](VISION_TRANSPORT.md) kiểm tra image/
+request byte budget, encoding có provenance và partial response hữu hạn khi lỗi.
+Đã kiểm chứng Vintern CPU thật; Chandra mới qua HTTP fixture cho nhánh này.
+
+## Trạng thái ngày 04/12/2026
 
 | Engine | Tích hợp | Runtime đang có | Kiểm chứng |
 | --- | --- | --- | --- |
@@ -8,6 +12,10 @@
 | PaddleOCR | Registry + adapter/normalizer | CPU worker trong cùng venv | Model thật, upload/preview/artifact |
 | Chandra | Service adapter + layout normalizer | Cần endpoint inference | Contract/HTTP fixture đã qua; chưa chạy model thật |
 | Vintern | Service adapter + text normalizer | CPU local port 8012 trên máy phát triển | Model thật qua ảnh hai dòng + upload/preview/artifact; xem `../ai/serve/VINTERN_CPU.md` |
+
+Cập nhật 05/12/2026: Vintern CPU qua bốn ảnh dòng viết tay thật bằng auto hint,
+có reprocess/history/delete. Xem [smoke chữ viết tay và giới hạn](HANDWRITING_SMOKE.md).
+Chandra vẫn chưa có endpoint/model smoke thật; không suy ra accuracy từ status parsed.
 
 **Không tuyên bố cả bốn model đã sẵn sàng inference.** Chandra chưa có server/model
 smoke thật. Vintern nay đã có service CPU local, dùng weights/cache trên ổ D và
@@ -21,7 +29,12 @@ Mẫu Vintern đã qua là ảnh ngắn, chưa phải benchmark tài liệu dài
   tự động; lựa chọn engine cụ thể được ưu tiên.
 - Tự động giữ routing cũ cho PDF số/scan, thêm Chandra cho hint viết tay/hỗn hợp.
   DOCX luôn ưu tiên MinerU vì các adapter còn lại chưa có renderer DOCX.
-- Có thể chọn một engine dự phòng, chạy khi lần chính lỗi kỹ thuật/format/normalize.
+  Policy `routing-v3`: nếu Chandra không sẵn sàng, tự động chọn Vintern khi
+  Vintern hỗ trợ đầu vào và đang phục vụ đúng model. Nếu cả hai chưa sẵn sàng và
+  không có fallback được người dùng chỉ định, giữ `awaiting_ocr`.
+  Chọn Chandra thủ công vẫn giữ nguyên lựa chọn, không tự thay engine.
+- Có thể chọn một engine dự phòng, chạy khi lần chính lỗi kỹ thuật/format/normalize
+  hoặc bị quality gate từ chối.
   Mỗi engine gọi một lần; tối đa hai engine khác nhau cho một job.
 - Reader → “Phân tích tài liệu · đổi engine và lịch sử xử lý”: chạy lại trên file
   đã lưu, xem engine, lý do, từng attempt và lỗi; không cần upload thêm bản sao.
@@ -29,13 +42,19 @@ Mẫu Vintern đã qua là ảnh ngắn, chưa phải benchmark tài liệu dài
   Auto routing tới engine chưa sẵn sàng chuyển `awaiting_ocr`; có thể cấu hình hoặc
   chọn engine khác để reprocess.
 
-Fallback hiện **không** tự kích hoạt vì sai dấu tiếng Việt hoặc confidence thấp.
-Chưa có benchmark đủ để so sánh confidence giữa engine hay tự chọn kết quả tốt nhất.
+Quality gate v1 có thể kích hoạt fallback đã chọn khi thiếu trang/text có bằng
+chứng hoặc tỷ lệ confidence thấp của PaddleOCR vượt ngưỡng. Kết quả chỉ cần review
+vẫn publish với lý do; không tự sửa dấu hoặc so confidence giữa engine. Ngưỡng
+ban đầu chưa hiệu chỉnh trên pilot; xem [quy tắc và giới hạn](QUALITY_GATE.md).
 
 ## API và lưu trữ
 
 - `GET /documents/engines`: capabilities, available và unavailable_reason; không lộ
-  API key, URL service hoặc provider response. Available là configuration readiness.
+  API key, URL service hoặc provider response. MinerU/PaddleOCR kiểm tra CLI/package;
+  Chandra/Vintern gọi `<BASE_URL>/models` với timeout mặc định 2 giây, kiểm tra
+  model ID, không follow redirect và không gọi inference. Endpoint phải cung cấp
+  catalog OpenAI-compatible; không phản hồi/sai model/HTTP lỗi → unavailable.
+  Readiness không bảo đảm request inference sau đó sẽ thành công hoặc service rảnh.
 - `POST /documents/upload`: thêm form `engine`, `content_hint`, `fallback_engine`.
   Không truyền các field này vẫn tương thích luồng upload cũ.
 - `POST /documents/{id}/reprocess`: JSON options; từ chối nếu document đang xử lý.
@@ -129,7 +148,38 @@ routing policy và tên trong lựa chọn API/UI. Chưa có plugin discovery đ
 - `python -m tests.live_vintern_cpu_smoke`: Vintern CPU thật qua API upload,
   database, worker, normalizer, preview và artifact; khoảng 23,3 giây cho mẫu hai dòng.
 
-Chưa có ensemble, chia engine theo trang/vùng, benchmark CER/WER, durable queue,
-cancellation hoặc giới hạn tổng concurrency. Các mục này không được đánh dấu đã
+Chưa có ensemble, chia engine theo trang/vùng, benchmark CER/WER, durable queue
+hoặc cancellation. Các mục này không được đánh dấu đã
 hoàn tất trong roadmap. Multi-engine hiện có scope toàn tài liệu, không tự hứa
 hẹn cải thiện OCR tiếng Việt chỉ vì đã thêm adapter.
+
+## Vận hành CPU và admission control
+
+Chạy từ `be` để kiểm tra trạng thái mà không tải model hoặc xử lý tài liệu:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.commands.engine_status
+```
+
+Lệnh in JSON trạng thái, đường dẫn model/cache và giới hạn job; exit 1 nếu một
+trong MinerU/PaddleOCR/Vintern chưa sẵn sàng. Dùng `--require mineru paddleocr`
+nếu chỉ cần hai engine đó. Model directory tồn tại không chứng minh weights đầy đủ.
+Vintern dừng thì chạy `scripts/start-vintern-cpu.ps1` từ gốc repo, sau đó khởi động
+backend bằng `be/.venv`. Không cần tải lại model.
+
+`CPU_MAX_CONCURRENT_JOBS=1` mặc định: background job đợi OS file lock trước khi
+mở database session; job giữ trạng thái `queued` khi chờ. Cùng
+`WORKER_LOCK_DIR=storage/worker_locks` và cùng giới hạn thì nhiều API process trên
+máy dùng chung các slot. OS giải phóng lock khi tiến trình kết thúc; không xóa
+file lock khi server đang chạy. Khóa bao trọn pipeline, kể cả primary/fallback.
+Restart toàn bộ API processes khi đổi giới hạn. Việc gọi adapter hoặc service
+trực tiếp bằng script nằm ngoài giới hạn này.
+
+Đây chưa phải durable queue: restart có thể để lại job queued/running, chưa có
+recovery/cancellation/FIFO hoặc phối hợp nhiều máy. Vintern service vẫn chỉ chạy
+một inference mỗi lần; tăng slot tổng không tăng concurrency của Vintern.
+
+Regression ngày 04/12/2026: 98 backend tests qua, gồm service offline/sai model,
+auth/timeout/redirect và thông báo lỗi đã loại thông tin nhạy cảm; auto/manual
+routing; khóa CPU giữa threads/processes và giải phóng slot sau exception/process
+exit. Không chạy lại model thật trong batch này.

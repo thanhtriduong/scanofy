@@ -1,0 +1,33 @@
+{
+  "id": "scanofy-ocr-scoring-v1",
+  "text_metric": "nfc-whitespace-v1",
+  "scope": "whole_page_visible_text_and_declared_reading_order",
+  "normalization": {
+    "unicode": "NFC",
+    "whitespace": "collapse",
+    "preserve": ["case", "Vietnamese_diacritics", "punctuation", "digits", "visible_spelling", "hyphens", "duplicate_occurrences"],
+    "prohibited": ["dictionary_correction", "prediction_driven_reference_edits", "infer_clipped_or_unreadable_words", "sort_words_to_improve_score"]
+  },
+  "reading_order": "Freeze block order in the manifest before prediction. For diagrams, use the explicit label sequence documented in the review ledger. CER/WER includes ordering errors, not just character recognition.",
+  "visible_content": "Include headers, footers, page numbers, readable diagram labels, question numbers, answer choices and printed answer keys. Do not solve exercises or add facts absent from the page.",
+  "tables": {
+    "track": "separate_structure_and_cell_text",
+    "implemented": false,
+    "rule": "Review row/column/span topology and cell text before structural scoring. Do not strip HTML and call the result a complete plain-text page reference. No structure score is currently produced."
+  },
+  "formulas": {
+    "track": "separate_formula_transcription",
+    "implemented": false,
+    "rule": "Freeze a formula serialization and region matching convention separately. Do not compare source LaTeX with plain OCR in whole-page CER/WER or infer mathematical equivalence. Simple visible literal symbols may remain in a reviewed plain-text transcript."
+  },
+  "figures": "Whole-page text requires exhaustive readable labels. Missing labels block whole-page benchmark eligibility. Diagram reading order must be declared; geometry stays null if unverified.",
+  "inputs": "Use unchanged lossless PDF wrappers for three-engine comparison; report source capture categories separately. A wrapper of a digital screenshot is still a raster PDF, not a native text-layer PDF. Keep photo orientation and record preprocessing.",
+  "reporting": "Report coverage, failures, common cohort and categories; do not exclude quality-gate rejected predictions or average engine confidence. Keep synthetic, exploratory smoke and independently reviewed pilot separate.",
+  "formal_pilot": {
+    "minimum_pages": 20,
+    "review_status": "text_benchmark_ready",
+    "annotation_status": "independently_verified",
+    "human_review": "complete",
+    "rule": "Eligibility is a review attestation plus technical checks, not proof that the transcript is correct. No pending page may be silently relabeled as verified."
+  }
+}

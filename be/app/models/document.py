@@ -20,6 +20,7 @@ class Document(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     ocr_outputs = relationship("OCROutput", back_populates="document", cascade="all, delete-orphan")
     pages = relationship("Page", back_populates="document", cascade="all, delete-orphan")
     blocks = relationship("Block", back_populates="document", cascade="all, delete-orphan")
+    block_corrections = relationship("BlockCorrection", back_populates="document", cascade="all, delete-orphan")
     tree_nodes = relationship("DocumentTreeNode", back_populates="document", cascade="all, delete-orphan")
     chunks = relationship("Chunk", back_populates="document", cascade="all, delete-orphan")
     generated_features = relationship(

@@ -1,4 +1,5 @@
 from app.models.block import Block
+from app.models.block_correction import BlockCorrection
 from app.models.chunk import Chunk
 from app.models.document import Document
 from app.models.document_job import DocumentJob
@@ -10,6 +11,7 @@ from app.models.span import Span
 
 __all__ = [
     "Block",
+    "BlockCorrection",
     "Chunk",
     "Document",
     "DocumentJob",

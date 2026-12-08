@@ -16,6 +16,9 @@ from app.models.span import Span
 from app.services.file_profiler import FileProfiler
 from app.services.engine_orchestrator import EngineOrchestrator, default_orchestrator
 from app.schemas.processing import ProcessingOptions
+from app.core.config import get_settings
+from app.services.cpu_slots import cpu_slot
+from app.services.quality_gate import evaluate_quality
 
 
 class DocumentProcessingService:
@@ -47,14 +50,17 @@ class DocumentProcessingService:
             plan = self.orchestrator.plan({**profile, "content_hint": options.content_hint},
                                           None if options.engine == "auto" else options.engine)
             previous_published = (document.router_decision or {}).get("published_output_id")
+            previous_quality = (document.router_decision or {}).get("quality_gate")
             document.router_decision = {
                 "engine": plan.engine, "reason": plan.reason, "fallback_engine": None,
                 "plan": plan.to_dict(), "published_output_id": previous_published,
+                "quality_gate": previous_quality,
             }
             job.attempts = []
             self.db.commit()
 
             candidates = [plan]
+            previous_rejected = None
             if options.fallback_engine and options.fallback_engine != plan.engine:
                 candidates.append(self.orchestrator.plan(profile, options.fallback_engine))
             for candidate in candidates:
@@ -84,8 +90,18 @@ class DocumentProcessingService:
                     document.status = "normalizing"
                     self.db.commit()
                     normalized = self.orchestrator.normalize(ocr_result)
-                    if profile.get("page_count") is not None and len(normalized["pages"]) != profile["page_count"]:
-                        raise RuntimeError("Engine page count differs from the original document; normalized output was not published.")
+                    report = evaluate_quality(normalized, profile, previous_rejected)
+                    if previous_rejected is not None:
+                        report["compared_output_id"] = previous_rejected["output_id"]
+                    ocr_output.raw_output = {**raw, "_scanofy": {**raw["_scanofy"], "quality_gate": report}}
+                    job.attempts = [*job.attempts[:-1], {**job.attempts[-1], "quality_gate": report}]
+                    self.db.commit()
+                    if report["decision"] == "reject":
+                        previous_rejected = {**normalized, "output_id": ocr_output.id}
+                        codes = ", ".join(issue["code"] for issue in report["issues"] if issue["severity"] == "reject")
+                        self._finish_attempt(job, "failed", f"Quality gate rejected output: {codes}.")
+                        self.db.commit()
+                        continue
                     measured_pages = {p["page_number"]: p for p in profile.get("pages", [])}
                     for page in normalized.get("pages", []):
                         if page["page_number"] in measured_pages:
@@ -94,7 +110,8 @@ class DocumentProcessingService:
                         self._persist_normalized_output(document.id, normalized, ocr_output.id)
                     document.router_decision = {"engine": candidate.engine, "reason": candidate.reason,
                         "fallback_engine": options.fallback_engine, "plan": candidate.to_dict(),
-                        "primary_engine": plan.engine, "published_output_id": ocr_output.id}
+                        "primary_engine": plan.engine, "published_output_id": ocr_output.id,
+                        "quality_gate": report}
                     document.status = "parsed"
                     job.current_step = "parsed"
                     job.error_message = None
@@ -218,8 +235,12 @@ class DocumentProcessingService:
 
 
 def run_document_processing(document_id: str, job_id: str, file_path: str) -> None:
-    db = SessionLocal()
-    try:
-        DocumentProcessingService(db).run_pipeline(document_id, job_id, Path(file_path))
-    finally:
-        db.close()
+    settings = get_settings()
+    root = settings._resolve_workspace_path(settings.worker_lock_dir)
+    # Waiting jobs remain queued and hold no database session/connection.
+    with cpu_slot(root, settings.cpu_max_concurrent_jobs):
+        db = SessionLocal()
+        try:
+            DocumentProcessingService(db).run_pipeline(document_id, job_id, Path(file_path))
+        finally:
+            db.close()

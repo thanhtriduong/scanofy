@@ -1,0 +1,35 @@
+import { test, expect } from "@playwright/test";
+
+test("real proxy/API persists edits across reload, keeps raw text and rejects stale tabs", async ({ page, context }, testInfo) => {
+  await page.setViewportSize({ width: 1500, height: 1100 });
+  await page.goto("/documents/viewer-live");
+  const list = page.getByRole("region", { name: "Nội dung trang 1", exact: true });
+  await list.getByRole("button", { name: /Bản OCR gốc/ }).click();
+  const other = await context.newPage();
+  await other.goto("/documents/viewer-live");
+  await other.getByRole("region", { name: "Nội dung trang 1", exact: true }).getByRole("button", { name: /Bản OCR gốc/ }).click();
+  await other.getByRole("button", { name: "Sửa nội dung và loại block" }).click();
+  await other.getByRole("textbox", { name: "Nội dung đã sửa", exact: true }).fill("Bản sửa cũ từ tab khác");
+  await page.getByRole("button", { name: "Sửa nội dung và loại block" }).click();
+  await page.getByRole("textbox", { name: "Nội dung đã sửa", exact: true }).fill("Tiêu đề đã sửa\nTiếng Việt");
+  await page.getByRole("combobox", { name: "Loại block", exact: true }).selectOption("heading");
+  await page.getByRole("button", { name: "Lưu thay đổi", exact: true }).click();
+  await expect(list).toContainText("Tiêu đề đã sửa");
+  await expect(page.getByRole("status").filter({ hasText: "bản đã chỉnh sửa" })).toBeVisible();
+  await other.getByRole("button", { name: "Lưu thay đổi", exact: true }).click();
+  await expect(other.getByRole("alert").filter({ hasText: "đã thay đổi" })).toContainText("đã thay đổi");
+  await expect(other.getByRole("textbox", { name: "Nội dung đã sửa", exact: true })).toHaveValue("Bản sửa cũ từ tab khác");
+  await other.close();
+  await page.reload();
+  await list.getByRole("button", { name: /Tiêu đề đã sửa/ }).click();
+  await page.getByText("Bản OCR gốc · Đoạn văn", { exact: true }).click();
+  await expect(page.getByRole("region", { name: "Chỉnh sửa block" }).getByText("Bản OCR gốc", { exact: true })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("edited-block.png"), fullPage: true });
+  const outputs = await (await page.request.get("/api/backend/documents/viewer-live/ocr-output")).json();
+  expect(outputs[0].raw_output.pages[0].result.rec_texts).toEqual(["Bản OCR gốc"]);
+  await page.getByRole("button", { name: "Khôi phục OCR gốc", exact: true }).click();
+  await expect(list).toContainText("Bản OCR gốc");
+  await expect(list).not.toContainText("Tiêu đề đã sửa");
+  await page.reload();
+  await expect(list).toContainText("Bản OCR gốc");
+});

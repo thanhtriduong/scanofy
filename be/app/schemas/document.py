@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class DocumentJobRead(BaseModel):
@@ -133,9 +133,14 @@ class DocumentPreviewSpan(BaseModel):
 class DocumentPreviewBlock(BaseModel):
     id: str
     parse_run_id: str | None = None
+    source_fingerprint: str | None = None
+    correction_revision: int = 0
+    corrected_text: str | None = None
+    corrected_block_type: str | None = None
     heading_level: int | None = None
     is_handwritten: bool | None = None
     needs_review: bool = False
+    review_reasons: list[str] = Field(default_factory=list)
     quality_score: float | None = None
     spans: list[DocumentPreviewSpan] = Field(default_factory=list)
     page_number: int
@@ -154,3 +159,21 @@ class DocumentPreviewResponse(BaseModel):
     blocks: list[DocumentPreviewBlock]
     source_engine: str | None
     parse_run_id: str | None = None
+
+
+class BlockCorrectionUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    block_id: str = Field(min_length=1, max_length=256)
+    parse_run_id: str | None
+    source_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
+    expected_revision: int = Field(ge=0, strict=True)
+    corrected_text: str | None = Field(max_length=100_000)
+    corrected_block_type: str | None
+
+    @field_validator("corrected_block_type")
+    @classmethod
+    def canonical_type(cls, value):
+        from app.services.block_types import CANONICAL_TYPES
+        if value is not None and value not in CANONICAL_TYPES:
+            raise ValueError("Unknown canonical block type.")
+        return value

@@ -34,6 +34,21 @@ Tài liệu đầu vào
 - MinerU ưu tiên cho PDF/DOCX có text layer hoặc tài liệu số.
 - PaddleOCR ưu tiên cho scan và ảnh văn bản in.
 - Vintern-1B là fallback/đối chiếu cho tiếng Việt và kết quả chất lượng thấp.
+- Mốc vận hành CPU để mở tuần 4: PDF số qua MinerU, scan in qua PaddleOCR và
+  ảnh viết tay khai báo hint qua Vintern khi Chandra unavailable, cùng contract
+  và persistence. Đây là smoke pipeline, không thay benchmark accuracy tuần 5
+  hoặc đóng các mục Chandra/preprocessing/queue chưa hoàn thành.
+- Routing CPU `routing-v3`: khi auto chọn Chandra nhưng engine chưa sẵn sàng,
+  dùng Vintern nếu endpoint phục vụ đúng model; giữ lựa chọn thủ công. Đây là
+  chuyển engine theo availability, chưa phải quality gate. Background jobs dùng
+  chung giới hạn CPU mặc định một job trên máy, chưa thay thế durable queue.
+- Quality gate `quality-v1`: kiểm tra tập trang, text nguồn bị mất và confidence
+  PaddleOCR theo ngưỡng cấu hình; gate reject dùng fallback đã chọn, tối đa hai
+  engine. Review không tự gọi model khác. Ngưỡng ban đầu cần hiệu chỉnh ở tuần 5;
+  không so confidence giữa engine hoặc tạo quality score giả.
+- Deskew `deskew-v1` triển khai trước cho PaddleOCR, opt-in qua
+  `PADDLEOCR_DESKEW_ENABLED`; giữ raster nguồn và inverse transform bbox. Chưa bật
+  mặc định khi chưa đo pilot trước/sau. Perspective/contrast/denoise vẫn chờ.
 - Chandra và Vintern có thể được so sánh riêng trên tập chữ viết tay.
 - Mọi engine phải trả về cùng một schema page/block/span.
 - Viewer web render tài liệu gốc và overlay bounding box từ JSON; không dùng
@@ -70,7 +85,11 @@ Tài liệu đầu vào
 - [x] Đã có backend unit/API tests và script kiểm tra toàn dự án.
 - [x] Có PDF.js viewer cuộn liên tục, block overlay và mục lục heading.
 - [ ] Hierarchy tree có quan hệ cha–con chưa triển khai.
-- [ ] Chưa có benchmark dataset và evaluation harness.
+- [x] Có evaluation harness CER/WER, manifest/GT theo trang, coverage/common cohort
+  và runner adapter thật tuần tự; xem `docs/OCR_EVALUATION.md`.
+- [ ] Chưa có pilot 20–50 trang thật với ground truth được kiểm duyệt.
+  Đã nhập 20 trang thật MDPBench và GT nguồn, audit kỹ thuật qua; transcription
+  chưa được duyệt độc lập. Xem `docs/MDPBENCH_PILOT.md`.
 
 ## 4. Checklist trước khi phát triển tính năng mới
 
@@ -112,7 +131,8 @@ Tài liệu đầu vào
 - [x] Backend unit test cho File Profiler, Router và Normalizer hiện tại.
 - [x] API smoke test cho upload, status, pages, blocks và cleanup khi lỗi.
 - [x] Fixture MinerU 4.2.3 từ PDF tổng hợp đã chạy CLI thật để test không cần model.
-- [ ] Frontend test tối thiểu cho API client và trạng thái upload.
+- [x] Frontend tests cho API client/multipart/errors, upload pending/failure/retry/
+  success và editor qua proxy/backend thật với SQLite riêng.
 - [x] Có `scripts/check.ps1` chạy backend tests, frontend lint và build.
 
 ## 5. Timeline 8 tuần
@@ -164,18 +184,39 @@ block có bbox; API trả dữ liệu đủ để vẽ overlay.
 - [x] Chandra adapter cho ảnh/PDF qua inference service; layout normalizer và HTTP fixture đã qua.
 - [x] Vintern-1B remote inference wrapper; giữ geometry/confidence null khi model không cung cấp.
 - [ ] Triển khai endpoint Chandra/Vintern và chạy model thật trên dữ liệu pilot; xem `ai/serve/README.md`.
-  Vintern CPU local đã qua smoke ảnh hai dòng + upload/preview/artifact; Chandra và tập pilot còn chờ. Xem `ai/serve/VINTERN_CPU.md`.
+  - [x] Vintern CPU local: endpoint và model thật đã qua smoke ảnh hai dòng + upload/preview/artifact. Xem `ai/serve/VINTERN_CPU.md`.
+  - [x] Bốn ảnh dòng viết tay thật UIT-HWDB qua auto hint → Vintern CPU, DB/API/
+    preview/artifact/delete; một reprocess manual qua. Có từ sai/thêm, chưa chấm accuracy.
+    Xem `docs/HANDWRITING_SMOKE.md`.
+  - [ ] Chandra: triển khai endpoint và kiểm chứng model thật.
+  - [ ] Chạy ba engine chính trên cùng tập pilot, lưu kết quả và thời gian; smoke ngắn chưa thay thế benchmark.
 - [x] Thêm lựa chọn upload: tự động, văn bản in, chữ viết tay, hỗn hợp; chọn engine cụ thể và reprocess không upload lại.
 - [ ] Tiền xử lý ảnh: rotate, perspective correction, deskew, contrast, denoise.
-  Đã có EXIF và PDF native rotation/CropBox; perspective/deskew/contrast/denoise chưa triển khai.
+  - [x] EXIF và PDF native rotation/CropBox.
+  - [x] Deskew PaddleOCR CPU opt-in, ánh xạ polygon về nguồn, kiểm chứng model thật
+    trên ảnh/PDF scan tổng hợp nghiêng 3°. Xem `docs/DESKEW.md`.
+  - [ ] Pilot đo trước/sau deskew để hiệu chỉnh và quyết định bật mặc định.
+  - [ ] Perspective correction, contrast, denoise và nhận diện xoay nội dung 90°/180°.
 - [x] Router dùng profile thật và lựa chọn người dùng, `routing-v2`; có catalog readiness và lý do.
+  Cập nhật `routing-v3` ngày 04/12: auto dùng Vintern khi Chandra unavailable;
+  lựa chọn thủ công không đổi. VLM readiness probe `/models` và xác nhận model ID.
+- [x] Giới hạn job CPU đồng thời giữa các API process trên cùng máy bằng OS file
+  lock; mặc định một job, chờ slot trước khi mở DB session. Chưa có durable queue/recovery.
 - [x] Fallback lỗi hữu hạn (tối đa hai engine khác nhau), lưu options/attempts từng job và published snapshot; xem `docs/MULTI_ENGINE.md`.
-- [ ] Quality gate và fallback rule.
-- [x] Normalize output của bốn adapter về cùng schema; unit/HTTP fixture qua, kiểm chứng model thật Chandra/Vintern còn chờ.
-- [ ] Gắn `needs_review` cho kết quả bất đồng hoặc chất lượng thấp.
+- [x] Quality gate/fallback v1: thiếu/sai trang, mất text nguồn và tỷ lệ confidence
+  thấp PaddleOCR; lưu audit, dùng fallback đã chọn, giữ published snapshot nếu lỗi.
+  Ngưỡng chưa hiệu chỉnh pilot. Xem `docs/QUALITY_GATE.md`.
+- [x] Normalize output bốn adapter về cùng schema; unit/HTTP fixture qua. Vintern
+  đã qua model thật trên chữ in ngắn và ảnh dòng viết tay; Chandra thật còn chờ.
+- [x] Gắn `needs_review` và lý do cho thiếu geometry/type, confidence thấp và text
+  bất đồng giữa primary bị gate reject với fallback; chưa có ensemble chủ động.
 
 **Definition of Done:** PDF số, scan in và ảnh viết tay đều đi đúng nhánh; kết quả
-đều trả page/block/bbox theo một schema.
+đều trả Page/Block/Span theo một schema. Bbox/confidence có thể null khi engine
+không cung cấp; không tạo geometry giả. Viết tay hiện dựa vào hint người dùng.
+
+Mốc smoke CPU ba engine đã đạt; có thể triển khai viewer tuần 4. Checklist tuần 3
+đầy đủ vẫn chưa đóng vì Chandra thật, phần preprocessing còn lại và queue/page-region.
 
 ## Tuần 4 - Interactive Document Viewer
 
@@ -183,28 +224,90 @@ block có bbox; API trả dữ liệu đủ để vẽ overlay.
 
 - [x] Render PDF bằng PDF.js; render ảnh trực tiếp cho image input.
 - [x] Vẽ block overlay bằng HTML.
-- [ ] Scale bbox chính xác khi zoom và resize.
-- [ ] Bật/tắt layer theo block type.
-- [ ] Chế độ span overlay dành cho debug/annotation.
+- [x] Overlay cho ảnh đầu vào, chọn block và bật/tắt vùng; kiểm chứng PNG/EXIF 3/6/8.
+- [x] Scale bbox khi zoom/resize; kiểm chứng PDF rotation 0/90/180/270 + CropBox
+  và DPR 2 bằng pixel marker, sai lệch dưới 2 CSS px. Xem `docs/VIEWER_VERIFICATION.md`.
+- [x] Bật/tắt layer theo block type, đồng bộ danh sách/mục lục; có Hiện/Ẩn tất cả.
+- [x] Span overlay debug mặc định tắt, bbox độc lập, click mở block nguồn; chưa
+  có sửa annotation. Kiểm chứng PDF/PNG zoom/resize trong `docs/VIEWER_VERIFICATION.md`.
 - [x] Click block để xem text và metadata; bỏ native hover title theo yêu cầu UX.
-- [ ] Danh sách block đồng bộ với trang đang xem.
-- [ ] Cho phép sửa text và block type ở mức cơ bản.
-- [ ] Tối ưu chỉ render overlay cho các trang đang nhìn thấy.
+- [x] Danh sách block đồng bộ với trang đang xem, sắp theo reading order.
+- [x] Hiển thị `needs_review` và lý do review; block thiếu bbox vẫn đọc được trong danh sách.
+- [x] Sửa text/block type, lưu correction riêng theo output/source, xem/khôi phục
+  OCR gốc và chống ghi đè revision cũ. Xem `docs/BLOCK_CORRECTIONS.md`.
+- [x] Chỉ mount block/span overlay trong viewport mở rộng 900 px; điều hướng tới
+  block chưa mount vẫn đúng vị trí. Canvas đã render chưa được giải phóng RAM.
 
 **Definition of Done:** người dùng chọn tài liệu, xem từng trang và click được mọi
 block OCR tại đúng vị trí.
+
+Checklist chức năng tuần 4 đã hoàn thành ngày 07/12/2026, có kiểm chứng geometry,
+UI/API và persistence; xem `docs/VIEWER_VERIFICATION.md`. Bbox thiếu vẫn giữ null
+và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing tuần 8.
 
 ## Tuần 5 - Tiếng Việt và benchmark OCR
 
 **Mục tiêu:** đo và cải thiện chất lượng OCR bằng số liệu.
 
 - [ ] Chọn 20-50 trang pilot có ground truth.
-- [ ] Xây annotation format cho text, bbox và block type.
-- [ ] Cài CER/WER evaluation harness.
-- [ ] Lưu raw text và corrected text riêng biệt.
+  - [x] Nhập 20 trang tiếng Việt MDPBench, 20 source groups khác nhau, 10 bản số/
+    10 ảnh chụp, có GT nguồn/provenance, manifest ảnh và PDF lossless không text layer.
+  - [ ] Đọc soát transcription và chốt quy ước bảng/công thức/figure trước báo cáo.
+    - [x] Policy `scanofy-ocr-scoring-v1`: phân biệt text toàn trang với bảng/
+      công thức, chốt reading order sơ đồ; khóa hash input/GT/policy trước chạy.
+    - [x] GT review v2: 5 trang text smoke, 10 trang cần metric structured,
+      5 trang cần bổ sung reference. Chưa là gold pilot được duyệt độc lập.
+      Xem `docs/OCR_SCORING_PROTOCOL.md`.
+    - [x] Review v3 bổ sung flowchart academicpaper 19: 6 trang text smoke,
+      10 trang cần metric structured, 4 trang cần bổ sung reference; full20/text6
+      đã khóa hash. Chưa chạy lại model, vẫn chờ duyệt độc lập.
+      Xem `docs/GROUND_TRUTH_REVIEW_V3.md`.
+    - [x] Review v4 bổ sung 8 nhãn nhìn thấy của slide 10, không đoán phần bị che:
+      7 trang text smoke, 10 trang cần metric structured, 3 cần bổ sung reference.
+      Full20/text7 đã khóa và verify; chưa chạy lại model hoặc duyệt độc lập.
+      Xem `docs/GROUND_TRUTH_REVIEW_V4.md`.
+    - [x] Review v5 bổ sung nhãn A/B/C, thông số máy và thước của ba ảnh SEM
+      academicpaper 21: 8 text smoke, 10 cần metric structured, 2 cần reference.
+      Full20/text8 đã khóa và verify; chưa chạy model hoặc duyệt độc lập.
+      Sửa lỗi ID dataset dài, 23 tests review/protocol qua.
+      Xem `docs/GROUND_TRUTH_REVIEW_V5.md`.
+    - [x] Review v6 đối chiếu academicpaper 18: banner/ISSN đã có, bổ sung phần
+      logo/bìa inset đọc chắc; chữ quá nhỏ vẫn pending, chưa đưa vào text smoke.
+      Giữ 8 smoke/12 chưa sẵn sàng, full20/text8 đã verify; nguồn không đổi.
+      Xem `docs/GROUND_TRUTH_REVIEW_V6.md`.
+    - [x] Review v7 bổ sung trục Y/legend slide 35; ngày trục X nhòe nên giữ
+      pending. Vẫn 8 smoke/12 chưa sẵn sàng, full20/text8 đã verify.
+      Xem `docs/GROUND_TRUTH_REVIEW_V7.md`.
+    - [x] Prototype metric bảng `table-grid.v1`: F1 ô theo row/column/span và
+      CER/WER theo anchor riêng, tính bảng thiếu/thừa/ô trống. Reference 50 ô
+      textbook 45 đã so ảnh; 233 tests qua. Chưa ghép output engine thật, chưa
+      thay policy/GT lock cũ hoặc chốt benchmark. Xem `docs/TABLE_EVALUATION.md`.
+- [x] Annotation format v1 cho text theo trang, bbox 0–1 nullable, block type và
+  reading order; validate file/ID/trang/hash. Chưa có annotation UI hoặc layout metrics.
+- [x] CER/WER evaluation harness với Unicode NFC, giữ dấu/case/punctuation,
+  micro-average, coverage/common cohort, category và lỗi/trang thiếu/thừa; có runner
+  ba engine chính và PaddleOCR deskew off/on. Xem `docs/OCR_EVALUATION.md`.
+- [x] Lưu raw text và corrected text riêng cho sửa tay trong viewer qua bảng
+  correction theo output/source; automatic post-correction vẫn chưa triển khai.
 - [ ] Vietnamese post-correction có giới hạn, không tự ý thay đổi nội dung.
 - [ ] Báo cáo lỗi theo dấu tiếng Việt và loại tài liệu.
 - [ ] So sánh PaddleOCR, MinerU và Vintern-1B.
+  - [x] Diagnostic 5 trang GT v2: 20 trials CPU, 17 completed/3 lỗi Vintern;
+    chấm lại prediction khớp, common cohort 2 trang. Xem `docs/DIAGNOSTIC_VI5_V2.md`.
+  - [ ] Pilot chính thức với GT được duyệt độc lập; xử lý VLM request budget/
+    truncation rồi khai báo variant mới, không ghi đè baseline diagnostic.
+    - [x] VLM transport v1: byte budget, PNG/JPEG/resize có metadata, response cap
+      và partial diagnostic/usage. Run Vintern mới đủ 5 trang không còn HTTP 413;
+      ba lượt truncation vẫn bị từ chối publish. Baseline 195 file giữ nguyên hash.
+    - [x] Thử giới hạn token và một candidate prompt dựa trên partial; kết quả
+      lưu riêng. Detail/orientation để backlog, không mở thêm trong batch này.
+      - [x] Token cap 512 → 1024, controls giữ nguyên, đủ 5 trang: coverage 2/5 → 3/5;
+        textbook 41 stop ở 627 tokens, CER 13.99%. Hai trang vẫn length/lặp, hai
+        output cũ giữ nguyên. Xem `docs/VINTERN_TOKEN_BUDGET.md`; default chưa đổi.
+      - [x] Một candidate prompt literal, cap 1024, đủ 5 trang: coverage 3/5 → 4/5
+        nhưng CER cùng 3 trang tăng 28.82% → 80.48%; không chọn làm mặc định.
+        Xem `docs/VINTERN_PROMPT_EXPERIMENT.md`. Dừng thử Vintern trong batch này;
+        detail/orientation để backlog, ưu tiên GT và báo cáo.
 - [ ] So sánh Chandra, Vintern và PaddleOCR trên tập chữ viết tay.
 - [ ] Thu thập correction của người dùng làm ground truth có kiểm duyệt.
 
@@ -265,16 +368,99 @@ quả theo đề cương.
 
 ## 6. Việc triển khai ngay tiếp theo
 
-Không bắt đầu viewer hoặc AI feature trước khi dữ liệu bbox được chuẩn hóa đúng.
-Thứ tự thực hiện gần nhất:
+Rà soát ngày **04/12/2026**: MinerU, PaddleOCR và Vintern đã chạy CPU theo
+xác nhận của người phát triển và chứng cứ smoke trong repo. Không cần cài lại
+ba engine để bắt đầu batch tiếp theo. Vintern có model
+tại `D:\EduScan\ai\models\vintern-1b-v3_5`, PaddleOCR cache tại
+`D:\EduScan\be\storage\model_cache\paddleocr`. Kiểm tra cấu hình MinerU thực tế
+bằng `mineru.config.get_config().model.base_dir` trả về
+`C:\Users\ADMIN\.mineru\models`, thư mục có tồn tại và không phải junction ở
+root. Chưa xác nhận bản model tương ứng trên D; không tự di chuyển hay tải lại.
+Adapter hiện gọi CLI, không tự cấu hình model root.
+
+### 6.1. Đối chiếu nền tảng đã hoàn thành
 
 1. [x] Thiết lập Git monorepo và baseline commit an toàn.
 2. [x] Chuẩn hóa `.env`, Python virtualenv và MinerU CLI.
-3. [ ] Chốt Page/Block/Span schema.
-4. [ ] Viết fixture từ một output MinerU hiện có.
+3. [x] Chốt Page/Block/Span schema; xem `docs/DATA_CONTRACT.md` và `shared/contracts`.
+4. [x] Viết fixture từ output MinerU thật; có tests cho adapter/normalizer.
 5. [x] Viết MinerU normalizer thật cho Page/Block và bbox chuẩn hóa.
-6. [ ] Kiểm tra API page/block/span (Page/Block đã có; Span đang chờ schema).
+6. [x] Kiểm tra API page/block/span; xem `be/tests/test_span_contract.py`.
 7. [x] Làm viewer preview và layout overlay bản tối thiểu.
+
+### 6.2. Thứ tự ưu tiên sau khi có ba engine CPU
+
+Rà soát **09/12/2026**: mốc smoke CPU và checklist chức năng viewer tuần 4 đã đạt.
+Tuần 5 đã có scoring policy v1, GT v7 tám trang smoke và diagnostic trên GT v2
+năm trang. Ưu tiên tiếp theo là hoàn thiện GT/metric 12 trang còn lại và review
+độc lập trước benchmark chính thức. Academicpaper 18 và slide 35 đã bổ sung từng
+phần, vẫn pending do chữ nhỏ/mốc ngày nhòe. Đã có metric bảng prototype và reference
+textbook 45; tiếp theo review bảng exam 1 rồi matching output engine thật.
+Đã thử thêm một prompt literal nhưng regression; giữ prompt cũ và dừng mở thêm
+thí nghiệm Vintern trong batch này. Danh sách từng trang và thứ tự xử lý xem
+`docs/WEEK5_GT_WORKLIST.md`.
+Token cap 1024 đã giúp thêm một trang, chưa sửa được hai lượt lặp. VLM
+payload budget và partial diagnostics v1 đã triển khai, xem `docs/VISION_TRANSPORT.md`.
+
+1. [x] **Hoàn thiện viewer tuần 4.**
+   - [x] Kiểm chứng overlay PDF zoom/resize/rotation/CropBox/DPR 2 bằng pixel marker;
+     xem `docs/VIEWER_VERIFICATION.md`. Chưa thay user testing trên tài liệu thật.
+   - [x] Overlay cho image input, kiểm chứng PNG và JPEG EXIF xoay.
+   - [x] Danh sách block theo trang đang xem, gồm cả block không có bbox; hiển thị
+     `needs_review` và lý do từ backend, nhất là output Vintern thiếu geometry.
+   - [x] Bộ lọc block type và span overlay debug, kiểm chứng PDF/PNG qua browser.
+   - [x] Chỉ mount overlay gần viewport; có test điều hướng/unmount block và span.
+   - [x] Sửa text/block type với persistence, raw/corrected riêng và revision conflict;
+     có test API client/upload và UI → proxy → backend/SQLite thật.
+2. [ ] **Các việc vận hành CPU còn lại.** Không chặn viewer.
+   - [x] Catalog VLM probe endpoint/model ID với timeout và thông báo lỗi an toàn.
+   - [x] Auto `handwritten`/`mixed`: Chandra unavailable → Vintern nếu sẵn sàng;
+     không tự thay lựa chọn engine thủ công.
+   - [x] Giới hạn một background job CPU mặc định bằng OS file lock giữa processes.
+   - [x] Thêm lệnh `python -m app.commands.engine_status` và hướng dẫn vận hành.
+   - [ ] Xác nhận đường dẫn bản model MinerU trên D so với config hiện trỏ C.
+   - [x] Vintern model thật đã qua smoke chữ in và bốn ảnh dòng viết tay ngày
+     05/12, gồm auto routing, persistence và manual reprocess; xem
+     `docs/HANDWRITING_SMOKE.md`. Service tạm đã dừng; cần khởi động khi sử dụng.
+   Gate dùng fallback người dùng đã chọn; chưa tự chọn Vintern theo chất lượng.
+3. [ ] **Hoàn thiện pilot để đo chất lượng ở tuần 5.** (đang làm)
+   - [x] Manifest/GT, validation/hash, CER/WER harness, báo cáo coverage/common
+     cohort/category và runner tuần tự cho ba engine/PaddleOCR deskew off/on.
+   - [x] Dataset tổng hợp ba trang tiếng Việt để smoke, không xem là pilot thật.
+   - [x] Chọn/nhập 20 trang tiếng Việt MDPBench: sách giáo khoa, bài báo, đề thi,
+     slide; giữ input gốc và PDF wrapper chung cho ba engine. Audit đủ 20 trang qua.
+   - [ ] Kiểm duyệt GT nguồn, bổ sung PDF số native/viết tay nếu cần và chạy ba
+     engine trên cùng đầu vào được hỗ trợ. Tập hiện tại chưa có chữ viết tay riêng.
+     Review v2 ngày 07/12 đã chốt reading order sơ đồ, có 5 trang text smoke và
+     policy/GT lock; 15 trang vẫn cần metric structured hoặc bổ sung reference.
+     Chưa có gold set 20 trang được duyệt độc lập. Xem `docs/OCR_SCORING_PROTOCOL.md`.
+   - [ ] Báo cáo pilot và hiệu chỉnh chất lượng. MinerU hiện chỉ hỗ trợ PDF/DOCX;
+     muốn so ba engine phải dùng PDF, không tự coi PNG là input MinerU hỗ trợ.
+   - [x] Diagnostic 5 trang GT v2 qua 20 trials, rescore khớp; common cohort chỉ
+     2 trang vì Vintern 3 lỗi. Chưa dùng để hiệu chỉnh gate hoặc bật deskew mặc định.
+   Harness ghi adapter/wall time, errors/timeout/truncation, config và revision
+   khi engine cung cấp; chưa tách model-load khỏi inference hoặc đo peak RAM.
+4. [ ] **Hiệu chỉnh quality gate và deskew bằng pilot.** V1 đã có kiểm tra trang/text mất,
+   confidence PaddleOCR, `needs_review`/lý do và fallback hữu hạn; xem
+   `docs/QUALITY_GATE.md`. Cần đo lỗi nhận nhầm/bỏ sót trên pilot để chốt ngưỡng,
+   bổ sung kiểm tra lỗi tiếng Việt và so sánh chất lượng có ground truth. Không
+   dùng confidence các engine như cùng một thang chất lượng, không tạo điểm/bbox giả.
+   Đo PaddleOCR deskew off/on trước khi quyết định bật mặc định. Vietnamese
+   post-correction tiếp tục ở tuần 5 sau khi có baseline và dữ liệu sửa tách riêng.
+5. [ ] **Hierarchy Builder v1.** Từ heading/block order xây cây cha–con, lưu
+   block IDs/page range, API tree/node detail và tree viewer điều hướng nguồn.
+   `DocumentTreeNode` mới là model; mục lục heading hiện tại chưa phải hierarchy.
+   PaddleOCR hiện trả block theo dòng, chưa phân loại heading; builder cần xử lý
+   trường hợp không có heading level đáng tin cậy.
+6. [ ] **AI workspace theo node.** Sau khi cây và source references ổn định,
+   làm chunking, tóm tắt, sinh câu hỏi và giải thích có nguồn; tiếp đến dịch/xuất.
+
+Chandra model thật và tiền xử lý ảnh vẫn là việc chưa hoàn thành của tuần 3.
+Ưu tiên tiền xử lý theo lỗi đo được trên pilot; mọi phép deskew/perspective phải
+ánh xạ bbox về tài liệu gốc. Chandra cần hoàn thành để đóng nhánh chữ viết tay
+theo roadmap, nhưng không chặn việc đánh giá ba engine chính đã chạy CPU.
+Durable queue, cancellation và recovery sau restart cần làm trước khi triển khai
+production; với demo CPU cần ưu tiên giới hạn concurrency và quan sát job lỗi.
 
 ## 7. Quy tắc cập nhật checklist
 
@@ -288,6 +474,128 @@ Thứ tự thực hiện gần nhất:
 ## 8. Nhật ký tiến độ
 
 ### Tuần hiện tại
+
+- Batch token budget ngày 09/12/2026: plan khai báo trước, chỉ đổi cap 512 → 1024
+  trên đủ 5 trang; mã app/evaluation, config/package và encoded input đều khớp.
+  Coverage 2/5 → 3/5; textbook 41 hoàn tất ở 627 tokens (CER 13.99%, WER 32.39%).
+  Hai trang còn lại lặp tăng và vẫn length; hai output cũ giống hệt. Common cohort
+  2 trang có cùng điểm. Paired rescore khớp; 250 file baseline không đổi; service
+  tạm đã dừng, default/.env/database không đổi. Xem `docs/VINTERN_TOKEN_BUDGET.md`.
+
+- Batch VLM transport ngày 07/12/2026: thêm budget ảnh/body/response, giữ PNG khi
+  vừa, JPEG trước resize, metadata frame và partial response/usage hữu hạn; vẫn
+  reject output bị cắt. 211 backend tests qua. Run Vintern riêng 5 trang/512 tokens:
+  2 completed, 3 truncated, 0 HTTP 413; ảnh lỗi cũ giữ resolution, JPEG 5.70 MB.
+  Partial chỉ ra sinh lặp/giải thích ở hai trang. Rescore khớp, GT lock hợp lệ,
+  baseline 195 file không đổi, service tạm đã dừng. Xem `docs/VISION_TRANSPORT.md`.
+
+- Batch diagnostic tuần 5 ngày 07/12/2026: chạy đủ MinerU, PaddleOCR off/on và
+  Vintern trên 5 trang khóa, 20 trials/17 completed. Vintern hai truncated và một
+  HTTP 413, chấm được 2/5 trang. Deskew bỏ qua cả 5 trang nên transcript off/on
+  giống nhau. Rescore metrics/coverage/cohort khớp; hash 20 input copies/GT/policy
+  hợp lệ; service tạm đã dừng, không sửa database/.env/tài liệu người dùng.
+  Xem `docs/DIAGNOSTIC_VI5_V2.md`. Ưu tiên tiếp: VLM payload budget và quan sát
+  truncation, sau đó hoàn thiện GT/metric 15 trang trước pilot chính thức.
+
+- Batch mở tuần 5 ngày 07/12/2026: chốt scoring policy v1, đọc lại ba trang sơ đồ,
+  GT review v2 tăng text smoke 2 → 5; thêm freeze/verify GT lock cho validate/run/
+  score. Full20 và text5 đã khóa, formal pilot vẫn false. 50 tests evaluation/
+  review/protocol qua; input gốc/v1 giữ nguyên. Chưa chạy model/hiệu chỉnh gate
+  trong batch này. Tiếp theo diagnostic 5 trang và hoàn thiện GT/metric 15 trang.
+
+- Đóng checklist chức năng tuần 4 ngày 07/12/2026: overlay theo viewport, sửa/lưu/
+  khôi phục text và loại block, source/revision conflict, PATCH proxy và tests
+  upload/API client đã hoàn tất. 12 frontend tests, 190 backend tests, lint và
+  production build qua. Schema correction đã xác thực và ở head `202612070001`.
+  Lỗi helper test bị import đã sửa, fixture tạo nhầm đã dọn và có regression
+  ngăn tái diễn. Xem `docs/VIEWER_VERIFICATION.md`, `docs/BLOCK_CORRECTIONS.md`.
+  Việc tiếp theo: tuần 5 — chốt GT/quy ước bảng/công thức rồi benchmark ba engine.
+
+- Batch bộ lọc/span ngày 07/12/2026: lọc loại block đồng bộ overlay/danh sách/
+  mục lục, bỏ selection khi ẩn loại; span debug có bbox riêng và giữ text của
+  span thiếu geometry trong panel. Bảy browser tests và production build qua;
+  xem `docs/VIEWER_VERIFICATION.md`. Tiếp theo: tối ưu overlay theo viewport,
+  rồi sửa text/block type có persistence và test upload/API client.
+
+- Batch viewer ngày 07/12/2026: overlay ảnh/PDF dùng chung geometry validation;
+  danh sách block theo trang, review reasons và điều hướng block thiếu bbox đã có.
+  Sửa đồng bộ trang sau scroll/zoom/resize; PDF rotation/CropBox/DPR 2 và PNG/EXIF
+  qua 5 browser tests, lint và production build qua. Mẫu kiểm thử tổng hợp dùng
+  API mock, không gọi model/DB. Xem `docs/VIEWER_VERIFICATION.md`. Tiếp theo là
+  lọc block type, span debug, tối ưu overlay và sửa text/block type có persistence;
+  chưa đóng toàn bộ tuần 4.
+
+- Batch viết tay ngày 05/12/2026: bốn ảnh dòng thật từ ví dụ công khai UIT-HWDB
+  qua HTTP upload `auto + handwritten/mixed`, Chandra unavailable → Vintern CPU
+  thật, 1 page/1 block/1 span mỗi ảnh. Preview/artifact/history/delete đều qua;
+  một lượt manual reprocess không upload lại cũng qua. Có lỗi từ/hoàn thiện text,
+  chưa benchmark accuracy và chưa có handwriting detector. API/DB/storage riêng,
+  service tạm đã dừng, `.env` và dữ liệu người dùng không đổi. Xem
+  `docs/HANDWRITING_SMOKE.md`; mốc vận hành CPU đủ để chuyển viewer tuần 4,
+  không đánh dấu Chandra/preprocessing/queue đã hoàn tất.
+
+- Batch GT review ngày 05/12/2026: xem riêng 20 ảnh, visual triage theo phạm vi
+  whole-page text. Bốn trang có correction/bổ sung nhãn được ghi version mới,
+  giữ upstream input/GT/hash bất biến. Chỉ hai trang vào text smoke; 10 trang cần
+  metric bảng/công thức, 3 cần quy ước sơ đồ, 5 cần hoàn thiện reference. Metadata
+  report giữ trạng thái GT, không tự gắn human verified. **185 backend tests qua**.
+  Chưa chạy benchmark/hiệu chỉnh gate; xem `docs/GROUND_TRUTH_REVIEW.md`.
+
+- Batch MDPBench ngày 05/12/2026: nhập 20 trang tiếng Việt từ revision
+  `252df132fe1b418dbd5830515ef4b5a06fa7164f`, 5 trang/nhóm textbook, academicpaper,
+  exampaper, slide; 10 bản số + 10 ảnh chụp, không lặp source page. Có GT nguồn,
+  provenance/hash, manifest ảnh/PDF, review index/contact sheet và audit đủ 20 PDF
+  lossless không text layer. **176 backend tests qua**. Bbox photo giữ null, 10 trang
+  có markup và 3 photo xoay nội dung khoảng 90° cần phân biệt với deskew. GT chưa
+  duyệt độc lập; chưa chạy model hay hiệu chỉnh gate trên tập này.
+
+- Batch evaluation ngày 05/12/2026: thêm `ai/evaluation`, manifest/GT text + bbox/type
+  theo trang, CER/WER exact theo Unicode NFC/whitespace, micro-average, coverage,
+  common cohort và category; runner subprocess tuần tự dùng CPU slot, artifact
+  riêng, không nối DB ứng dụng/fallback hoặc loại gate-reject khỏi điểm. Có CLI
+  validate/run/score/make-synthetic và template `ai/datasets/pilot.example.json`.
+  Chưa có 20–50 trang pilot thật đã duyệt; dataset synthetic chỉ kiểm chứng công cụ.
+  **166 backend tests qua**. Adapter thật: 11/12 trial completed trên ba trang
+  synthetic; MinerU/PNG unsupported đúng capability. Hai PDF đủ ba engine và
+  PaddleOCR deskew off/on; rescore từ saved predictions cho metrics giống hệt.
+  Service Vintern CPU tạm đã dừng, không sửa `.env` hoặc DB người dùng. Xem
+  `docs/OCR_EVALUATION.md` và báo cáo tại `ai/evaluation_runs/synthetic-20261205`.
+
+- Batch deskew tuần 3 ngày 04/12/2026: PaddleOCR có tiền xử lý nghiêng nhỏ opt-in,
+  giữ nguồn + ảnh đã chỉnh, lưu inverse affine và normalize bbox về nguồn; geometry
+  không hợp lệ giữ null/review. **135 backend tests qua**. Smoke PaddleOCR CPU thật
+  với tiếng Việt nghiêng +3° sửa −3°: ảnh 1 trang/3 block/3 span, PDF 2 trang/6
+  block/6 span; upload, preview, bbox, artifacts và delete qua trên DB/storage riêng.
+  Chưa benchmark CER/WER, browser QA, perspective/contrast/denoise hoặc Chandra thật.
+
+- Batch quality gate tuần 3 ngày 04/12/2026: triển khai `quality-v1`, lưu report
+  theo output/attempt/published snapshot, review reasons qua block/preview API.
+  Reject kích hoạt fallback đã chọn, tối đa hai engine; giữ snapshot cũ khi lỗi.
+  Preview giữ quyết định cũ khi đổi ngưỡng; renormalize chặn output đã bị reject.
+  Chưa có pilot để hiệu chỉnh ngưỡng hoặc chứng minh cải thiện CER/WER; không chạy
+  model thật hay reprocess tài liệu người dùng trong batch này.
+  Regression **114 backend tests qua**; shared contract không đổi, không cần migration.
+
+- Rà soát 04/12/2026: cập nhật mục 6 theo mã nguồn và chứng cứ CPU hiện có;
+  Span/schema/API/fixture đã hoàn thành. MinerU, PaddleOCR, Vintern đã có smoke
+  model thật; Chandra chỉ mới có adapter/HTTP fixture. Chưa có pilot CER/WER,
+  quality gate, hierarchy service/API hay AI workspace. Kiểm tra health Vintern
+  tại `127.0.0.1:8012` trong lần rà soát này chưa nhận phản hồi; cần khởi động
+  service trước khi dùng, không đồng nghĩa model chưa cài. Không chạy lại model
+  nặng hoặc reprocess tài liệu người dùng trong lần rà soát.
+
+- Batch tuần 3 ngày 04/12/2026: thêm readiness VLM qua `/models`, `routing-v3`
+  tự chuyển Chandra unavailable sang Vintern ready, giữ manual selection và fallback
+  hữu hạn hiện có. Thêm OS file lock cho background jobs CPU giữa nhiều API process,
+  chờ trước khi mở DB; mặc định một job. Có lệnh diagnostics không inference/tải model.
+  Cấu hình thực tế MinerU đang trỏ C, PaddleOCR/Vintern trỏ D. Vintern service hiện
+  chưa phản hồi; Chandra chưa cấu hình endpoint. Chưa đóng quality gate, pilot,
+  durable queue, preprocessing hoặc kiểm chứng model thật Chandra.
+  Regression: **98 backend tests qua**; kiểm tra diff không có lỗi whitespace.
+  Bộ test dùng SQLite/storage tạm; cần chạy ngoài sandbox Windows vì asyncio
+  bị chặn socket nội bộ trong sandbox. Không sửa tài liệu hoặc database người dùng.
+
+Các ghi chép bên dưới là lịch sử từng batch; trạng thái hiện hành xem mục 3–6.
 
 - File Profiler v1: pypdf/Pillow đo trang, CropBox, rotation, text và image count; bỏ tỷ lệ giả định, giữ handwriting unknown. Router dùng bằng chứng đo, scan/ảnh chờ PaddleOCR, PDF hỗn hợp giữ MinerU. 40 backend tests đạt; hai PDF thật đo 17 và 12 trang, text ratio 1.0. Không tự cập nhật hồ sơ tài liệu cũ.
 

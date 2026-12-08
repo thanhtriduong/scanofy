@@ -70,14 +70,16 @@ Không dùng mặc định PP-OCRv5 cho `vi` ở phiên bản đã pin.
 - Ảnh được áp dụng EXIF orientation, chuyển RGB với nền trắng khi có alpha.
   Tọa độ tương ứng ảnh đã được trình duyệt hiển thị theo EXIF.
 - Tắt document orientation classification, unwarping và textline orientation
-  của PaddleOCR để không thêm phép biến đổi geometry chưa được ánh xạ về nguồn.
+  nội bộ PaddleOCR. Từ batch 04/12/2026, có deskew riêng dạng opt-in với inverse
+  transform về raster nguồn; xem [deskew CPU và kiểm chứng](DESKEW.md).
 - Mỗi dòng nhận dạng là một `paragraph` block, kèm một span đại diện cả dòng.
   Chưa có ghép đoạn, phân loại heading, bảng/công thức hoặc word-level spans.
 - Giữ thứ tự dòng do engine trả về; chưa bảo đảm reading order tài liệu nhiều cột.
 - Polygon gốc giữ trong `raw_json`. Bbox là khung bao chữ nhật; polygon thiếu,
   suy biến hoặc ngoài trang làm bbox null và `needs_review=true`.
 - Confidence lấy từ recognition của PaddleOCR, không phải điểm chất lượng tổng
-  hợp. `quality_score` và `is_handwritten` giữ null; chưa có quality gate theo ngưỡng.
+  hợp. `quality_score` và `is_handwritten` giữ null; [quality gate v1](QUALITY_GATE.md)
+  dùng ngưỡng confidence Paddle cấu hình được, chưa hiệu chỉnh trên pilot.
 - Trang trắng vẫn được giữ, có thể không có block/span; không tạo text giả.
 
 Raw contract là `scanofy.paddleocr.v1`, chứa metadata và các trang với width/height
@@ -90,6 +92,7 @@ Mỗi lần chạy có thư mục riêng `be/storage/ocr_outputs/<document_id>/<
 
 - `paddleocr.json`, `markdown.md`;
 - `page-NNNN.png`, `page-NNNN.json`;
+- `page-NNNN-deskew.png` khi bật deskew và thật sự áp dụng xoay;
 - `worker.log` phục vụ chẩn đoán cục bộ, không đưa vào manifest API.
 
 `_scanofy` lưu storage kind, hash file nguồn, phiên bản engine, manifest và plan/job.

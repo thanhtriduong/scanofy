@@ -98,16 +98,19 @@ def test_image_raster_applies_exif_and_pixel_limit(tmp_path):
 
 
 @pytest.mark.anyio
-async def test_adapter_keeps_per_run_artifacts_and_uses_bounded_worker(tmp_path, monkeypatch):
+@pytest.mark.parametrize("deskew_enabled", [False, True])
+async def test_adapter_keeps_per_run_artifacts_and_uses_bounded_worker(tmp_path, monkeypatch, deskew_enabled):
     source = tmp_path / "document" / "original.png"
     source.parent.mkdir()
     source.write_bytes(b"synthetic image")
     settings = get_settings()
     monkeypatch.setattr(settings, "ocr_output_dir", tmp_path / "outputs")
     monkeypatch.setattr(settings, "paddleocr_enabled", True)
+    monkeypatch.setattr(settings, "paddleocr_deskew_enabled", deskew_enabled)
     def fake_run(command, **kwargs):
         assert kwargs["timeout"] == settings.paddleocr_timeout_seconds
         assert command[1:3] == ["-m", "app.commands.paddle_worker"]
+        assert ("--deskew" in command) is deskew_enabled
         output = Path(command[command.index("--output") + 1])
         (output / "paddleocr.json").write_text(json.dumps(raw_output()), encoding="utf-8")
         (output / "markdown.md").write_text("Tài liệu tiếng Việt", encoding="utf-8")

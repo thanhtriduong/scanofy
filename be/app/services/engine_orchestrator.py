@@ -72,7 +72,7 @@ class ExecutionPlan:
     status: Literal["ready", "awaiting_engine"]
     task: str = "document_extraction"
     scope: str = "document"
-    policy_version: str = "routing-v2"
+    policy_version: str = "routing-v3"
     contract_version: str = "orchestration-v1"
     max_attempts: int = 1
     unavailable_reason: str | None = None
@@ -101,6 +101,12 @@ class EngineOrchestrator:
             raise ValueError(f"Engine {name} does not support document extraction for {input_type}.")
         unavailable = binding.unavailable_reason() if binding.unavailable_reason else None
         if unavailable:
+            if preferred_engine is None and name == "chandra":
+                alternative = self.registry.get("vintern")
+                if alternative and input_type in alternative.spec.input_types:
+                    fallback = self.plan(profile, "vintern")
+                    if fallback.status == "ready":
+                        return ExecutionPlan("vintern", "chandra_unavailable_using_vintern", input_type, "ready")
             return ExecutionPlan(name, decision["reason"], input_type, "awaiting_engine", unavailable_reason=unavailable)
         return ExecutionPlan(name, decision["reason"], input_type, "ready")
 
@@ -130,6 +136,8 @@ class EngineOrchestrator:
         normalized = NormalizedDocument.model_validate(binding.normalize(result)).model_dump()
         if normalized["source"] != result["engine"]:
             raise ValueError("Normalized source does not match the selected engine.")
+        from app.services.quality_gate import apply_quality_report
+        apply_quality_report(normalized, result.get("raw_output", {}).get("_scanofy", {}).get("quality_gate"))
         return normalized
 
 

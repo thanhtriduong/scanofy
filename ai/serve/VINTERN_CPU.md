@@ -17,6 +17,21 @@ Nguồn: [checkpoint cố định trên Hugging Face](https://huggingface.co/5CD
   không chạy lại hay sửa tài liệu người dùng.
 - Chưa benchmark PDF dài, tốc độ nhiều trang hoặc CER/WER trên tập dữ liệu pilot.
 
+Cập nhật 05/12/2026: đã qua [smoke bốn ảnh dòng viết tay thật](../../docs/HANDWRITING_SMOKE.md)
+với model CPU, routing auto theo hint, persistence/preview/artifact và một reprocess.
+Có từ nhận sai/thêm; chưa phải benchmark accuracy hoặc trang viết tay dài.
+
+Cập nhật 07/12/2026: [diagnostic 5 trang PDF raster thật](../../docs/DIAGNOSTIC_VI5_V2.md)
+với cấu hình CPU 2 tiles/512 tokens: 2/5 completed, hai lượt truncated và một
+HTTP 413 do raster/base64 vượt giới hạn request. Chưa có benchmark PDF dài;
+giới hạn runtime/payload cần được xử lý trước khi suy rộng từ smoke ảnh ngắn.
+Sau đó [worker transport v1](../../docs/VISION_TRANSPORT.md) đã qua run mới đủ
+5 trang: 413 được loại bỏ, ba lượt chạm 512 tokens có partial/usage để chẩn đoán.
+Coverage hoàn chỉnh vẫn 2/5, không nâng token/patch budget trong run này.
+Ngày 09/12 đã [thử riêng cap 1024](../../docs/VINTERN_TOKEN_BUDGET.md): 3/5 output
+chấm được; textbook 41 dừng ở 627 tokens, hai lượt còn lại tiếp tục lặp/length.
+Mặc định 512 giữ nguyên, không thay cấu hình service của người dùng.
+
 ## Cách chạy trên máy hiện tại
 
 Service đã được thử ở `http://127.0.0.1:8012`. Nếu service đã dừng, chạy từ gốc repo:
@@ -42,9 +57,10 @@ upload, hoặc trong Reader mở phần phân tích lại và chọn Vintern. B�
 ít chữ. Vintern không cung cấp bbox/confidence; panel có danh sách đoạn trích để
 đọc/chọn nội dung khi không có geometry, không tạo bbox giả.
 
-Kiểm tra readiness model thực tế bằng `GET http://127.0.0.1:8012/health`. Catalog
-backend chỉ kiểm tra cấu hình nên vẫn có thể báo available khi service đã dừng;
-khi đó chạy lại service trước khi gửi tài liệu.
+Kiểm tra readiness model thực tế bằng `GET http://127.0.0.1:8012/health`. Từ batch
+04/12/2026, catalog backend còn probe `/v1/models` và kiểm tra model ID; service
+đã dừng sẽ báo unavailable. Probe không chạy inference và không bảo đảm service
+đang rảnh; chạy lại service trước khi gửi tài liệu nếu chưa sẵn sàng.
 
 ## Vì sao không tạo thêm venv
 
