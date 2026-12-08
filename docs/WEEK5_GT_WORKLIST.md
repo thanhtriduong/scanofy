@@ -25,6 +25,9 @@ trang vẫn chờ người duyệt độc lập. Đây chưa phải benchmark ch
    xem `FOUR_ENGINE_TABLE_COMPARISON.md`. Không coi fixture là model thật.
    Đã có MinerU thật 2/2 bảng qua importer HTML: F1 cấu trúc 1.0000, cell CER
    23.52%; report hiện 1/4 scored. Xem `MINERU_TABLE_PILOT2.md`.
+   Vintern cũng đã chạy hai trang với prompt/cap mặc định: thiếu grid ở trang
+   đầu, truncation ở trang sau; không có điểm bảng. Tiếp theo kiểm tra nhánh bảng
+   PaddleOCR/runtime Chandra. Xem `VINTERN_TABLE_PILOT2.md`.
 3. Chốt biểu diễn công thức và metric riêng trước khi mở rộng sang trang toán.
    Không coi LaTeX khác cú pháp nhưng cùng nội dung là lỗi chữ thuần một cách tự động.
 4. Mỗi lần sửa tiếp tạo review version mới, giữ nguyên v1–v7; khóa lại input/GT/policy sau duyệt.

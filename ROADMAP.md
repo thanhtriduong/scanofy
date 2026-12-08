@@ -293,6 +293,10 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
       2/2 bảng, 52/52 ô cấu trúc khớp, cell CER 23.52%, ô trống không lỗi.
       Rescore giống từng byte; report đủ 4 hàng nhưng mới 1/4 có điểm.
       Xem `docs/MINERU_TABLE_PILOT2.md`; chưa benchmark độc lập hoặc đủ 4 engine.
+    - [x] Vintern CPU thật cùng hai trang, prompt mặc định/cap 512: textbook 45
+      stop nhưng chỉ có một phần bài tập, không grid; exam 1 length/truncated.
+      Không chấm partial hoặc dựng ô từ GT. Report mới 2/4 engine đã chạy thật,
+      1/4 có điểm; giữ baseline MinerU. Xem `docs/VINTERN_TABLE_PILOT2.md`.
 - [x] Annotation format v1 cho text theo trang, bbox 0–1 nullable, block type và
   reading order; validate file/ID/trang/hash. Chưa có annotation UI hoặc layout metrics.
 - [x] CER/WER evaluation harness với Unicode NFC, giữ dấu/case/punctuation,

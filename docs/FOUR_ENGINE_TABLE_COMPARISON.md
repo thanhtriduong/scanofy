@@ -6,6 +6,11 @@ engine không được âm thầm biến thành báo cáo so sánh đủ bốn.
 
 ## Trạng thái hiện hành
 
+Cập nhật mới nhất: Vintern đã chạy thật trên cùng hai trang nhưng chưa có điểm
+bảng (một response không có grid, một truncated). Report mới ở
+`ai/evaluation_runs/vintern-table-pilot2-v1/assessed-v1/comparison/`: 2/4 engine
+đã chạy trên scope, 1/4 scored. Xem `VINTERN_TABLE_PILOT2.md`.
+
 Cập nhật: đã có run MinerU thật 2/2 bảng, structure F1 1.0000, cell CER 23.52%;
 report `ai/evaluation_runs/mineru-table-pilot2-v1/imported-v1/comparison/` có
 1/4 scored. Ba engine còn not_run trên scope bảng. Xem `MINERU_TABLE_PILOT2.md`.

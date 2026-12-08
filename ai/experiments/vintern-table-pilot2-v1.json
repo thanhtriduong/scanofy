@@ -1,0 +1,41 @@
+{
+  "experiment_id": "vintern-table-pilot2-v1",
+  "declared_at_utc": "2026-12-08T19:06:16.224712+00:00",
+  "reference_sha256": "fce763098bf495c74b59b33476c8830ef0afe109d0c796ea70b5c142633c083c",
+  "source_bindings": {
+    "vi_textbook_45_digital": "12d5ebf981a54cb6c5bbff5b6204fb66206fe09d89821e4b67032aa392eafd9e",
+    "vi_exampaper_1_digital": "a8d129cb9563f4413bc9382153948cc855c2e6ec218f9bb3fc5887921808f34e"
+  },
+  "fixed": {
+    "revision": "ec2e328c74b76d17e8ba6abbc1a4308d0a07962b",
+    "device": "cpu",
+    "threads": 4,
+    "max_patches": 2,
+    "service_max_tokens": 512,
+    "service_timeout_seconds": 300,
+    "requested_max_tokens": 8192,
+    "worker_timeout_seconds": 900,
+    "trial_timeout_seconds": 1200,
+    "render_dpi": 192,
+    "prompt_profile": "ocr_v1"
+  },
+  "scope": "Same two source PDFs. Full-page generation, table-region scoring only if native structure is available and complete.",
+  "analysis": "Do not infer grid from GT/text. Truncated/failed outputs never scored. Save partial diagnostics for analysis only. No prompt/token retries in this run.",
+  "service_sources": {
+    "vintern_cpu_bootstrap.py": "b6cbdd5541044f9c3049e212f63472723d268963256b06fbf8269f6cb749f870",
+    "vintern_cpu_processing.py": "3e9dfd0192ec52440a2c62e50ef5ce4d1519730d1a301c8a2402a2860b7f86a9",
+    "vintern_cpu_server.py": "0bfbcb41c462310332209462bc6295696d93399d5c9c3a1eba03737d0524de93"
+  },
+  "provenance": {
+    "origin": "live_adapters",
+    "utc_started_at": "2026-12-08T19:06:16.255319+00:00",
+    "python": "3.11.0 (main, Oct 24 2022, 18:26:48) [MSC v.1933 64 bit (AMD64)]",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "logical_cpus": 16,
+    "source_tree_sha256": "99dee5bf03bc18bcac8ac8318d122b13ef2a4841696d2a0854461e711c0131ae",
+    "cache_policy": "Existing caches retained; no server/model warmup or restart.",
+    "inference_load_timing": "Adapter wall time only; model load and inference not separated."
+  },
+  "output": "ai/evaluation_runs/vintern-table-pilot2-v1"
+}
