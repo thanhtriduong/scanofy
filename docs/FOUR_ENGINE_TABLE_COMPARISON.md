@@ -14,7 +14,8 @@ pilot. Source/GT v7 và điểm diagnostic năm trang cũ không đổi.
 Ledger `ai/experiments/table-four-engine-readiness-v1.json` ghi **cả bốn not_run**
 trên scope hai bảng. Đây là inventory lượt chạy đã ghi nhận, không phải probe
 service đang hoạt động hoặc benchmark mới. Báo cáo ở
-`ai/evaluation_runs/table-four-engine-readiness-v1/` có 0/4 engine được chấm.
+`ai/evaluation_runs/table-four-engine-readiness-lf-v1/` có 0/4 engine được chấm.
+Đây là bản kiểm tra lại sau khi chuẩn hóa LF; giữ nguyên artifact đầu để tra cứu.
 
 | Engine | Phần còn thiếu để chấm bảng thật |
 | --- | --- |

@@ -1,7 +1,7 @@
 {
   "version": "scanofy.table-runs.v1",
   "run_kind": "recorded",
-  "reference_sha256": "a71d6a424bedccd77180a674ad7a5302040cac9c04f5188b7b606337db987515",
+  "reference_sha256": "fce763098bf495c74b59b33476c8830ef0afe109d0c796ea70b5c142633c083c",
   "notes": "Readiness ledger only: all four not_run, no model scores. Do not treat adapter support or synthetic tests as real inference.",
   "engines": [
     {

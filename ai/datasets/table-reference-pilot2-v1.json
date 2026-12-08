@@ -4,8 +4,8 @@
   "human_review": "pending",
   "scope": "Two image-reviewed table regions only, not full-page text or independent pilot.",
   "component_reference_sha256": {
-    "table-reference-textbook45-v1.json": "44b7a8134bdb66bde33e6a06550394c41d42ab967016da1a7161310d287aab02",
-    "table-reference-exampaper1-v1.json": "396d17f23d41d0f403e1f8be17d384ad26fcfcfea6986adb326df06c90749451"
+    "table-reference-textbook45-v1.json": "77781c9fe7f6f2e7bcae049ed654b633ac0c980e0e09012b1fdc5623791db69a",
+    "table-reference-exampaper1-v1.json": "9ef5ba9547ae878ccf9dcf2430efbc31b9b66d3d42953916e8a8310472b336a6"
   },
   "tables": [
     {
