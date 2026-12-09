@@ -295,6 +295,11 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
       Hai bảng borderless khai báo lưới logic; 319 backend tests qua, số điểm
       hai bảng cũ không đổi. Chưa inference trang mới hoặc duyệt độc lập.
       Xem `docs/TEXTBOOK43_TABLE_REVIEW.md`.
+    - [x] Importer nhiều bảng MinerU/PaddleOCR/Chandra: đăng ký exhaustive theo
+      native index và hash nguồn/raw/reference; giữ bảng thiếu/thừa, không sửa
+      grid theo GT. 27 tests mới, toàn backend 346 tests qua; replay ba engine
+      trên hai bảng cũ giữ nguyên predictions/điểm. Chưa inference textbook 43.
+      Xem `docs/TABLE_REGISTRATION.md`.
     - [x] Reference header exam 1 theo đường viền thật: 1×2 ô multiline, không
       dùng HTML nguồn 5×2 làm topology. Giữ dấu chấm nhìn thấy; synthetic chia
       sai ô cho F1 1/3, chưa chạy model. Xem `docs/EXAM1_TABLE_REVIEW.md`.
@@ -435,9 +440,10 @@ năm trang. Ưu tiên tiếp theo là hoàn thiện GT/metric 12 trang còn lạ
 phần, vẫn pending do chữ nhỏ/mốc ngày nhòe. Đã có metric bảng prototype và reference
 textbook 45 và header exam 1, cả bốn engine đã inference trên scope này; ba
 engine có điểm bảng, Vintern chưa có output bảng hợp lệ. Chandra là Q4 CPU.
-Textbook 43 đã thêm reference ba bảng và phân loại 21 ô đồ họa; chưa có matching
-nhiều bảng/inference hoặc metric nội dung dấu vẽ. Vẫn 8 smoke/12 chưa sẵn sàng.
-Ưu tiên tiếp theo matching nhiều bảng, GT/metric công thức và review độc lập; không coi
+Textbook 43 đã thêm reference ba bảng và phân loại 21 ô đồ họa; importer đã hỗ
+trợ đăng ký nhiều bảng có hash nhưng chưa inference/đăng ký vùng thực tế hoặc
+metric nội dung dấu vẽ. Vẫn 8 smoke/12 chưa sẵn sàng.
+Ưu tiên tiếp theo inference textbook 43, GT/metric công thức và review độc lập; không coi
 hai bảng là benchmark chính thức hoặc tiếp tục tuning model không giới hạn.
 Đã thử thêm một prompt literal nhưng regression; giữ prompt cũ và dừng mở thêm
 thí nghiệm Vintern trong batch này. Danh sách từng trang và thứ tự xử lý xem

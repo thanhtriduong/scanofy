@@ -60,21 +60,23 @@ def main():
     chandra_import.add_argument("--reference", required=True, type=Path)
     chandra_import.add_argument("--raw-output", required=True, nargs="+", type=Path)
     chandra_import.add_argument("--output", required=True, type=Path)
+    for importer in (table_import, paddle_import, chandra_import):
+        importer.add_argument("--registration", type=Path, help="Hash-bound exhaustive native-table pairing for multi-table sources.")
     args = parser.parse_args()
     try:
         if args.command == "import-chandra-tables":
             from .table_import import import_chandra_files
-            report = import_chandra_files(args.reference, args.raw_output, args.output)
+            report = import_chandra_files(args.reference, args.raw_output, args.output, args.registration)
             print(f"Report: {args.output.resolve() / 'comparison/report.md'}")
             return 0 if next(row for row in report["engines"] if row["engine"] == "chandra")["score"] is not None else 1
         if args.command == "import-paddle-tables":
             from .table_import import import_paddle_files
-            report = import_paddle_files(args.reference, args.raw_output, args.output)
+            report = import_paddle_files(args.reference, args.raw_output, args.output, args.registration)
             print(f"Report: {args.output.resolve() / 'comparison/report.md'}")
             return 0 if next(row for row in report["engines"] if row["engine"] == "paddleocr")["score"] is not None else 1
         if args.command == "import-mineru-tables":
             from .table_import import import_mineru_files
-            report = import_mineru_files(args.reference, args.raw_output, args.output)
+            report = import_mineru_files(args.reference, args.raw_output, args.output, args.registration)
             print(f"Report: {args.output.resolve() / 'comparison/report.md'}")
             return 0 if report["engines"][0]["score"] is not None else 1
         if args.command == "compare-tables":

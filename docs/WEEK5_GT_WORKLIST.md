@@ -43,7 +43,7 @@ trang vẫn chờ người duyệt độc lập. Đây chưa phải benchmark ch
 | --- | --- |
 | `vi_textbook_45_digital` | Đã có reference bảng 50 ô và metric prototype riêng; còn matching output engine và phạm vi toàn trang/dòng điền |
 | `vi_exampaper_1_digital` | Đã có reference header 1×2 ô và kiểm chứng synthetic; còn adapter/matching, watermark/footer và phạm vi toàn trang |
-| `vi_textbook_43_digital` | Đã có reference 3 bảng/81 anchor (21 graphic) và metric v2 tách text/blank/graphic; còn matching nhiều bảng, inference, metric ký hiệu và duyệt độc lập. Xem `TEXTBOOK43_TABLE_REVIEW.md` |
+| `vi_textbook_43_digital` | Đã có reference 3 bảng/81 anchor (21 graphic), metric v2 và importer đăng ký nhiều bảng có hash; còn inference/đăng ký vùng thực tế, metric ký hiệu và duyệt độc lập. Xem `TEXTBOOK43_TABLE_REVIEW.md`, `TABLE_REGISTRATION.md` |
 | `vi_textbook_25_photo` | Công thức sin/cos, nhãn trục/tick còn thiếu; trang cong/gấp |
 | `vi_academicpaper_16_digital` | Bảng, nhãn giống lúa và biểu đồ; bổ sung figure text trước chấm |
 | `vi_academicpaper_22_photo` | Bảng và phổ EDX; tách nhãn quá nhỏ chưa đọc được |

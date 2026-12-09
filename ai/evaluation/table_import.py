@@ -120,8 +120,7 @@ def html_grid(html, *, document_id, page_number, table_id):
         raise UnsupportedTable(str(exc)) from exc
 
 
-def mineru_table(raw, *, document_id, page_number, table_id):
-    """Single-reference-table scope; ambiguous multi-table pages need registration."""
+def _mineru_candidates(raw, page_number, single=False):
     if not isinstance(raw, dict) or raw.get("schema") != "docvortex.middle" or raw.get("schema_version") != "2.0":
         raise UnsupportedTable("Unsupported MinerU raw schema.")
     pages = raw.get("pages")
@@ -134,24 +133,21 @@ def mineru_table(raw, *, document_id, page_number, table_id):
     if any(not isinstance(b,dict) for b in blocks):
         raise UnsupportedTable("Invalid MinerU block.")
     tables = [(i,b) for i,b in enumerate(blocks) if b.get("type") == "table"]
-    if not tables:
-        return [], {"registration":"single_table_scope","detected_table_blocks":0}
-    if len(tables) != 1:
-        raise UnsupportedTable("Multiple detected tables require explicit region registration; none discarded.")
-    index, block = tables[0]
-    content = block.get("content")
-    if not isinstance(content,list):
-        raise UnsupportedTable("Table block has no explicit HTML content.")
-    html = [c["content"] for c in content if isinstance(c,dict) and isinstance(c.get("content"),str)
-            and re.search(r"<table(?:\s|>)",c["content"],re.I)]
-    if len(html) != 1:
-        raise UnsupportedTable("Expected exactly one HTML grid in table block.")
-    grid = html_grid(html[0],document_id=document_id,page_number=page_number,table_id=table_id)
-    return [grid], {"registration":"single_table_scope","detected_table_blocks":1,
-        "raw_block_position":index,"raw_block_bbox":block.get("bbox")}
+    _candidate_count(tables, single)
+    candidates = []
+    for index, block in tables:
+        content = block.get("content")
+        if not isinstance(content,list):
+            raise UnsupportedTable("Table block has no explicit HTML content.")
+        html = [c["content"] for c in content if isinstance(c,dict) and isinstance(c.get("content"),str)
+                and re.search(r"<table(?:\s|>)",c["content"],re.I)]
+        if len(html) != 1:
+            raise UnsupportedTable("Expected exactly one HTML grid in table block.")
+        candidates.append((html[0], {"raw_block_position":index,"raw_block_bbox":block.get("bbox")}))
+    return candidates
 
 
-def paddle_table(raw, *, document_id, page_number, table_id):
+def _paddle_candidates(raw, page_number, single=False):
     if not isinstance(raw,dict) or raw.get("schema")!="scanofy.paddle-table.v1" or raw.get("engine")!="paddleocr":
         raise UnsupportedTable("Unsupported PaddleOCR table schema.")
     pages=raw.get("pages")
@@ -163,23 +159,41 @@ def paddle_table(raw, *, document_id, page_number, table_id):
     tables=matches[0]["result"].get("table_res_list")
     if not isinstance(tables,list):
         raise UnsupportedTable("Native table result list missing.")
-    if not tables:
-        return [],{"registration":"single_table_scope","detected_table_blocks":0}
-    if len(tables)!=1:
-        raise UnsupportedTable("Multiple PaddleOCR tables require explicit region registration; none discarded.")
-    if not isinstance(tables[0],dict) or not isinstance(tables[0].get("pred_html"),str):
-        raise UnsupportedTable("Native table HTML missing; OCR lines are not a cell grid.")
-    grid=html_grid(tables[0]["pred_html"],document_id=document_id,page_number=page_number,table_id=table_id)
-    return [grid],{"registration":"single_table_scope","detected_table_blocks":1,
-        "raw_table_position":0,"raw_table_bbox":tables[0].get("table_box")}
+    _candidate_count(tables, single)
+    candidates = []
+    for index, table in enumerate(tables):
+        if not isinstance(table,dict) or not isinstance(table.get("pred_html"),str):
+            raise UnsupportedTable("Native table HTML missing; OCR lines are not a cell grid.")
+        candidates.append((table["pred_html"], {"raw_table_position":index,"raw_table_bbox":table.get("table_box")}))
+    return candidates
 
 
-def import_mineru_files(reference_path, raw_paths, output):
-    return _import_files(reference_path,raw_paths,output,"mineru")
+def _single_table(raw, engine, document_id, page_number, table_id):
+    candidates = _candidates(raw, engine, page_number, single=True)
+    if len(candidates) > 1:
+        raise UnsupportedTable("Multiple detected tables require explicit region registration; none discarded.")
+    observation = {"registration":"single_table_scope", "detected_table_blocks":len(candidates)}
+    if not candidates:
+        return [], observation
+    html, native = candidates[0]
+    observation.update(native)
+    return [html_grid(html, document_id=document_id, page_number=page_number, table_id=table_id)], observation
 
 
-def import_paddle_files(reference_path, raw_paths, output):
-    return _import_files(reference_path,raw_paths,output,"paddleocr")
+def mineru_table(raw, *, document_id, page_number, table_id):
+    return _single_table(raw, "mineru", document_id, page_number, table_id)
+
+
+def paddle_table(raw, *, document_id, page_number, table_id):
+    return _single_table(raw, "paddleocr", document_id, page_number, table_id)
+
+
+def import_mineru_files(reference_path, raw_paths, output, registration_path=None):
+    return _import_files(reference_path,raw_paths,output,"mineru",registration_path)
+
+
+def import_paddle_files(reference_path, raw_paths, output, registration_path=None):
+    return _import_files(reference_path,raw_paths,output,"paddleocr",registration_path)
 
 
 class LayoutTables(HTMLParser):
@@ -220,7 +234,7 @@ class LayoutTables(HTMLParser):
         self.handle_data('&#'+name+';')
 
 
-def chandra_table(raw, *, document_id, page_number, table_id):
+def _chandra_candidates(raw, page_number, single=False):
     if not isinstance(raw,dict) or raw.get("schema")!="scanofy.vision.v1" or raw.get("engine")!="chandra":
         raise UnsupportedTable("Unsupported Chandra raw schema.")
     pages=raw.get("pages")
@@ -239,19 +253,122 @@ def chandra_table(raw, *, document_id, page_number, table_id):
         raise UnsupportedTable("Incomplete Chandra table markup.")
     if not parser.tables:
         if parser.has_layout and not parser.has_table_label:
-            return [],{"registration":"single_table_scope","detected_table_blocks":0}
+            return []
         raise UnsupportedTable("No explicit native HTML grid; no cells inferred from prose.")
-    if len(parser.tables)!=1:
-        raise UnsupportedTable("Multiple Chandra tables require region registration; none discarded.")
-    grid=html_grid(parser.tables[0],document_id=document_id,page_number=page_number,table_id=table_id)
-    return [grid],{"registration":"single_table_scope","detected_table_blocks":1,"raw_html_table_position":0}
+    _candidate_count(parser.tables, single)
+    return [(html, {"raw_html_table_position":index}) for index, html in enumerate(parser.tables)]
 
 
-def import_chandra_files(reference_path, raw_paths, output):
-    return _import_files(reference_path,raw_paths,output,"chandra")
+def chandra_table(raw, *, document_id, page_number, table_id):
+    return _single_table(raw, "chandra", document_id, page_number, table_id)
 
 
-def _import_files(reference_path, raw_paths, output, engine):
+def _candidate_count(tables, single):
+    if single and len(tables) > 1:
+        raise UnsupportedTable("Multiple detected tables require explicit region registration; none discarded.")
+    if len(tables) > 100:
+        raise UnsupportedTable("At most 100 native tables per registered page.")
+
+
+def _candidates(raw, engine, page_number, single=False):
+    return {"mineru":_mineru_candidates,"paddleocr":_paddle_candidates,"chandra":_chandra_candidates}[engine](raw, page_number, single)
+
+
+def import_chandra_files(reference_path, raw_paths, output, registration_path=None):
+    return _import_files(reference_path,raw_paths,output,"chandra",registration_path)
+
+
+def _load_registration(path, reference_path, engine):
+    from .dataset import sha256
+    data = json.loads(path.read_text(encoding="utf-8"))
+    fields = {"version", "reference_sha256", "engine", "evidence_kind", "review_status", "human_review", "raw_files"}
+    if not isinstance(data, dict) or set(data) != fields or data["version"] != "scanofy.table-registration.v1":
+        raise ValueError("Unsupported table registration contract.")
+    if data["reference_sha256"] != sha256(reference_path) or data["engine"] != engine:
+        raise ValueError("Registration reference hash/engine differs.")
+    if data["evidence_kind"] not in ("synthetic", "recorded") or data["review_status"] not in ("assistant_visual", "independently_verified") or data["human_review"] not in ("pending", "complete"):
+        raise ValueError("Registration requires explicit evidence and review status.")
+    entries = data["raw_files"]
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 100:
+        raise ValueError("Registration requires 1..100 raw files.")
+    indexed = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or set(entry) != {"raw_sha256", "source_sha256", "pages"}:
+            raise ValueError("Invalid registration raw-file entry.")
+        for field in ("raw_sha256", "source_sha256"):
+            if not isinstance(entry[field], str) or not re.fullmatch(r"[0-9a-f]{64}", entry[field]):
+                raise ValueError("Registration requires SHA-256 fingerprints.")
+        if entry["raw_sha256"] in indexed:
+            raise ValueError("Duplicate registered raw fingerprint.")
+        if not isinstance(entry["pages"], list) or not 1 <= len(entry["pages"]) <= 100:
+            raise ValueError("Registration requires explicit pages.")
+        indexed[entry["raw_sha256"]] = entry
+    return data, indexed
+
+
+def _registered_tables(raw, engine, reference_tables, registration):
+    """Exhaustive source-region pairing; no matching by GT text or topology."""
+    import hashlib
+    from .dataset import identifier
+    expected_pages = {}
+    for table in reference_tables:
+        expected_pages.setdefault(table["page_number"], {})[table["table_id"]] = table
+    seen_pages, grids, observations = set(), [], []
+    document_id = reference_tables[0]["document_id"]
+    for page in registration["pages"]:
+        if not isinstance(page, dict) or set(page) != {"page_number", "matches", "missing_reference_table_ids"}:
+            raise ValueError("Invalid registration page fields.")
+        number = page["page_number"]
+        if type(number) is not int or number not in expected_pages or number in seen_pages:
+            raise ValueError("Registration pages must cover the reference pages exactly once.")
+        seen_pages.add(number)
+        matches, missing = page["matches"], page["missing_reference_table_ids"]
+        if not isinstance(matches, list) or len(matches) > 100 or not isinstance(missing, list) or len(missing) > 100:
+            raise ValueError("Registration matches/missing tables must be bounded lists.")
+        targets, positions, assignments = set(), set(), []
+        for target in missing:
+            identifier(target)
+            if target not in expected_pages[number] or target in targets:
+                raise ValueError("Missing table IDs must be unique reference IDs.")
+            targets.add(target)
+        for match in matches:
+            if not isinstance(match, dict) or set(match) != {"native_table_index", "reference_table_id", "notes"}:
+                raise ValueError("Invalid registered table match.")
+            index, target = match["native_table_index"], match["reference_table_id"]
+            if type(index) is not int or not 0 <= index < 100 or index in positions:
+                raise ValueError("Native table index must be unique, 0-based and bounded.")
+            if not isinstance(match["notes"], str) or not match["notes"].strip() or len(match["notes"]) > 1000:
+                raise ValueError("Every pairing/extra needs a short visual registration note.")
+            positions.add(index)
+            if target is not None:
+                identifier(target)
+                if target not in expected_pages[number] or target in targets:
+                    raise ValueError("Matched table IDs must be unique reference IDs, disjoint from missing IDs.")
+                targets.add(target)
+            else:
+                target = f"native-extra-{index:03d}"
+                if target in expected_pages[number]:
+                    raise ValueError("Generated extra ID conflicts with reference; rename reserved reference ID.")
+            assignments.append((index, target, match["notes"]))
+        if targets != set(expected_pages[number]):
+            raise ValueError("Declare every reference table matched or missing; no silent omissions.")
+        candidates = _candidates(raw, engine, number)
+        if positions != set(range(len(candidates))):
+            raise ValueError("Register every native table exactly once, including extras; indices differ from raw.")
+        page_observation = {"page_number":number, "detected_table_blocks":len(candidates),
+                            "missing_reference_table_ids":missing, "matches":[]}
+        for index, target, notes in sorted(assignments):
+            html, native = candidates[index]
+            grids.append(html_grid(html, document_id=document_id, page_number=number, table_id=target))
+            page_observation["matches"].append({"native_table_index":index, "table_id":target, "notes":notes,
+                "native_html_sha256":hashlib.sha256(html.encode("utf-8")).hexdigest(), **native})
+        observations.append(page_observation)
+    if seen_pages != set(expected_pages):
+        raise ValueError("Registration omits a reference page.")
+    return grids, {"registration":"explicit_native_index_v1", "pages":observations}
+
+
+def _import_files(reference_path, raw_paths, output, engine, registration_path=None):
     """Bind saved raw output to sources using the adapter's captured fingerprint."""
     from .dataset import sha256
     from .tables import load_reference
@@ -261,10 +378,14 @@ def _import_files(reference_path, raw_paths, output, engine):
     bindings = {}
     for table in reference["tables"]:
         digest = table["source_sha256"]
-        if digest in sources:
-            raise ValueError("Importer currently requires one reference table per distinct source PDF.")
-        sources[digest] = table
+        if table["document_id"] in bindings and bindings[table["document_id"]] != digest:
+            raise ValueError("Reference document has conflicting source hashes.")
+        if digest in sources and (registration_path is None or sources[digest][0]["document_id"] != table["document_id"]):
+            raise ValueError("Multiple reference tables per source require explicit registration and a single document ID.")
+        sources.setdefault(digest, []).append(table)
         bindings[table["document_id"]] = digest
+    registration, registered = _load_registration(registration_path, reference_path, engine) if registration_path else (None, {})
+    seen_raw = set()
     tables, observations, seen = [], [], set()
     status = "completed"
     for path in raw_paths:
@@ -286,24 +407,38 @@ def _import_files(reference_path, raw_paths, output, engine):
         if not isinstance(digest,str) or digest not in sources or digest in seen:
             raise ValueError("Raw source fingerprint missing, duplicated or outside reference scope.")
         seen.add(digest)
-        table = sources[digest]
+        table = sources[digest][0]
+        raw_hash = sha256(path)
+        if registration:
+            if raw_hash not in registered or registered[raw_hash]["source_sha256"] != digest:
+                raise ValueError("Registration raw/source fingerprint differs.")
+            seen_raw.add(raw_hash)
         observation = {"document_id":table["document_id"],"raw_file":path.resolve().as_posix(),
-            "raw_sha256":sha256(path),"source_sha256":digest,"source_version":metadata.get("source_version")}
+            "raw_sha256":raw_hash,"source_sha256":digest,"source_version":metadata.get("source_version")}
         try:
-            converter={"mineru":mineru_table,"paddleocr":paddle_table,"chandra":chandra_table}[engine]
-            grids, registration = converter(raw,document_id=table["document_id"],
-                page_number=table["page_number"],table_id=table["table_id"])
+            if registration:
+                grids, pairing = _registered_tables(raw,engine,sources[digest],registered[raw_hash])
+            else:
+                converter={"mineru":mineru_table,"paddleocr":paddle_table,"chandra":chandra_table}[engine]
+                grids, pairing = converter(raw,document_id=table["document_id"],
+                    page_number=table["page_number"],table_id=table["table_id"])
             tables.extend(grids)
-            observation.update(converted=True,registration=registration)
+            observation.update(converted=True,registration=pairing)
         except UnsupportedTable as exc:
             status = "unsupported_structure"
             observation.update(converted=False,reason=str(exc))
         observations.append(observation)
     if seen != set(sources):
         raise ValueError("Supply raw output for every reference source; omitted files are not detection misses.")
+    if registration and seen_raw != set(registered):
+        raise ValueError("Registration contains raw files outside supplied scope.")
+    if len(tables) > 100:
+        raise ValueError("Imported prediction exceeds the scoring limit of 100 tables.")
+    provenance = {"registration_sha256":sha256(registration_path),
+                  "registration_review":{"status":registration["review_status"],"human_review":registration["human_review"]}} if registration else {}
     output.mkdir(parents=True,exist_ok=False)
     (output/"import-report.json").write_bytes(json.dumps({"status":status,"observations":observations,
-        "reference_sha256":sha256(reference_path),"converter_sha256":sha256(Path(__file__))},ensure_ascii=False,indent=2).encode())
+        "reference_sha256":sha256(reference_path),"converter_sha256":sha256(Path(__file__)), **provenance},ensure_ascii=False,indent=2).encode())
     entry = {"engine":engine,"status":status}
     if status == "completed":
         prediction_path = output/"predictions.json"
@@ -313,7 +448,8 @@ def _import_files(reference_path, raw_paths, output, engine):
         entry.update(predictions_file=prediction_path.name,predictions_sha256=sha256(prediction_path),source_bindings=bindings)
     else:
         entry["reason"] = "Raw evidence cannot be converted without unsupported structure or ambiguous registration; inspect import-report.json."
-    ledger = {"version":"scanofy.table-runs.v1","run_kind":"recorded","reference_sha256":sha256(reference_path),
+    ledger = {"version":"scanofy.table-runs.v1","run_kind":registration["evidence_kind"] if registration else "recorded","reference_sha256":sha256(reference_path),
+        **provenance,
         "engines":[entry]+[{"engine":other,"status":"not_run","reason":"No structured-table trial supplied on this scope."}
                           for other in ENGINES if other!=engine]}
     ledger_path = output/"runs.json"

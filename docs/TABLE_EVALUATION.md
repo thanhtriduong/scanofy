@@ -67,7 +67,8 @@ ID không có trong reference bị tính là bảng thừa, không bị bỏ qua
   cho biết coverage ID, không xác nhận nội dung hoàn chỉnh. Có bảng vẫn có thể sai
   toàn bộ cấu trúc/text. Lỗi runtime của engine phải giữ riêng, không giả thành
   prediction `tables=[]`. CLI chấm output lưu sẵn; importer native đã có cho
-  MinerU/PaddleOCR/Chandra trên scope hai bảng cũ.
+  MinerU/PaddleOCR/Chandra. Nhiều bảng dùng đăng ký exhaustive có hash:
+  xem `TABLE_REGISTRATION.md`; chưa có matching hình học tự động.
 
 Ví dụ gộp hai ô thành một nhưng chữ tại anchor đầu đúng có thể CER=0 trong khi
 structure F1=0 và mất ô trống. Phải đọc các chỉ số cùng nhau, không gọi CER=0 là
@@ -117,6 +118,6 @@ phạm vi policy đó. CLI mới là prototype riêng; chưa thay policy đã kh
 ghép điểm này vào báo cáo CER toàn trang. V2 đã kiểm tra annotation đầy đủ,
 graphic span bị tách, ô trống, prediction không tự mask và synthetic 81 ô.
 Đối chiếu saved output MinerU/PaddleOCR/Chandra trên hai bảng cũ: structure,
-cell text và empty-cell errors giữ nguyên số. Cần matching nhiều bảng trên một
-trang và duyệt độc lập trước benchmark structured mở rộng.
+cell text và empty-cell errors giữ nguyên số. Đã có importer đăng ký nhiều bảng;
+còn inference/đăng ký thực tế textbook 43 và duyệt độc lập trước benchmark mở rộng.
 Công thức vẫn chưa có metric riêng. Không dùng output tổng hợp để hiệu chỉnh gate.
