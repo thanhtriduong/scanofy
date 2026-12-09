@@ -78,8 +78,8 @@ bảng hoàn hảo. Không làm fuzzy row alignment hay xét tương đương c�
 
 `ai/datasets/table-reference-textbook43-v1.json`: ba bảng dấu thanh, 81 anchor
 (56 text, 4 blank, 21 graphic). Hai bảng borderless dùng lưới logic đã khai báo,
-không coi cột căn dòng là đường viền vật lý. Chưa chạy model/matching nhiều bảng
-trên trang này; xem `TEXTBOOK43_TABLE_REVIEW.md`. Human review pending.
+không coi cột căn dòng là đường viền vật lý. Đã có lượt bốn engine/đăng ký nhiều
+bảng, 1/4 scored; xem `TEXTBOOK43_FOUR_ENGINE_TRIAL.md`. Human review pending.
 
 Reference thứ hai: `ai/datasets/table-reference-exampaper1-v1.json`, header
 exam 1 với 1 hàng × 2 ô có đường viền, text nhiều dòng. HTML nguồn 5×2 dùng
@@ -118,6 +118,7 @@ phạm vi policy đó. CLI mới là prototype riêng; chưa thay policy đã kh
 ghép điểm này vào báo cáo CER toàn trang. V2 đã kiểm tra annotation đầy đủ,
 graphic span bị tách, ô trống, prediction không tự mask và synthetic 81 ô.
 Đối chiếu saved output MinerU/PaddleOCR/Chandra trên hai bảng cũ: structure,
-cell text và empty-cell errors giữ nguyên số. Đã có importer đăng ký nhiều bảng;
-còn inference/đăng ký thực tế textbook 43 và duyệt độc lập trước benchmark mở rộng.
+cell text và empty-cell errors giữ nguyên số. Đã có importer đăng ký nhiều bảng
+và trial textbook 43; còn serialization ảnh/Markdown, VLM truncation và duyệt
+độc lập trước benchmark mở rộng.
 Công thức vẫn chưa có metric riêng. Không dùng output tổng hợp để hiệu chỉnh gate.

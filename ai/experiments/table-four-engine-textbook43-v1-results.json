@@ -1,0 +1,70 @@
+{
+  "experiment_id": "textbook43-four-engine-v1",
+  "reference_sha256": "619d60104117c86f62d7f73e633e75c80f10aa446c95fda4d9542a6375b3fa00",
+  "report_file": "ai/evaluation_runs/textbook43-four-engine-v1/final-v1/table-comparison.json",
+  "report_sha256": "4bcead58faf0ea90b8e7cecb4320135ee73a83a7021d94efa55a67ae19307e62",
+  "assessment_sha256": "60062cca1f361b8bb55463e4d1155e1d01fb400ef63c883ff2d06785eb9fe0e7",
+  "inference_attempts": 4,
+  "scored_engines": 1,
+  "rescore_identical": true,
+  "prior_files_unchanged": 5,
+  "source_copies_match": 4,
+  "graphic_content": {
+    "status": "unscored",
+    "reference_cells": 21
+  },
+  "engines": [
+    {
+      "engine": "mineru",
+      "status": "unsupported_structure",
+      "variant": null,
+      "returned_reference_tables": null,
+      "structure": null,
+      "cell_text": null,
+      "reason": "Three source regions detected and registered. First native HTML table contains img cells; current plain-cell importer rejects that serialization. No partial score; retain all three raw grids. This is a converter limitation, not detection zero."
+    },
+    {
+      "engine": "paddleocr",
+      "status": "completed",
+      "variant": "paddleocr_table_v1",
+      "returned_reference_tables": 1,
+      "structure": {
+        "matched": 12,
+        "reference_cells": 81,
+        "predicted_cells": 12,
+        "precision": 1.0,
+        "recall": 0.14814814814814814,
+        "f1": 0.25806451612903225
+      },
+      "cell_text": {
+        "reference_chars": 315,
+        "reference_words": 98,
+        "char_edits": 253,
+        "word_edits": 96,
+        "cer": 0.8031746031746032,
+        "wer": 0.9795918367346939,
+        "cells": 60
+      },
+      "reason": null
+    },
+    {
+      "engine": "vintern",
+      "status": "unsupported_structure",
+      "variant": null,
+      "returned_reference_tables": null,
+      "structure": null,
+      "cell_text": null,
+      "reason": "Native Markdown table returned; current evaluation importer has no declared Markdown serialization/region registration. No score assigned; retain raw response for a separately versioned conversion, not an engine-capability zero."
+    },
+    {
+      "engine": "chandra",
+      "status": "failed",
+      "variant": null,
+      "returned_reference_tables": null,
+      "structure": null,
+      "cell_text": null,
+      "reason": "Chandra Q4 response reached the predeclared 2048-token cap (finish_reason=length). Trial rejected as truncated_response; diagnostic partial retained, no partial table score or retry."
+    }
+  ],
+  "limits": "Exploratory table-only assistant GT, human review pending. Unscored serialization/runtime failures are not accuracy zeros. No full-page/glyph score or ranking."
+}

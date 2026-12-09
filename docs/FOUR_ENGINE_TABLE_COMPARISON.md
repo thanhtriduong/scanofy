@@ -6,6 +6,14 @@ engine không được âm thầm biến thành báo cáo so sánh đủ bốn.
 
 ## Trạng thái hiện hành
 
+Scope bổ sung **textbook 43 / ba bảng** đã chạy một lượt cả bốn engine:
+**1/4 scored** (PaddleOCR F1 0.2581/CER 80.32%, gồm hai bảng bỏ sót).
+MinerU/Vintern còn giới hạn serialization ảnh/Markdown trong công cụ chấm;
+Chandra Q4 bị cắt ở 2048 token. Xem `TEXTBOOK43_FOUR_ENGINE_TRIAL.md`.
+Đây là scope khác; không thay điểm hoặc xếp hạng chung với hai bảng bên dưới.
+
+## Scope hai bảng gốc và lịch sử
+
 Cập nhật mới nhất: đã cài/verify Chandra Q4 CPU và inference hai trang thành công,
 2/2 bảng, F1 1.0000, cell CER 11.46%. Hiện **4/4 engine đã inference trên scope,
 3/4 scored**; Vintern chưa có prediction bảng hợp lệ. Chandra là variant Q4 cộng

@@ -87,9 +87,9 @@ errors không đổi, raw/report cũ giữ nguyên hash. Artifact:
 `ai/evaluation_runs/table-registration-regression-v1/validation.json`.
 Đây là kiểm chứng importer, không phải inference mới.
 
-Textbook 43 đã có GT ba bảng; hiện mới kiểm chứng cơ chế đăng ký bằng fixture
-và replay. Chưa có raw inference/registration thực tế trên trang này, chưa có
-điểm benchmark mới. Bước tiếp theo: chạy bốn engine trên cùng trang, đối chiếu
-các vùng native rồi lập registration riêng từng engine. Không bắt buộc cả bốn
-phải có điểm nếu engine thiếu grid/response hoàn chỉnh. Metric ký hiệu và duyệt
-độc lập vẫn còn thiếu; 8 smoke/10 structured/2 reference pending giữ nguyên.
+Textbook 43 đã chạy bốn engine và lập registration thực tế cho MinerU/PaddleOCR.
+PaddleOCR có điểm đủ scope; MinerU có ô ảnh chưa hỗ trợ serialization, Vintern
+có Markdown chưa có serializer/registration, Chandra bị cắt response. Xem
+`TEXTBOOK43_FOUR_ENGINE_TRIAL.md`. Bước tiếp theo là mở serialization phiên bản
+riêng và rescore raw đã lưu. Metric ký hiệu/duyệt độc lập vẫn còn thiếu;
+8 smoke/10 structured/2 reference pending giữ nguyên.

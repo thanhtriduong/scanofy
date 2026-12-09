@@ -1,0 +1,30 @@
+{
+  "version": "scanofy.table-registration.v1",
+  "reference_sha256": "619d60104117c86f62d7f73e633e75c80f10aa446c95fda4d9542a6375b3fa00",
+  "engine": "paddleocr",
+  "evidence_kind": "recorded",
+  "review_status": "assistant_visual",
+  "human_review": "pending",
+  "raw_files": [
+    {
+      "raw_sha256": "603f9754c2bfb3924f3413b9682be637e3f582c776534c5950450d311ea7d64e",
+      "source_sha256": "8a06fbf5145e6387a6bac4665c4a0144231b6054c94112fe22f7f5d5a42ed54c",
+      "pages": [
+        {
+          "page_number": 1,
+          "matches": [
+            {
+              "native_table_index": 0,
+              "reference_table_id": "dau-giong-minh-hoa",
+              "notes": "Only native layout Table region: pixel bbox [375.0426,309.5978,2220.1362,1364.6497] in 2503x3253 raster; matches top bordered illustration region. Native cell boxes cover its four rows. Middle and bottom regions have no native table detection."
+            }
+          ],
+          "missing_reference_table_ids": [
+            "dau-thi-du-ghi-nho",
+            "viet-tu-dau-giong"
+          ]
+        }
+      ]
+    }
+  ]
+}

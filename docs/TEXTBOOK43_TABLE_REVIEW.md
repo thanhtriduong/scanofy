@@ -40,5 +40,6 @@ annotation thiếu/trùng/sai anchor bị từ chối và prediction không tự
 GT toàn trang vẫn review v7: 8 smoke, 10 structured, 2 reference pending.
 Không sửa scoring policy đã khóa hoặc chuyển trang này thành gold/text smoke.
 Importer đã hỗ trợ đăng ký nhiều bảng bằng hash/native index, giữ bảng thiếu/thừa
-và grid gốc; xem `TABLE_REGISTRATION.md`. Tiếp theo cần inference/đăng ký thực tế
-textbook 43 cho bốn engine trên cùng scope, rồi mở rộng reference công thức.
+và grid gốc; xem `TABLE_REGISTRATION.md`. Đã có một lượt bốn engine và đăng ký
+vùng thực tế; hiện 1/4 scored do giới hạn serializer/truncation. Chi tiết và phần
+còn lại xem `TEXTBOOK43_FOUR_ENGINE_TRIAL.md`; chưa thay đổi reference này.

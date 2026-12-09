@@ -1,0 +1,37 @@
+{
+  "version": "scanofy.table-registration.v1",
+  "reference_sha256": "619d60104117c86f62d7f73e633e75c80f10aa446c95fda4d9542a6375b3fa00",
+  "engine": "mineru",
+  "evidence_kind": "recorded",
+  "review_status": "assistant_visual",
+  "human_review": "pending",
+  "raw_files": [
+    {
+      "raw_sha256": "ecfb3a4fb45bae7085cbe4da651b290df6caf90404db2d63f727b09ad531085d",
+      "source_sha256": "8a06fbf5145e6387a6bac4665c4a0144231b6054c94112fe22f7f5d5a42ed54c",
+      "pages": [
+        {
+          "page_number": 1,
+          "matches": [
+            {
+              "native_table_index": 0,
+              "reference_table_id": "dau-giong-minh-hoa",
+              "notes": "Source top bordered illustration region. Native block 3 bbox [0.151,0.094,0.885,0.415]; same position as source. Retain native img tags; do not strip unsupported content."
+            },
+            {
+              "native_table_index": 1,
+              "reference_table_id": "dau-thi-du-ghi-nho",
+              "notes": "Source middle borderless region. Native block 4 bbox [0.15,0.466,0.721,0.643]; do not repair header spans."
+            },
+            {
+              "native_table_index": 2,
+              "reference_table_id": "viet-tu-dau-giong",
+              "notes": "Source bottom exercise alignment region. Native block 6 bbox [0.177,0.741,0.728,0.893]; preserve native cells and all symbol transcriptions."
+            }
+          ],
+          "missing_reference_table_ids": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "experiment_id": "textbook43-four-engine-v1",
+  "declared_at_utc": "2026-12-09T05:53:03.239130+00:00",
+  "reference_sha256": "619d60104117c86f62d7f73e633e75c80f10aa446c95fda4d9542a6375b3fa00",
+  "source_bindings": {
+    "vi_textbook_43_digital": "8a06fbf5145e6387a6bac4665c4a0144231b6054c94112fe22f7f5d5a42ed54c"
+  },
+  "scope": "Full-page input; score three predeclared table regions only. 21 graphic cells have unscored contents.",
+  "controls": "One attempt per engine, sequential CPU, existing model/prompt/render/token settings from prior trials, no tuning/retry/GT crops.",
+  "registration": "Inspect native regions; freeze exhaustive raw/reference/source-bound mapping before scoring. No GT-derived grid, no best-score pairing. Unsupported/truncated output has no score."
+}

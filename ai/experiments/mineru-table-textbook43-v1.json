@@ -1,0 +1,36 @@
+{
+  "experiment_id": "mineru-table-textbook43-v1",
+  "declared_at_utc": "2026-12-09T05:53:07.728964+00:00",
+  "reference_sha256": "619d60104117c86f62d7f73e633e75c80f10aa446c95fda4d9542a6375b3fa00",
+  "documents": [
+    "vi_textbook_43_digital"
+  ],
+  "source_bindings": {
+    "vi_textbook_43_digital": "8a06fbf5145e6387a6bac4665c4a0144231b6054c94112fe22f7f5d5a42ed54c"
+  },
+  "fixed": {
+    "engine": "mineru",
+    "ocr_mode": "auto",
+    "adapter_timeout_seconds": 900,
+    "trial_timeout_seconds": 1200,
+    "device": "cpu",
+    "torch": "2.12.1+cpu",
+    "cuda_available": false,
+    "cpu_jobs": 1,
+    "offline_model_loading": true
+  },
+  "registration": "Three predeclared reference tables on one source page. Pair native regions explicitly using hash-bound registration after visual inspection, before scoring; retain every native extra and every reference miss. No pairing optimization by score.",
+  "analysis": "Convert only explicit HTML cells preserving spans/text. Reject unsupported/malformed grids, never infer from OCR lines. No whole-page CER from HTML GT.",
+  "provenance": {
+    "origin": "live_adapters",
+    "utc_started_at": "2026-12-09T05:53:07.764151+00:00",
+    "python": "3.11.0 (main, Oct 24 2022, 18:26:48) [MSC v.1933 64 bit (AMD64)]",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "logical_cpus": 16,
+    "source_tree_sha256": "ccf808cfa1d09808d91f6b24823321e2c5939eced209c07e5cdcf6f63a5c2e4e",
+    "cache_policy": "Existing caches retained; no server/model warmup or restart.",
+    "inference_load_timing": "Adapter wall time only; model load and inference not separated."
+  },
+  "output": "ai/evaluation_runs/mineru-table-textbook43-v1"
+}
