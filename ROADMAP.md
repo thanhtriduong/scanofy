@@ -406,7 +406,8 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
 - [x] Chunking theo node và giữ source block IDs. Có phiên bản nguồn/cây,
   offset/citation và thẻ chuẩn bị nội dung trong reader; xem `docs/NODE_CHUNKING.md`.
 - [ ] Tóm tắt node: luồng API/reader, trích nguồn, cache và lịch sử đã triển khai;
-  452 backend tests qua, chưa cấu hình model/key để smoke API thật.
+  452 backend tests qua ở batch triển khai; kiểm tra khóa/model thật đã qua GET
+  models, nhưng lượt sinh tóm tắt trả HTTP 429, smoke thành công còn mở.
   Xem `docs/NODE_SUMMARIES.md`.
 - [ ] Dịch node.
 - [ ] Sinh câu hỏi trắc nghiệm.
@@ -535,7 +536,8 @@ payload budget và partial diagnostics v1 đã triển khai, xem `docs/VISION_TR
    Với OCR chưa có heading/cấp đáng tin cậy, dùng quy tắc có giới hạn hoặc giữ
    cây phẳng kèm cảnh báo. Xem `docs/HIERARCHY_BUILDER.md`.
 6. [ ] **AI workspace theo node — ưu tiên hiện tại.** Đã có chunking và luồng tóm tắt
-   theo phiên bản nguồn/cây; cần cấu hình API/smoke thật, rồi sinh câu hỏi và giải thích có nguồn;
+   theo phiên bản nguồn/cây; API đã cấu hình nhưng HTTP 429 chặn smoke thật,
+   rồi sinh câu hỏi và giải thích có nguồn;
    tiếp đến dịch/xuất. Giữ kết quả cũ khi cây/source thay đổi.
 
 Chandra Q4 đã có model thật; pilot viết tay và tiền xử lý ảnh còn thiếu ở tuần 3.
@@ -557,6 +559,11 @@ production; với demo CPU cần ưu tiên giới hạn concurrency và quan sá
 ## 8. Nhật ký tiến độ
 
 ### Tuần hiện tại
+
+- Kiểm tra khóa tóm tắt ngày 09/12/2026: nhận `OPENAI_API_KEY` có sẵn cho endpoint
+  OpenAI chính thức, bật local và chọn `gpt-4.1-mini`. GET models 200/có model;
+  một lượt tóm tắt đoạn tổng hợp 404 ký tự trả HTTP 429, không lưu kết quả, không
+  retry. Chưa đóng smoke thật; 25 test tóm tắt qua, xem `docs/NODE_SUMMARIES.md`.
 
 - Batch tóm tắt node ngày 09/12/2026: thêm OpenAI Responses adapter opt-in, kiểm tra
   quote nguyên văn/block scope, cache và lịch sử bất biến, kiểm tra lại token sau

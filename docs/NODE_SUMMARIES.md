@@ -1,8 +1,10 @@
 # Tóm tắt theo node v1 — 09/12/2026
 
 Đã triển khai luồng backend và reader để tóm tắt mục có trích nguồn, cache và lịch
-sử. **Chưa kiểm chứng model thật**: chưa chọn model/cấu hình khóa API. Kiểm thử dùng
-HTTP provider giả lập, không phải chứng cứ về chất lượng tóm tắt trên giáo trình.
+sử. Đã thử API thật ngày 09/12/2026: khóa được nhận, GET models trả 200 và có
+`gpt-4.1-mini`; POST tóm tắt trả HTTP 429, chưa có kết quả model thật thành công.
+Kiểm thử chức năng dùng HTTP provider giả lập, không phải chứng cứ về chất lượng
+tóm tắt trên giáo trình.
 
 ## Cấu hình và sử dụng
 
@@ -18,6 +20,9 @@ SUMMARY_API_KEY=<khóa API của bạn>
 ```
 
 Mặc định tính năng tắt và model trống; không tự chọn model hoặc dùng khóa OCR.
+Nếu bỏ trống `SUMMARY_API_KEY`, endpoint chính thức `https://api.openai.com/v1`
+dùng `OPENAI_API_KEY` có sẵn; endpoint tùy chỉnh vẫn bắt buộc khóa riêng, không nhận
+khóa OpenAI chung. `SUMMARY_API_KEY` không rỗng luôn được ưu tiên.
 Không cần gửi khóa vào chat. Các mục cấu hình còn lại nằm trong `be/.env.example`.
 Tạo khóa theo [OpenAI quickstart](https://developers.openai.com/api/docs/quickstart).
 Model cần quyền truy cập trên tài khoản API; không suy ra từ việc có ChatGPT.
@@ -100,3 +105,17 @@ Toàn bộ **26 Playwright tests**, lint và production build qua. Bốn case m�
 với HTTP provider giả lập: tạo/cache/reload/citation, lịch sử, provider lỗi và mobile/
 thiếu cấu hình. Đã xem screenshot desktop/mobile. Cần smoke API thật trên mục ngắn
 và duyệt nội dung/trích dẫn trước khi đóng checklist tóm tắt tuần 7.
+
+### Kiểm tra khóa/API thật ngày 09/12/2026
+
+- Cấu hình local đã bật tóm tắt và chọn `gpt-4.1-mini`, dùng `OPENAI_API_KEY` người
+  dùng đã thêm. Không sao chép/hiển thị khóa; `.env` không được commit.
+- Script `be/tests/live_node_summary_smoke.py` dùng SQLite/thư mục lock riêng,
+  không truy cập database/tài liệu ứng dụng. Chỉ gửi đoạn học tập tổng hợp tiếng
+  Việt 404 ký tự. Một POST provider trả HTTP 429; API ứng dụng trả 502 và không
+  lưu tóm tắt. Không tự retry.
+- GET `/models` riêng trả 200, có model đã chọn. Điều này xác nhận quyền truy cập
+  danh mục model; chưa chứng minh quota sinh nội dung còn khả dụng. Chưa xác định
+  nguyên nhân cụ thể của 429 là tần suất hay quota, cần kiểm tra tài khoản API.
+- Artifact local không có khóa: `tmp/summary-live-72506b67-3c7e-431a-b7f1-b11893437b10/report.json`.
+  25 test tóm tắt qua sau khi thêm fallback khóa; smoke thành công vẫn còn mở.

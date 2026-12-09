@@ -99,6 +99,8 @@ async def test_invalid_provider_results_never_saved_or_leak_secrets(client, db_s
     *_, base, chunks, payload = await prepared(client, db_session)
     result = await client.post(base+"/summaries/build", json=payload)
     assert result.status_code in {409,502}, result.text
+    if mode == "http":
+        assert "HTTP 429" in result.text
     assert "private-secret" not in result.text
     assert len(calls) == 1 and db_session.scalars(select(GeneratedFeature)).all() == []
 
@@ -272,3 +274,16 @@ def test_task_lock_releases_after_failure(tmp_path):
             raise RuntimeError("interrupted")
     with try_task_lock(tmp_path, key) as acquired:
         assert acquired
+
+
+def test_openai_key_fallback_only_goes_to_official_endpoint(monkeypatch):
+    from pydantic import SecretStr
+    settings = configure(monkeypatch)
+    monkeypatch.setattr(settings, "summary_api_key", None)
+    monkeypatch.setattr(settings, "openai_api_key", SecretStr("general-openai-test-secret"))
+    assert settings.summary_credential is None and not text_generation.configured(settings)
+    monkeypatch.setattr(settings, "summary_base_url", "https://api.openai.com/v1")
+    assert text_generation.configured(settings)
+    assert settings.summary_credential.get_secret_value() == "general-openai-test-secret"
+    monkeypatch.setattr(settings, "summary_api_key", SecretStr("summary-test-secret"))
+    assert settings.summary_credential.get_secret_value() == "summary-test-secret"

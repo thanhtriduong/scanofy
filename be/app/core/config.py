@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     summary_base_url: str = "https://api.openai.com/v1"
     summary_model: str = ""
     summary_api_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
     summary_timeout_seconds: int = Field(default=90, ge=1, le=300)
     summary_max_input_chars: int = Field(default=24000, ge=256, le=100000)
     summary_max_output_tokens: int = Field(default=3000, ge=512, le=16000)
@@ -78,6 +79,15 @@ class Settings(BaseSettings):
     @staticmethod
     def _resolve_workspace_path(path: Path) -> Path:
         return path.resolve() if path.is_absolute() else (BE_ROOT / path).resolve()
+
+    @property
+    def summary_credential(self) -> SecretStr | None:
+        if self.summary_api_key and self.summary_api_key.get_secret_value().strip():
+            return self.summary_api_key
+        # Never forward a general OpenAI key to an arbitrary custom endpoint.
+        if self.summary_base_url.rstrip("/") == "https://api.openai.com/v1":
+            return self.openai_api_key
+        return None
 
     @property
     def upload_root(self) -> Path:

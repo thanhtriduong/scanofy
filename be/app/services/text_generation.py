@@ -17,8 +17,9 @@ def configured(settings):
         url = urlsplit(settings.summary_base_url)
     except ValueError:
         return False
-    return bool(settings.summary_enabled and settings.summary_model.strip() and settings.summary_api_key
-                and settings.summary_api_key.get_secret_value().strip() and url.scheme == "https" and url.netloc
+    key = settings.summary_credential
+    return bool(settings.summary_enabled and settings.summary_model.strip() and key
+                and key.get_secret_value().strip() and url.scheme == "https" and url.netloc
                 and not url.username and not url.password and not url.query and not url.fragment)
 
 
@@ -48,8 +49,12 @@ def generate_summary(settings, sources):
         deadline = time.monotonic() + settings.summary_timeout_seconds
         with httpx.Client(timeout=settings.summary_timeout_seconds, follow_redirects=False) as client:
             with client.stream("POST", settings.summary_base_url.rstrip("/")+"/responses",
-                    headers={"Authorization":"Bearer "+settings.summary_api_key.get_secret_value(), "Content-Type":"application/json"}, content=body_json) as response:
+                    headers={"Authorization":"Bearer "+settings.summary_credential.get_secret_value(), "Content-Type":"application/json"}, content=body_json) as response:
                 if response.status_code != 200:
+                    if response.status_code == 429:
+                        raise GenerationError("API tóm tắt đang giới hạn tần suất hoặc hạn mức (HTTP 429). Kiểm tra hạn mức API rồi thử lại sau.")
+                    if response.status_code in {401, 403}:
+                        raise GenerationError("API tóm tắt từ chối khóa hoặc quyền truy cập. Kiểm tra khóa và quyền dùng model.")
                     raise GenerationError("API tóm tắt chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.")
                 body = bytearray()
                 for part in response.iter_bytes():
