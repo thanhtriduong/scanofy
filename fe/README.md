@@ -51,3 +51,9 @@ prepare versioned text parts. Expand a part and select a source button to visit
 its original block. Reopening uses saved content; tree changes require an explicit
 update. Image-only nodes remain empty. This prepares inputs without generating
 summaries or questions. See [node chunking](../docs/NODE_CHUNKING.md).
+
+With a summary API configured at the backend, the prepared node also offers
+**Tóm tắt mục này**. Generated points show exact source quotes and block/page
+navigation. Saved summaries reload without another generation request; tree edits
+retain labelled history. [Summary setup and limits](../docs/NODE_SUMMARIES.md)
+include the outstanding live-model smoke check.

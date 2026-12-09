@@ -45,6 +45,7 @@ async def client(
     monkeypatch.setattr(settings, "upload_dir", tmp_path / "uploads")
     monkeypatch.setattr(settings, "mineru_output_dir", tmp_path / "mineru_outputs")
     monkeypatch.setattr(settings, "ocr_output_dir", tmp_path / "ocr_outputs")
+    monkeypatch.setattr(settings, "worker_lock_dir", tmp_path / "worker_locks")
 
     def override_get_db() -> Generator[Session, None, None]:
         yield db_session

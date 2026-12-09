@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { ApiError, buildNodeChunks, getNodeChunks } from "@/lib/api";
+import { NodeSummaryPanel } from "@/components/reader/node-summary-panel";
 import type { DocumentTree, DocumentTreeNode, NodeChunkSet } from "@/types/documents";
 
 export function NodeChunkPanel({ tree, node, onSource, onReload }: {
@@ -68,6 +69,7 @@ export function NodeChunkPanel({ tree, node, onSource, onReload }: {
         </details>)}
       </div>
       {!!result.empty_block_count && <p className="mt-2 text-xs text-muted-foreground">{result.empty_block_count} block không có chữ chưa được đưa vào nội dung AI.</p>}
+      <NodeSummaryPanel key={result.set_id} chunks={result} onSource={onSource} onReload={onReload} />
     </>}
     {error && <div className="mt-3"><p role="alert" className="text-sm text-danger">{error}</p>
       <button type="button" onClick={() => void onReload()} className="mt-2 text-sm text-primary underline">Tải lại cây</button></div>}

@@ -31,6 +31,29 @@ def _unlock(handle):
 
 
 @contextmanager
+def try_task_lock(root: Path, key: str):
+    """Nonblocking admission for a caller-supplied hex task digest on this host."""
+    if len(key) != 64 or any(char not in "0123456789abcdef" for char in key):
+        raise ValueError("Task key must be a SHA-256 digest.")
+    root.mkdir(parents=True, exist_ok=True)
+    with (root / f"{key}.lock").open("a+b") as handle:
+        if os.fstat(handle.fileno()).st_size == 0:
+            handle.write(b"0")
+            handle.flush()
+        try:
+            _lock(handle)
+        except OSError as exc:
+            if exc.errno not in {errno.EACCES, errno.EAGAIN, errno.EDEADLK}:
+                raise
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            _unlock(handle)
+
+
+@contextmanager
 def cpu_slot(root: Path, limit: int):
     if limit < 1:
         raise ValueError("CPU slot limit must be positive.")

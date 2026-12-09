@@ -10,6 +10,8 @@ import type {
   TreeNodeDetail,
   TreeNodeUpdate,
   NodeChunkSet,
+  NodeSummaries,
+  NodeSummary,
 } from "@/types/documents";
 
 const API_BASE_URL = "/api/backend";
@@ -153,5 +155,17 @@ export function buildNodeChunks(id: string, nodeId: string, sourceFingerprint: s
   return request<NodeChunkSet>(`/documents/${id}/tree/nodes/${encodeURIComponent(nodeId)}/chunks/build`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ expected_source_fingerprint: sourceFingerprint, expected_tree_fingerprint: treeFingerprint }),
+  });
+}
+
+export function getNodeSummaries(id: string, nodeId: string, signal?: AbortSignal): Promise<NodeSummaries> {
+  return request<NodeSummaries>(`/documents/${id}/tree/nodes/${encodeURIComponent(nodeId)}/summaries`, { cache: "no-store", signal });
+}
+
+export function buildNodeSummary(chunks: NodeChunkSet): Promise<NodeSummary> {
+  return request<NodeSummary>(`/documents/${chunks.document_id}/tree/nodes/${encodeURIComponent(chunks.node_id)}/summaries/build`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ expected_source_fingerprint: chunks.source_fingerprint,
+      expected_tree_fingerprint: chunks.tree_fingerprint, expected_chunk_set_id: chunks.set_id, max_chars: chunks.max_chars }),
   });
 }

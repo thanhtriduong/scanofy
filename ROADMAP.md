@@ -93,7 +93,8 @@ Tài liệu đầu vào
 - [x] PaddleOCR CPU adapter cho ảnh/PDF scan đã chạy thật; Vintern CPU local đã kiểm chứng model thật trên ảnh ngắn.
 - [x] Đã có backend unit/API tests và script kiểm tra toàn dự án.
 - [x] Có PDF.js viewer cuộn liên tục, block overlay và mục lục heading.
-- [ ] Hierarchy tree có quan hệ cha–con chưa triển khai.
+- [x] Hierarchy tree cha–con đã có, điều hướng và chỉnh sửa trong reader;
+  metric đánh giá còn mở, xem `docs/HIERARCHY_BUILDER.md`.
 - [x] Có evaluation harness CER/WER, manifest/GT theo trang, coverage/common cohort
   và runner adapter thật tuần tự; xem `docs/OCR_EVALUATION.md`.
 - [ ] Chưa có pilot 20–50 trang thật với ground truth được kiểm duyệt.
@@ -404,7 +405,9 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
 
 - [x] Chunking theo node và giữ source block IDs. Có phiên bản nguồn/cây,
   offset/citation và thẻ chuẩn bị nội dung trong reader; xem `docs/NODE_CHUNKING.md`.
-- [ ] Tóm tắt node.
+- [ ] Tóm tắt node: luồng API/reader, trích nguồn, cache và lịch sử đã triển khai;
+  452 backend tests qua, chưa cấu hình model/key để smoke API thật.
+  Xem `docs/NODE_SUMMARIES.md`.
 - [ ] Dịch node.
 - [ ] Sinh câu hỏi trắc nghiệm.
 - [ ] Sinh câu hỏi tự luận.
@@ -531,8 +534,8 @@ payload budget và partial diagnostics v1 đã triển khai, xem `docs/VISION_TR
    413 backend/19 Playwright tests qua. Metric cây tiếp tục song song.
    Với OCR chưa có heading/cấp đáng tin cậy, dùng quy tắc có giới hạn hoặc giữ
    cây phẳng kèm cảnh báo. Xem `docs/HIERARCHY_BUILDER.md`.
-6. [ ] **AI workspace theo node — ưu tiên hiện tại.** Đã có chunking theo
-   phiên bản nguồn/cây; tiếp theo tóm tắt, sinh câu hỏi và giải thích có nguồn;
+6. [ ] **AI workspace theo node — ưu tiên hiện tại.** Đã có chunking và luồng tóm tắt
+   theo phiên bản nguồn/cây; cần cấu hình API/smoke thật, rồi sinh câu hỏi và giải thích có nguồn;
    tiếp đến dịch/xuất. Giữ kết quả cũ khi cây/source thay đổi.
 
 Chandra Q4 đã có model thật; pilot viết tay và tiền xử lý ảnh còn thiếu ở tuần 3.
@@ -554,6 +557,13 @@ production; với demo CPU cần ưu tiên giới hạn concurrency và quan sá
 ## 8. Nhật ký tiến độ
 
 ### Tuần hiện tại
+
+- Batch tóm tắt node ngày 09/12/2026: thêm OpenAI Responses adapter opt-in, kiểm tra
+  quote nguyên văn/block scope, cache và lịch sử bất biến, kiểm tra lại token sau
+  lượt gọi, khóa chống lượt trùng cùng máy, reader có nút tóm tắt và nguồn.
+  452 backend/26 Playwright tests, lint/build qua; 4 browser case mới dùng provider giả lập.
+  Chưa cấu hình model/key, chưa gọi API trả phí hoặc đánh giá chất lượng tóm tắt.
+  Xem `docs/NODE_SUMMARIES.md`; smoke thật còn mở trước khi đóng mục tuần 7.
 
 - Batch nội dung node ngày 09/12/2026: chia theo mục, giữ chữ/offset và block/trang
   nguồn, cache theo source/tree version, giữ snapshot cũ sau sửa/rebuild cây.

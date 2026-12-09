@@ -19,6 +19,15 @@ class Settings(BaseSettings):
     cpu_max_concurrent_jobs: int = Field(default=1, ge=1, le=8)
     worker_lock_dir: Path = Path("storage/worker_locks")
     engine_probe_timeout_seconds: float = Field(default=2, gt=0, le=10)
+    # Text generation is opt-in and separate from OCR workers.
+    summary_enabled: bool = False
+    summary_base_url: str = "https://api.openai.com/v1"
+    summary_model: str = ""
+    summary_api_key: SecretStr | None = None
+    summary_timeout_seconds: int = Field(default=90, ge=1, le=300)
+    summary_max_input_chars: int = Field(default=24000, ge=256, le=100000)
+    summary_max_output_tokens: int = Field(default=3000, ge=512, le=16000)
+    summary_max_response_bytes: int = Field(default=256000, ge=1024, le=2000000)
     ocr_paddle_min_confidence: float = Field(default=0.5, ge=0, le=1)
     ocr_paddle_max_low_confidence_ratio: float = Field(default=0.5, gt=0, le=1)
 

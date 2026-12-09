@@ -205,3 +205,18 @@ export type NodeChunkSet = {
   input_block_count: number; included_block_count: number; empty_block_count: number;
   chunks: NodeChunk[];
 };
+
+export type NodeSummary = {
+  id: string; document_id: string; node_id: string; node_title: string;
+  source_fingerprint: string; tree_fingerprint: string; chunk_set_id: string;
+  requested_model: string; response_model: string; created_at: string; is_current: boolean;
+  input_tokens: number | null; output_tokens: number | null;
+  points: { text: string; citations: (ChunkReference & {
+    chunk_id: string; quote: string; quote_block_start: number; quote_block_end: number;
+  })[] }[];
+};
+
+export type NodeSummaries = {
+  document_id: string; node_id: string; source_fingerprint: string; tree_fingerprint: string;
+  configured: boolean; status: "not_built" | "ready" | "stale" | "empty"; summaries: NodeSummary[];
+};

@@ -13,6 +13,11 @@ def main():
     os.environ["DATABASE_URL"] = f"sqlite:///{(runtime / 'test.db').as_posix()}"
     os.environ["CHANDRA_ENABLED"] = "false"
     os.environ["VINTERN_ENABLED"] = "false"
+    os.environ["SUMMARY_ENABLED"] = "true"
+    os.environ["SUMMARY_MODEL"] = "fixture-text-model"
+    os.environ["SUMMARY_API_KEY"] = "browser-fixture-key"
+    os.environ["SUMMARY_BASE_URL"] = "https://summary-fixture.invalid/v1"
+    os.environ["WORKER_LOCK_DIR"] = str(runtime / "locks")
     sys.path.insert(0, str(root / "be"))
 
     import app.models  # noqa: E402,F401
@@ -23,6 +28,24 @@ def main():
     from app.models.page import Page  # noqa: E402
     from app.main import app  # noqa: E402
     import uvicorn  # noqa: E402
+
+    # Private fake provider for browser tests only; no outbound model requests.
+    import httpx
+    from app.services import text_generation
+    import json
+    real_client = httpx.Client
+    def provider(request):
+        payload = json.loads(request.content)
+        sources = json.loads(payload["input"])["sources"]
+        if any("viewer-summary-error" in item["block_id"] for item in sources):
+            return httpx.Response(503, text="private-provider-error")
+        source = next((item for item in sources if item["block_id"].endswith("-body")), sources[-1])
+        draft = {"points":[{"text":"Mục này trình bày nội dung khái niệm.", "evidence":[{
+            "chunk_id":source["chunk_id"], "block_id":source["block_id"], "quote":source["text"]}]}]}
+        return httpx.Response(200, json={"id":"fixture-response", "model":"fixture-text-model", "status":"completed",
+            "output":[{"type":"message", "role":"assistant", "status":"completed", "content":[{
+                "type":"output_text", "text":json.dumps(draft)}]}], "usage":{"input_tokens":120,"output_tokens":60}})
+    text_generation.httpx.Client = lambda **kwargs: real_client(transport=httpx.MockTransport(provider), **kwargs)
 
     assert engine.url.drivername == "sqlite"
     assert Path(engine.url.database).resolve() == (runtime / "test.db").resolve()
@@ -47,7 +70,8 @@ def main():
         shutil.copyfile(root / "fe/tests/fixtures/geometry.pdf", pdf)
         for name in ("viewer-tree-ui", "viewer-tree-race", "viewer-tree-build-conflict",
                      "viewer-tree-edit", "viewer-tree-edit-conflict", "viewer-tree-edit-source",
-                     "viewer-chunks-ui", "viewer-chunks-stale"):
+                     "viewer-chunks-ui", "viewer-chunks-stale", "viewer-summary-ui", "viewer-summary-stale",
+                     "viewer-summary-error", "viewer-summary-mobile", "viewer-summary-unconfigured"):
             tree_doc = Document(id=name, filename="Giáo trình cây.pdf", file_type="pdf", storage_url=str(pdf), status="parsed")
             db.add(tree_doc)
             db.flush()

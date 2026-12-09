@@ -137,11 +137,12 @@ def tree_fingerprint(nodes):
 
 def has_dependents(db, document_id):
     from app.services.node_chunks import is_managed_chunk
+    from app.services.node_summary import is_managed_summary
     chunks = db.scalars(select(Chunk).join(DocumentTreeNode, Chunk.node_id == DocumentTreeNode.id)
                        .where(DocumentTreeNode.document_id == document_id)).all()
-    return any(not is_managed_chunk(row) for row in chunks) or db.scalars(
-        select(GeneratedFeature.id).join(DocumentTreeNode, GeneratedFeature.node_id == DocumentTreeNode.id)
-        .where(DocumentTreeNode.document_id == document_id).limit(1)).first() is not None
+    features = db.scalars(select(GeneratedFeature).join(DocumentTreeNode, GeneratedFeature.node_id == DocumentTreeNode.id)
+        .where(DocumentTreeNode.document_id == document_id)).all()
+    return any(not is_managed_chunk(row) for row in chunks) or any(not is_managed_summary(db, row) for row in features)
 
 
 def persist_tree(db: Session, preview, discard_manual_edits=False):
@@ -160,6 +161,10 @@ def persist_tree(db: Session, preview, discard_manual_edits=False):
         .where(DocumentTreeNode.document_id == preview.document.id)).all()
     for chunk in chunks:
         chunk.node_id = None
+    features = db.scalars(select(GeneratedFeature).join(DocumentTreeNode, GeneratedFeature.node_id == DocumentTreeNode.id)
+        .where(DocumentTreeNode.document_id == preview.document.id)).all()
+    for feature in features:
+        feature.node_id = None
     db.flush()
     db.execute(delete(DocumentTreeNode).where(DocumentTreeNode.document_id == preview.document.id))
     # Parent-first flush works with immediate FK checks on PostgreSQL and SQLite.

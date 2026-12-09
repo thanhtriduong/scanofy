@@ -49,8 +49,9 @@ Set/chunk IDs xác định theo node + phiên bản nguồn/cây + cấu hình. 
 hoặc nguồn tạo set mới, giữ nguyên text/references cũ. Khi rebuild cây, chunk có
 metadata phiên bản hợp lệ được gỡ FK node cũ (`node_id=null`); metadata giữ node ID
 ban đầu để đọc lịch sử. Sửa cây không đổi chunk cũ, chỉ làm `is_current=false`.
-Chunk legacy/metadata hỏng và GeneratedFeature còn tham chiếu vẫn chặn sửa/rebuild
-để tránh mất nguồn; versioning generated feature là phần tiếp theo.
+Chunk legacy/metadata hỏng và GeneratedFeature chưa có versioning còn tham chiếu
+vẫn chặn sửa/rebuild để tránh mất nguồn. [Tóm tắt phiên bản](NODE_SUMMARIES.md)
+hợp lệ hiện được giữ cùng chunk nguồn và không chặn sửa/rebuild.
 
 Không cần migration mới: dùng `Chunk.meta_data` và FK node nullable sẵn có.
 Schema dự án vẫn ở Alembic `202612090002`.

@@ -77,6 +77,15 @@ The reader supports tree navigation and editing. RAG and education features rema
 See [node chunking](../docs/NODE_CHUNKING.md) for exact source ranges, versioning
 and limits. No new migration or model invocation is needed for chunk preparation.
 
+- `GET /documents/{document_id}/tree/nodes/{node_id}/summaries`
+- `POST /documents/{document_id}/tree/nodes/{node_id}/summaries/build`
+- `GET /documents/{document_id}/summaries/{summary_id}`
+
+[Node summaries](../docs/NODE_SUMMARIES.md) use an opt-in OpenAI Responses adapter
+with source-validated quotations, versioned cache and history. Configure the
+`SUMMARY_*` settings in `.env.example`; no live provider has been verified yet.
+No additional migration is required.
+
 ## MinerU Integration
 
 MinerU 4.2.3 is invoked through its local `mineru-kit` CLI. It may be installed
