@@ -1,8 +1,9 @@
 # Hierarchy Builder v1 — 09/12/2026
 
 Đã có backend dựng/lưu cây và API đọc cây/node theo snapshot nguồn đang được
-công bố. Không cần chạy lại OCR hoặc chờ hoàn tất benchmark tuần 5. Giao diện
-cây, chỉnh parent/level/title và đánh giá accuracy hierarchy còn ở bước tiếp theo.
+công bố, kèm cây trong reader và điều hướng nguồn. Không cần chạy lại OCR hoặc
+chờ hoàn tất benchmark tuần 5. Chỉnh parent/level/title và đánh giá accuracy
+hierarchy còn ở bước tiếp theo.
 
 ## Cách dựng cây
 
@@ -75,6 +76,29 @@ rebuild có dữ liệu phụ thuộc: 409. Document/node ngoài phạm vi: 404 
 chỉ đọc khi cây ready). Request field/hash sai: 422. Chưa có endpoint sửa cây.
 API build theo yêu cầu, chưa tự chèn vào background OCR pipeline.
 
+## Cây trong reader
+
+Mở tài liệu đã xử lý, tìm **Cây nội dung** trong panel bên phải (mobile ở dưới
+bản gốc), bấm **Dựng cây nội dung**. Cây đã lưu được tải lại khi mở tài liệu,
+không tự POST/build khi xem trang. Root mở sẵn; các nhánh khác có nút mở/thu gọn
+riêng với trạng thái aria-expanded. Tên node là nút đi tới nguồn, không gộp với
+nút mở nhánh. Cây vẫn hiện khi đang xem/sửa một block.
+
+Chọn node lấy detail từ backend, kiểm tra snapshot và block nguồn với preview
+hiện tại rồi cuộn tới block đầu trong nhánh. PDF cuộn trong viewer; ảnh cuộn tới
+vùng tương ứng trên trang. Có geometry thì highlight, thiếu geometry vẫn mở
+đúng trang và chi tiết kèm trạng thái thiếu tọa độ. Node không bị bộ lọc overlay
+loại khỏi cây; khi chọn nguồn đang bị ẩn, reader hiện lại riêng loại block đó.
+
+Sau correction/reprocess, response cây cũ không ghi đè kết quả cho preview mới.
+Cây stale được ẩn và có nút **Cập nhật cây**. Nếu nguồn đổi ở tab khác, API 409
+hoặc snapshot detail không khớp sẽ tải lại preview và không highlight nguồn cũ.
+Xung đột khi build không tự retry POST: cần bấm lại sau khi đã thấy nguồn mới.
+
+Cây không có heading vẫn đọc được theo block. Lỗi tải cây có nút thử lại;
+bản gốc và mục lục phẳng hiện có vẫn dùng được. Dùng GET/POST/node detail qua
+proxy cùng origin, không đưa địa chỉ/khóa backend vào client.
+
 ## Migration và xác minh
 
 Alembic `202612090001` thêm năm cột nullable vào `document_tree_nodes`:
@@ -100,9 +124,17 @@ Kiểm tra đủ nguồn cho từng block; các số này không phải metric a
 Artifact local không chứa nội dung tài liệu:
 `tmp/hierarchy-live-dry-run-v1.json`.
 
+Giao diện: **16 Playwright tests qua**, gồm bốn case cây chạy qua Next proxy và
+FastAPI/SQLite thật: build/reload, collapse, nguồn trang 3 và bộ lọc, block thiếu
+bbox, sửa từ tab khác, sửa trong reader, build conflict không auto retry, mobile
+390px, cây phẳng và API failure/retry. 25 backend tests cây/correction liên quan
+đã kiểm lại; lint không warning và production build qua. Google Font cần network
+trong build; lượt build có network đã thành công. Screenshot desktop/mobile đã
+xem tại `fe/test-results/hierarchy-*/`; fixture tổng hợp không thay accuracy test.
+Các test tự tạo database tạm, không dựng cây lên tài liệu người dùng.
+
 ## Tiếp theo
 
-Gắn tree viewer vào reader: mở/đóng nhánh, chọn node để cuộn/highlight nguồn,
-nút dựng/cập nhật khi cây missing/stale. Sau đó chỉnh cấu trúc cây và chunking
-theo node để mở tóm tắt/câu hỏi/giải thích có dẫn nguồn. GT/benchmark OCR tuần 5
-tiếp tục song song, không là điều kiện chặn giao diện cây v1.
+Chỉnh cấu trúc cây (parent/level/title), rồi chunking theo node để mở tóm tắt,
+câu hỏi và giải thích có dẫn nguồn. Metric hierarchy/GT và benchmark OCR tuần 5
+tiếp tục song song; chưa đánh dấu hoàn tất các mục đánh giá này.

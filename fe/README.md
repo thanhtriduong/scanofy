@@ -26,8 +26,8 @@ npm run build
 ```
 
 Browser checks cover PDF/image geometry, filters/spans, viewport overlays,
-upload and persistent block edits. The runner starts its own FastAPI/SQLite
-backend for the edit test; install `be/.venv` first. No model service is needed:
+upload, persistent block edits and document trees. The runner starts its own
+FastAPI/SQLite backend for edit/tree tests; install `be/.venv` first. No model service is needed:
 
 ```powershell
 npx playwright install chromium
@@ -35,3 +35,11 @@ npm run test:viewer
 ```
 
 See [viewer verification](../docs/VIEWER_VERIFICATION.md) for fixtures and scope.
+
+## Document tree
+
+Open a processed document and select **Dựng cây nội dung** in the reader's right
+panel (below the original on mobile). Expand branches or select a node to scroll
+to its source. Saved trees load on reopen; source changes offer **Cập nhật cây**.
+Tree creation does not rerun OCR. Requires backend migration `202612090001`.
+See [Hierarchy Builder](../docs/HIERARCHY_BUILDER.md) for snapshot rules and limits.

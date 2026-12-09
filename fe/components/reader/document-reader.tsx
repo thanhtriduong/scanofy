@@ -9,12 +9,14 @@ import { ProcessingTools } from "@/components/reader/processing-tools";
 import { PdfDocumentViewer } from "@/components/reader/pdf-document-viewer";
 import { ImageDocumentViewer } from "@/components/reader/image-document-viewer";
 import { OverlayControls } from "@/components/reader/overlay-controls";
+import { hasGeometry } from "@/components/reader/block-region";
 import { AppSidebar } from "@/components/shell/app-sidebar";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { getDocumentFileUrl, getDocumentPreview, getDocumentStatus, retryDocument, saveBlockCorrection } from "@/lib/api";
+import { ApiError, getDocumentFileUrl, getDocumentPreview, getDocumentStatus, retryDocument, saveBlockCorrection } from "@/lib/api";
 import type {
   DocumentPreviewBlock,
   DocumentPreviewResponse,
+  TreeNodeDetail,
 } from "@/types/documents";
 
 type DocumentReaderProps = {
@@ -112,6 +114,44 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
     setSelectedBlockId(block.id);
   }, []);
 
+  const refreshPreview = useCallback(async () => {
+    const updated = await getDocumentPreview(documentId);
+    setPreview(updated);
+    setSelectedBlockId(null);
+    setPageNumber((current) => updated.pages.some((page) => page.page_number === current) ? current : updated.pages[0]?.page_number ?? 1);
+  }, [documentId]);
+
+  function navigateToTreeSource(detail: TreeNodeDetail) {
+    if (!preview || (preview.parse_run_id ?? null) !== detail.source_output_id) throw new ApiError("Source changed", 409);
+    const indexed = new Map(preview.blocks.map((block) => [block.id, block]));
+    const sameSource = detail.source_blocks.every((block) => {
+      const current = indexed.get(block.id);
+      return current && current.page_number === block.page_number && current.text === block.text && current.block_type === block.block_type
+        && (current.source_fingerprint ?? null) === (block.source_fingerprint ?? null)
+        && (current.correction_revision ?? 0) === (block.correction_revision ?? 0)
+        && (current.corrected_text ?? null) === (block.corrected_text ?? null)
+        && (current.corrected_block_type ?? null) === (block.corrected_block_type ?? null)
+        && (current.heading_level ?? null) === (block.heading_level ?? null);
+    });
+    if (!sameSource) throw new ApiError("Source changed", 409);
+    const target = detail.source_blocks[0];
+    if (!target) throw new Error("Mục này chưa có block nguồn để mở.");
+    const type = target.corrected_block_type ?? target.block_type;
+    setHiddenTypes((current) => { if (!current.has(type)) return current; const next = new Set(current); next.delete(type); return next; });
+    setShowGeometry(true);
+    navigateToBlock(target);
+    if (!["pdf", "docx"].includes(preview.document.file_type)) {
+      window.requestAnimationFrame(() => {
+        const image = document.querySelector("[data-image-surface] img");
+        if (!image) return;
+        const bounds = image.getBoundingClientRect();
+        const offset = hasGeometry(target) ? (target.bbox![1] + target.bbox![3]) / 2 : 0.5;
+        window.scrollTo({ top: window.scrollY + bounds.top + offset * bounds.height - window.innerHeight / 2,
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      });
+    }
+  }
+
   if (error) {
     return <ReaderError message={error} />;
   }
@@ -203,6 +243,9 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
           </section>
 
           {["parsed", "completed"].includes(preview.document.status) ? <DocumentContextPanel
+            preview={preview}
+            onRefreshPreview={refreshPreview}
+            onNavigateTree={navigateToTreeSource}
             pageNumber={pageNumber}
             onSaveCorrection={saveCorrection}
             blocks={visibleBlocks}

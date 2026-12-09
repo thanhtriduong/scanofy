@@ -133,3 +133,40 @@ export type DocumentPreviewResponse = {
   source_engine: string | null;
   parse_run_id?: string | null;
 };
+
+export type DocumentTreeNode = {
+  id: string;
+  parent_id: string | null;
+  node_type: string;
+  title: string;
+  content: string | null;
+  page_start: number | null;
+  page_end: number | null;
+  block_ids: string[];
+  level: number;
+  order_index: number;
+  heading_level: number | null;
+  heading_basis: string | null;
+};
+
+export type DocumentTree = {
+  document_id: string;
+  status: "not_built" | "ready" | "stale";
+  builder_version: string;
+  source_output_id: string | null;
+  source_fingerprint: string;
+  built_source_fingerprint: string | null;
+  root_id: string | null;
+  block_count: number;
+  heading_count: number;
+  nodes: DocumentTreeNode[];
+  warnings: string[];
+};
+
+export type TreeNodeDetail = {
+  node: DocumentTreeNode;
+  source_fingerprint: string;
+  source_output_id: string | null;
+  source_block_ids: string[];
+  source_blocks: DocumentPreviewBlock[];
+};

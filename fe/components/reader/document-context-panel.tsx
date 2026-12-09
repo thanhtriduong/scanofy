@@ -14,11 +14,15 @@ import {
 } from "lucide-react";
 
 import { BlockEditor, type SaveCorrection } from "@/components/reader/block-editor";
+import { DocumentTreePanel } from "@/components/reader/document-tree-panel";
 import { formatBlockType } from "@/components/reader/block-types";
 import { hasGeometry } from "@/components/reader/block-region";
-import type { DocumentPreviewBlock } from "@/types/documents";
+import type { DocumentPreviewBlock, DocumentPreviewResponse, TreeNodeDetail } from "@/types/documents";
 
 type DocumentContextPanelProps = {
+  preview: DocumentPreviewResponse;
+  onRefreshPreview: () => Promise<void>;
+  onNavigateTree: (detail: TreeNodeDetail) => void;
   onSaveCorrection: SaveCorrection;
   pageNumber: number;
   blocks: DocumentPreviewBlock[];
@@ -29,6 +33,9 @@ type DocumentContextPanelProps = {
 };
 
 export function DocumentContextPanel({
+  preview,
+  onRefreshPreview,
+  onNavigateTree,
   onSaveCorrection,
   pageNumber,
   blocks,
@@ -47,6 +54,9 @@ export function DocumentContextPanel({
 
   return (
     <aside className="border-t border-border bg-background xl:border-l xl:border-t-0">
+      <DocumentTreePanel preview={preview} selectedBlockId={selectedBlock?.id ?? null}
+        onNavigate={onNavigateTree} onRefreshPreview={onRefreshPreview}>
+        {(treeReady) => <>
       <section aria-label={`Nội dung trang ${pageNumber}`} className="border-b border-border p-3">
         <h2 className="mb-2 text-sm font-semibold">Nội dung trang {pageNumber}</h2>
         <div className="max-h-72 space-y-2 overflow-y-auto">
@@ -72,9 +82,11 @@ export function DocumentContextPanel({
           sourceEngine={sourceEngine}
           onClose={onClearSelection}
         />
-      ) : (
+      ) : !treeReady ? (
         <OutlinePanel outline={outline} blocks={blocks} sourceEngine={sourceEngine} onNavigate={onNavigate} />
-      )}
+      ) : null}
+        </>}
+      </DocumentTreePanel>
     </aside>
   );
 }

@@ -6,6 +6,8 @@ import type {
   ProcessingOptions,
   EngineInfo,
   DocumentJob,
+  DocumentTree,
+  TreeNodeDetail,
 } from "@/types/documents";
 
 const API_BASE_URL = "/api/backend";
@@ -114,4 +116,23 @@ export function saveBlockCorrection(documentId: string, update: BlockCorrectionU
   return request<DocumentPreviewResponse>(`/documents/${documentId}/block-corrections`, {
     method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(update),
   });
+}
+
+export async function getDocumentTree(id: string, signal?: AbortSignal): Promise<DocumentTree> {
+  const tree = await request<DocumentTree>(`/documents/${id}/tree`, { cache: "no-store", signal });
+  if (tree.document_id !== id || !["not_built", "ready", "stale"].includes(tree.status) || !Array.isArray(tree.nodes)) {
+    throw new Error("Chưa thể tải cây nội dung.");
+  }
+  return tree;
+}
+
+export function buildDocumentTree(id: string, fingerprint: string): Promise<DocumentTree> {
+  return request<DocumentTree>(`/documents/${id}/tree/build`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ expected_source_fingerprint: fingerprint }),
+  });
+}
+
+export function getTreeNode(id: string, nodeId: string, signal?: AbortSignal): Promise<TreeNodeDetail> {
+  return request<TreeNodeDetail>(`/documents/${id}/tree/nodes/${encodeURIComponent(nodeId)}`, { cache: "no-store", signal });
 }
