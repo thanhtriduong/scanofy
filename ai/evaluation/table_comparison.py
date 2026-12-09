@@ -72,6 +72,10 @@ def compare_files(reference_path: Path, runs_path: Path, output: Path):
         "", f"Reference: {reference['review_status']}; human review: {reference['human_review']}.",
         "", "N/A là chưa có điểm, không phải điểm 0. Không kết luận xếp hạng đủ bốn khi chưa có đủ lượt chấm.",
         "", "| Engine | Trạng thái | Bảng trả về / yêu cầu | Structure F1 | Cell CER |", "| --- | --- | --- | --- | --- |"]
+    graphic_cells = sum(annotation["content_kind"] == "graphic" for table in reference["tables"]
+                        for annotation in table.get("cell_annotations", []))
+    report["graphic_content"] = {"status": "unscored", "reference_cells": graphic_cells}
+    lines[2:2] = [f"Ô đồ họa chưa chấm nội dung: {graphic_cells}; Cell CER chỉ áp dụng cho chữ và ô trống đã khai báo.", ""]
     for row in rows:
         score = row["score"]
         coverage = f"{score['returned_reference_tables']}/{score['requested_tables']}" if score else "N/A"

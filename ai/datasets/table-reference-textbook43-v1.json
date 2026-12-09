@@ -1,0 +1,1056 @@
+{
+  "version": "scanofy.table-reference.v1",
+  "review_status": "assistant_visual",
+  "human_review": "pending",
+  "scope": "Three tone-mark tables only; prose, exercise headings and footer excluded. Graphic contents are annotated but unscored.",
+  "notes": "Manual transcription from source image, independent of engine predictions. No invented pixel boxes. First table uses visible borders; other two use explicitly declared logical alignment grids. Ghi nhớ spans mnemonic and glyph columns by convention, not a drawn border. Printed answers retain visible accents and case. Drawn marks are not substituted by Unicode characters. Whole-page GT remains v7, needs_structured_metric.",
+  "tables": [
+    {
+      "document_id": "vi_textbook_43_digital",
+      "page_number": 1,
+      "table_id": "dau-giong-minh-hoa",
+      "source_file": "local/mdpbench-vi20-v1/pdf/vi_textbook_43_digital.pdf",
+      "source_sha256": "8a06fbf5145e6387a6bac4665c4a0144231b6054c94112fe22f7f5d5a42ed54c",
+      "evidence_file": "local/mdpbench-vi20-v1/images/vi_textbook_43.jpg",
+      "evidence_sha256": "1066befb506b1fa060426ddf22f782e1b221348e44b1226ecfc1a50cc9940406",
+      "rows": 4,
+      "columns": 3,
+      "grid_convention": "visible_border_grid_v1",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu sắc (má)"
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu huyền (mà)"
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu hỏi (mả)"
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu ngã (mã)"
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "dấu nặng (mạ)"
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Không có dấu (ma)"
+        }
+      ],
+      "cell_annotations": [
+        {
+          "row": 0,
+          "column": 0,
+          "content_kind": "graphic",
+          "symbol_tag": "acute",
+          "visible_form": "Illustration and drawn tone marker; no-tone marker is a slashed circle."
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "content_kind": "text"
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "content_kind": "graphic",
+          "symbol_tag": "grave",
+          "visible_form": "Illustration and drawn tone marker; no-tone marker is a slashed circle."
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "content_kind": "text"
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "content_kind": "graphic",
+          "symbol_tag": "hook_above",
+          "visible_form": "Illustration and drawn tone marker; no-tone marker is a slashed circle."
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "content_kind": "text"
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "content_kind": "graphic",
+          "symbol_tag": "tilde",
+          "visible_form": "Illustration and drawn tone marker; no-tone marker is a slashed circle."
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "content_kind": "text"
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "content_kind": "graphic",
+          "symbol_tag": "dot_below",
+          "visible_form": "Illustration and drawn tone marker; no-tone marker is a slashed circle."
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "content_kind": "text"
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "content_kind": "graphic",
+          "symbol_tag": "no_tone_marker",
+          "visible_form": "Illustration and drawn tone marker; no-tone marker is a slashed circle."
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "content_kind": "text"
+        }
+      ]
+    },
+    {
+      "document_id": "vi_textbook_43_digital",
+      "page_number": 1,
+      "table_id": "dau-thi-du-ghi-nho",
+      "source_file": "local/mdpbench-vi20-v1/pdf/vi_textbook_43_digital.pdf",
+      "source_sha256": "8a06fbf5145e6387a6bac4665c4a0144231b6054c94112fe22f7f5d5a42ed54c",
+      "evidence_file": "local/mdpbench-vi20-v1/images/vi_textbook_43.jpg",
+      "evidence_sha256": "1066befb506b1fa060426ddf22f782e1b221348e44b1226ecfc1a50cc9940406",
+      "rows": 7,
+      "columns": 4,
+      "grid_convention": "alignment_logical_grid_v1",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu"
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Thí dụ"
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 2,
+          "text": "Ghi nhớ"
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Không dấu"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "ma"
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu sắc"
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "má"
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu sắc kéo qua"
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu huyền"
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "mà"
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu huyền kéo lại"
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 4,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu hỏi"
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "mả"
+        },
+        {
+          "row": 4,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu hỏi cong cong"
+        },
+        {
+          "row": 4,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 5,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu ngã"
+        },
+        {
+          "row": 5,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "mã"
+        },
+        {
+          "row": 5,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu ngã nằm ngang"
+        },
+        {
+          "row": 5,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 6,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu nặng"
+        },
+        {
+          "row": 6,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "mạ"
+        },
+        {
+          "row": 6,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu nặng một chấm"
+        },
+        {
+          "row": 6,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        }
+      ],
+      "cell_annotations": [
+        {
+          "row": 0,
+          "column": 0,
+          "content_kind": "text"
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "content_kind": "text"
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "content_kind": "text"
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "content_kind": "text"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "content_kind": "text"
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "content_kind": "blank"
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "content_kind": "blank"
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "content_kind": "text"
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "content_kind": "text"
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "content_kind": "text"
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "content_kind": "graphic",
+          "symbol_tag": "acute"
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "content_kind": "text"
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "content_kind": "text"
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "content_kind": "text"
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "content_kind": "graphic",
+          "symbol_tag": "grave"
+        },
+        {
+          "row": 4,
+          "column": 0,
+          "content_kind": "text"
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "content_kind": "text"
+        },
+        {
+          "row": 4,
+          "column": 2,
+          "content_kind": "text"
+        },
+        {
+          "row": 4,
+          "column": 3,
+          "content_kind": "graphic",
+          "symbol_tag": "hook_above"
+        },
+        {
+          "row": 5,
+          "column": 0,
+          "content_kind": "text"
+        },
+        {
+          "row": 5,
+          "column": 1,
+          "content_kind": "text"
+        },
+        {
+          "row": 5,
+          "column": 2,
+          "content_kind": "text"
+        },
+        {
+          "row": 5,
+          "column": 3,
+          "content_kind": "graphic",
+          "symbol_tag": "tilde"
+        },
+        {
+          "row": 6,
+          "column": 0,
+          "content_kind": "text"
+        },
+        {
+          "row": 6,
+          "column": 1,
+          "content_kind": "text"
+        },
+        {
+          "row": 6,
+          "column": 2,
+          "content_kind": "text"
+        },
+        {
+          "row": 6,
+          "column": 3,
+          "content_kind": "graphic",
+          "symbol_tag": "dot_below"
+        }
+      ]
+    },
+    {
+      "document_id": "vi_textbook_43_digital",
+      "page_number": 1,
+      "table_id": "viet-tu-dau-giong",
+      "source_file": "local/mdpbench-vi20-v1/pdf/vi_textbook_43_digital.pdf",
+      "source_sha256": "8a06fbf5145e6387a6bac4665c4a0144231b6054c94112fe22f7f5d5a42ed54c",
+      "evidence_file": "local/mdpbench-vi20-v1/images/vi_textbook_43.jpg",
+      "evidence_sha256": "1066befb506b1fa060426ddf22f782e1b221348e44b1226ecfc1a50cc9940406",
+      "rows": 6,
+      "columns": 7,
+      "grid_convention": "alignment_logical_grid_v1",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu sắc"
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "b"
+        },
+        {
+          "row": 0,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "+"
+        },
+        {
+          "row": 0,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "á"
+        },
+        {
+          "row": 0,
+          "column": 5,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "bá"
+        },
+        {
+          "row": 0,
+          "column": 6,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu ngã"
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "b"
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "+"
+        },
+        {
+          "row": 1,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "ã"
+        },
+        {
+          "row": 1,
+          "column": 5,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "bã"
+        },
+        {
+          "row": 1,
+          "column": 6,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu hỏi"
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "b"
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "+"
+        },
+        {
+          "row": 2,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "ả"
+        },
+        {
+          "row": 2,
+          "column": 5,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "bả"
+        },
+        {
+          "row": 2,
+          "column": 6,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Không dấu"
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "b"
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "+"
+        },
+        {
+          "row": 3,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "a"
+        },
+        {
+          "row": 3,
+          "column": 5,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "ba"
+        },
+        {
+          "row": 3,
+          "column": 6,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 4,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu huyền"
+        },
+        {
+          "row": 4,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "b"
+        },
+        {
+          "row": 4,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "+"
+        },
+        {
+          "row": 4,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "à"
+        },
+        {
+          "row": 4,
+          "column": 5,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "bà"
+        },
+        {
+          "row": 4,
+          "column": 6,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 5,
+          "column": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        },
+        {
+          "row": 5,
+          "column": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Dấu nặng"
+        },
+        {
+          "row": 5,
+          "column": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "b"
+        },
+        {
+          "row": 5,
+          "column": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "+"
+        },
+        {
+          "row": 5,
+          "column": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "ạ"
+        },
+        {
+          "row": 5,
+          "column": 5,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "bạ"
+        },
+        {
+          "row": 5,
+          "column": 6,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": ""
+        }
+      ],
+      "cell_annotations": [
+        {
+          "row": 0,
+          "column": 0,
+          "content_kind": "graphic",
+          "symbol_tag": "acute"
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "content_kind": "text"
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "content_kind": "text"
+        },
+        {
+          "row": 0,
+          "column": 3,
+          "content_kind": "text"
+        },
+        {
+          "row": 0,
+          "column": 4,
+          "content_kind": "text"
+        },
+        {
+          "row": 0,
+          "column": 5,
+          "content_kind": "text"
+        },
+        {
+          "row": 0,
+          "column": 6,
+          "content_kind": "graphic",
+          "symbol_tag": "acute"
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "content_kind": "graphic",
+          "symbol_tag": "tilde"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "content_kind": "text"
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "content_kind": "text"
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "content_kind": "text"
+        },
+        {
+          "row": 1,
+          "column": 4,
+          "content_kind": "text"
+        },
+        {
+          "row": 1,
+          "column": 5,
+          "content_kind": "text"
+        },
+        {
+          "row": 1,
+          "column": 6,
+          "content_kind": "graphic",
+          "symbol_tag": "tilde"
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "content_kind": "graphic",
+          "symbol_tag": "hook_above"
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "content_kind": "text"
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "content_kind": "text"
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "content_kind": "text"
+        },
+        {
+          "row": 2,
+          "column": 4,
+          "content_kind": "text"
+        },
+        {
+          "row": 2,
+          "column": 5,
+          "content_kind": "text"
+        },
+        {
+          "row": 2,
+          "column": 6,
+          "content_kind": "graphic",
+          "symbol_tag": "hook_above"
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "content_kind": "blank"
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "content_kind": "text"
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "content_kind": "text"
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "content_kind": "text"
+        },
+        {
+          "row": 3,
+          "column": 4,
+          "content_kind": "text"
+        },
+        {
+          "row": 3,
+          "column": 5,
+          "content_kind": "text"
+        },
+        {
+          "row": 3,
+          "column": 6,
+          "content_kind": "blank"
+        },
+        {
+          "row": 4,
+          "column": 0,
+          "content_kind": "graphic",
+          "symbol_tag": "grave"
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "content_kind": "text"
+        },
+        {
+          "row": 4,
+          "column": 2,
+          "content_kind": "text"
+        },
+        {
+          "row": 4,
+          "column": 3,
+          "content_kind": "text"
+        },
+        {
+          "row": 4,
+          "column": 4,
+          "content_kind": "text"
+        },
+        {
+          "row": 4,
+          "column": 5,
+          "content_kind": "text"
+        },
+        {
+          "row": 4,
+          "column": 6,
+          "content_kind": "graphic",
+          "symbol_tag": "grave"
+        },
+        {
+          "row": 5,
+          "column": 0,
+          "content_kind": "graphic",
+          "symbol_tag": "dot_below"
+        },
+        {
+          "row": 5,
+          "column": 1,
+          "content_kind": "text"
+        },
+        {
+          "row": 5,
+          "column": 2,
+          "content_kind": "text"
+        },
+        {
+          "row": 5,
+          "column": 3,
+          "content_kind": "text"
+        },
+        {
+          "row": 5,
+          "column": 4,
+          "content_kind": "text"
+        },
+        {
+          "row": 5,
+          "column": 5,
+          "content_kind": "text"
+        },
+        {
+          "row": 5,
+          "column": 6,
+          "content_kind": "graphic",
+          "symbol_tag": "dot_below"
+        }
+      ]
+    }
+  ]
+}

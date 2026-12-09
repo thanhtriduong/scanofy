@@ -47,6 +47,21 @@ def test_all_four_score_same_reference_and_evidence_is_marked_synthetic(tmp_path
         compare_files(reference,runs,tmp_path/"out")
 
 
+def test_comparison_discloses_graphic_content_scope_even_without_scores(tmp_path):
+    reference, runs, ledger = fixture(tmp_path)
+    data = json.loads(reference.read_text(encoding="utf-8"))
+    t = data["tables"][0]
+    t["cells"][0]["text"] = ""
+    t["cell_annotations"] = [{"row": 0, "column": 0, "content_kind": "graphic"}]
+    write(reference, data)
+    ledger["reference_sha256"] = sha256(reference)
+    ledger["engines"] = [{"engine": engine, "status": "not_run", "reason": "No inference."} for engine in ENGINES]
+    write(runs, ledger)
+    result = compare_files(reference, runs, tmp_path/"out")
+    assert result["graphic_content"] == {"status": "unscored", "reference_cells": 1}
+    assert "Ô đồ họa chưa chấm nội dung: 1" in (tmp_path/"out/report.md").read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize("status",["failed","timeout","unavailable","unsupported_structure","not_run"])
 def test_noncompleted_engine_has_null_score_instead_of_zero(tmp_path,status):
     reference,runs,ledger=fixture(tmp_path)

@@ -8,7 +8,7 @@ from pathlib import Path
 from .dataset import identifier, sha256, _local_file
 from .metrics import aggregate, canonical_text, score_text
 
-VERSION = "scanofy.table-grid.v1"
+VERSION = "scanofy.table-grid.v2"
 IDENTITY = ("document_id", "page_number", "table_id")
 
 
@@ -45,7 +45,34 @@ def validate_grid(table):
         occupied.update(region)
     if len(occupied) != rows * columns:
         raise ValueError("Table cells must cover the grid, including explicit empty cells.")
+    _cell_kinds(table)
     return table
+
+
+def _cell_kinds(table):
+    """Only reference annotations determine the text scoring scope."""
+    cells = {(c["row"], c["column"]): c for c in table["cells"]}
+    annotations = table.get("cell_annotations")
+    if annotations is None:
+        return {anchor: "text" if canonical_text(c["text"]) else "blank" for anchor, c in cells.items()}
+    if not isinstance(annotations, list) or len(annotations) != len(cells):
+        raise ValueError("Cell annotations must cover every anchor exactly once.")
+    kinds = {}
+    for annotation in annotations:
+        if not isinstance(annotation, dict) or not {"row", "column", "content_kind"} <= annotation.keys() or annotation.keys() - {"row", "column", "content_kind", "symbol_tag", "visible_form", "notes"}:
+            raise ValueError("Invalid cell annotation fields.")
+        anchor = (_integer(annotation["row"], 0, table["rows"] - 1),
+                  _integer(annotation["column"], 0, table["columns"] - 1))
+        kind = annotation["content_kind"]
+        if anchor not in cells or anchor in kinds or kind not in ("text", "blank", "graphic"):
+            raise ValueError("Invalid or duplicate cell annotation anchor/kind.")
+        if (kind == "text") != bool(canonical_text(cells[anchor]["text"])):
+            raise ValueError("Text annotations require text; blank/graphic annotations require empty text.")
+        for field in ("symbol_tag", "visible_form", "notes"):
+            if field in annotation and (not isinstance(annotation[field], str) or len(annotation[field]) > 4096):
+                raise ValueError("Annotation metadata must be bounded strings.")
+        kinds[anchor] = kind
+    return kinds
 
 
 def _tables(items):
@@ -103,14 +130,25 @@ def score_tables(reference, predictions):
         ga, gb = _geometry(a), _geometry(b)
         ca = {(c["row"], c["column"]): c["text"] for c in a["cells"]} if a else {}
         cb = {(c["row"], c["column"]): c["text"] for c in b["cells"]} if b else {}
+        kinds = _cell_kinds(a) if a else {}
+        graphics = [c for c in a["cells"] if kinds[(c["row"], c["column"])] == "graphic"] if a else []
+        graphic_positions = {(r, col) for c in graphics for r in range(c["row"], c["row"] + c["rowspan"])
+                             for col in range(c["column"], c["column"] + c["colspan"])}
+        excluded_predictions = sum(anchor in graphic_positions for anchor in cb)
+        ca = {anchor: text for anchor, text in ca.items() if kinds[anchor] != "graphic"}
+        cb = {anchor: text for anchor, text in cb.items() if anchor not in graphic_positions}
         text_scores = [score_text(ca.get(anchor, ""), cb.get(anchor, "")) for anchor in sorted(ca.keys() | cb.keys())]
         all_text.extend(text_scores)
         exact = sum(anchor in cb and canonical_text(text) == canonical_text(cb[anchor]) for anchor, text in ca.items())
         empty_errors = sum(anchor not in cb or bool(canonical_text(cb[anchor])) for anchor, text in ca.items() if not canonical_text(text))
         results.append({**dict(zip(IDENTITY, key)), "status": "matched" if a and b else "missing" if a else "extra",
+            "grid_convention": a.get("grid_convention", "visible_border_grid_v1") if a else None,
             "structure": _f1(len(ga & gb), len(ga), len(gb)),
             "grid_exact": bool(a and b and (a["rows"], a["columns"]) == (b["rows"], b["columns"]) and ga == gb),
             "cell_text": {**aggregate(text_scores), "alignment": "top_left_row_column_ignoring_span",
+                "scope": "reference_text_and_blank_anchors_graphics_unscored",
+                "total_reference_cells": len(ga), "graphic_reference_cells": len(graphics),
+                "excluded_predicted_anchors": excluded_predictions,
                 "exact_reference_cells": exact, "reference_cells": len(ca),
                 "extra_anchors": len(cb.keys() - ca.keys()), "empty_reference_cells": sum(not canonical_text(t) for t in ca.values()),
                 "empty_cell_errors": empty_errors}})
@@ -126,6 +164,8 @@ def score_tables(reference, predictions):
         "independently_reviewed": reference.get("review_status") == "independently_verified" and reference.get("human_review") == "complete",
         "requested_tables": len(expected), "returned_reference_tables": len(expected.keys() & actual.keys()),
         "extra_tables": len(actual.keys() - expected.keys()), "structure": topology, "cell_text": text_total,
+        "graphic_content": {"status": "unscored", "reference_cells": sum(r["cell_text"]["graphic_reference_cells"] for r in results),
+                            "excluded_predicted_anchors": sum(r["cell_text"]["excluded_predicted_anchors"] for r in results)},
         "empty_cell_errors": sum(r["cell_text"]["empty_cell_errors"] for r in results), "tables": results}
 
 

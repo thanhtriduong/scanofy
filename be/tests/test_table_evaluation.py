@@ -152,3 +152,117 @@ def test_cli_scores_saved_grid_without_engine_or_database(tmp_path, monkeypatch,
         "--predictions", str(pp), "--output", str(tmp_path / "report")])
     assert main() == 0
     assert "table-report.json" in capsys.readouterr().out
+
+
+def annotated_table():
+    t = table()
+    t["cell_annotations"] = [
+        {"row": 0, "column": 0, "content_kind": "text"},
+        {"row": 0, "column": 1, "content_kind": "graphic", "symbol_tag": "acute"}]
+    return t
+
+
+def test_graphic_content_excluded_from_text_but_not_structure():
+    t = annotated_table()
+    p = table()
+    p["cells"][1]["text"] = "drawn mark as OCR punctuation"
+    result = score_tables(reference([t]), prediction([p]))
+    assert result["metric"] == "scanofy.table-grid.v2"
+    assert result["structure"]["f1"] == 1
+    assert result["cell_text"]["cer"] == 0
+    assert result["empty_cell_errors"] == 0
+    assert result["graphic_content"] == {"status": "unscored", "reference_cells": 1, "excluded_predicted_anchors": 1}
+    text = result["tables"][0]["cell_text"]
+    assert text["reference_cells"] == text["exact_reference_cells"] == 1
+    assert text["total_reference_cells"] == 2
+    missing = score_tables(reference([t]), prediction([]))
+    assert missing["structure"]["f1"] == 0
+    assert missing["cell_text"]["cer"] == 1
+    assert missing["empty_cell_errors"] == 0
+
+
+def test_graphic_span_masks_split_prediction_anchors_with_structure_penalty():
+    t = annotated_table()
+    t["columns"] = 3
+    t["cells"][1]["colspan"] = 2
+    p = table(columns=3)
+    p["cells"][1]["text"] = "x"
+    p["cells"].append(dict(row=0, column=2, rowspan=1, colspan=1, text="y"))
+    result = score_tables(reference([t]), prediction([p]))
+    assert result["cell_text"]["cer"] == 0
+    assert result["structure"]["f1"] == pytest.approx(2/5)
+    assert result["graphic_content"]["excluded_predicted_anchors"] == 2
+    # A merged prediction at the text anchor still loses the declared text.
+    merged = table([dict(row=0, column=0, rowspan=1, colspan=3, text="")], columns=3)
+    assert score_tables(reference([t]), prediction([merged]))["cell_text"]["cer"] == 1
+
+
+def test_prediction_annotations_cannot_hide_reference_text():
+    p = annotated_table()
+    p["cells"][0]["text"] = ""
+    p["cell_annotations"][0]["content_kind"] = "graphic"
+    result = score_tables(reference(), prediction([p]))
+    assert result["cell_text"]["cer"] == 1
+    assert result["graphic_content"]["reference_cells"] == 0
+
+
+@pytest.mark.parametrize("change", ["missing", "duplicate", "bool", "unknown", "nonempty_graphic", "empty_text", "extra_field", "metadata", "covered_anchor"])
+def test_invalid_cell_annotations_rejected(change):
+    t = annotated_table()
+    a = t["cell_annotations"]
+    if change == "missing":
+        a.pop()
+    elif change == "duplicate":
+        a[1] = deepcopy(a[0])
+    elif change == "bool":
+        a[0]["row"] = False
+    elif change == "unknown":
+        a[0]["content_kind"] = "formula"
+    elif change == "nonempty_graphic":
+        t["cells"][1]["text"] = "hidden text"
+    elif change == "empty_text":
+        t["cells"][0]["text"] = ""
+    elif change == "extra_field":
+        a[0]["ignore"] = True
+    elif change == "metadata":
+        a[1]["symbol_tag"] = 1
+    else:
+        t["columns"] = 3
+        t["cells"][1]["colspan"] = 2
+        a[1]["column"] = 2
+    with pytest.raises(ValueError):
+        validate_grid(t)
+
+
+def test_explicit_blank_still_penalizes_insertions():
+    t = annotated_table()
+    t["cell_annotations"][1]["content_kind"] = "blank"
+    p = table()
+    p["cells"][1]["text"] = "x"
+    result = score_tables(reference([t]), prediction([p]))
+    assert result["cell_text"]["char_edits"] == 1
+    assert result["empty_cell_errors"] == 1
+
+
+def test_textbook43_reference_counts_and_logical_header():
+    path = Path(__file__).resolve().parents[2] / "ai/datasets/table-reference-textbook43-v1.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for t in data["tables"]:
+        validate_grid(t)
+    annotations = [a for t in data["tables"] for a in t["cell_annotations"]]
+    assert len(annotations) == 81
+    assert {k: sum(a["content_kind"] == k for a in annotations) for k in ("text", "blank", "graphic")} == {"text": 56, "blank": 4, "graphic": 21}
+    middle = data["tables"][1]
+    assert middle["grid_convention"] == "alignment_logical_grid_v1"
+    assert middle["cells"][2] == dict(row=0, column=2, rowspan=1, colspan=2, text="Ghi nhớ")
+    # Synthetic scope regression, not model accuracy.
+    p = prediction(deepcopy(data["tables"]))
+    for t in p["tables"]:
+        del t["cell_annotations"]
+    p["tables"][0]["cells"][0]["text"] = "graphic punctuation"
+    p["tables"][0]["cells"][1]["text"] = "Dấu sắc (ma)"
+    result = score_tables(data, p)
+    assert result["cell_text"]["char_edits"] == 1
+    assert result["cell_text"]["cells"] == 60
+    assert result["structure"]["f1"] == 1
+    assert result["empty_cell_errors"] == 0
