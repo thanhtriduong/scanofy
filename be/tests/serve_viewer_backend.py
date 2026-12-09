@@ -46,7 +46,8 @@ def main():
         pdf = runtime / "tree.pdf"
         shutil.copyfile(root / "fe/tests/fixtures/geometry.pdf", pdf)
         for name in ("viewer-tree-ui", "viewer-tree-race", "viewer-tree-build-conflict",
-                     "viewer-tree-edit", "viewer-tree-edit-conflict", "viewer-tree-edit-source"):
+                     "viewer-tree-edit", "viewer-tree-edit-conflict", "viewer-tree-edit-source",
+                     "viewer-chunks-ui", "viewer-chunks-stale"):
             tree_doc = Document(id=name, filename="Giáo trình cây.pdf", file_type="pdf", storage_url=str(pdf), status="parsed")
             db.add(tree_doc)
             db.flush()
@@ -69,6 +70,12 @@ def main():
         db.add(Block(id="viewer-flat-body", document_id="viewer-tree-flat", page_number=1, reading_order=0,
             block_type="paragraph", text="Đoạn văn trong cây phẳng", bbox=[0.1,0.2,0.3,0.4],
             coordinate_system="normalized_0_1", raw_json={"coordinate_system":"normalized_0_1"}))
+        db.add(Document(id="viewer-chunks-empty", filename="Ảnh không có chữ.png", file_type="png", storage_url=str(source), status="parsed"))
+        db.flush()
+        db.add(Page(document_id="viewer-chunks-empty", page_number=1, width=400, height=300))
+        db.add(Block(id="viewer-empty-image", document_id="viewer-chunks-empty", page_number=1, reading_order=0,
+            block_type="image", text=None, bbox=[0.1,0.2,0.3,0.4], coordinate_system="normalized_0_1",
+            raw_json={"coordinate_system":"normalized_0_1"}))
         db.commit()
 
     uvicorn.run(app, host="127.0.0.1", port=8314, log_level="warning")

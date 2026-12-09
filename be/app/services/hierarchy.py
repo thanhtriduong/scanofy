@@ -136,8 +136,12 @@ def tree_fingerprint(nodes):
 
 
 def has_dependents(db, document_id):
-    return any(db.scalars(select(model.id).join(DocumentTreeNode, model.node_id == DocumentTreeNode.id)
-        .where(DocumentTreeNode.document_id == document_id).limit(1)).first() is not None for model in (Chunk, GeneratedFeature))
+    from app.services.node_chunks import is_managed_chunk
+    chunks = db.scalars(select(Chunk).join(DocumentTreeNode, Chunk.node_id == DocumentTreeNode.id)
+                       .where(DocumentTreeNode.document_id == document_id)).all()
+    return any(not is_managed_chunk(row) for row in chunks) or db.scalars(
+        select(GeneratedFeature.id).join(DocumentTreeNode, GeneratedFeature.node_id == DocumentTreeNode.id)
+        .where(DocumentTreeNode.document_id == document_id).limit(1)).first() is not None
 
 
 def persist_tree(db: Session, preview, discard_manual_edits=False):
@@ -151,6 +155,12 @@ def persist_tree(db: Session, preview, discard_manual_edits=False):
     if has_dependents(db, preview.document.id):
         raise ValueError("Tree has dependent chunks or generated features; rebuilding requires explicit version handling.")
     nodes = build_nodes(preview)
+    # Versioned chunks retain immutable source/citation metadata after the live tree is replaced.
+    chunks = db.scalars(select(Chunk).join(DocumentTreeNode, Chunk.node_id == DocumentTreeNode.id)
+        .where(DocumentTreeNode.document_id == preview.document.id)).all()
+    for chunk in chunks:
+        chunk.node_id = None
+    db.flush()
     db.execute(delete(DocumentTreeNode).where(DocumentTreeNode.document_id == preview.document.id))
     # Parent-first flush works with immediate FK checks on PostgreSQL and SQLite.
     for depth in sorted({row.level for row in nodes}):
@@ -233,3 +243,14 @@ def update_node(db: Session, preview, nodes, node_id, title, parent_id):
     root.edit_revision = (root.edit_revision or 0) + 1
     db.flush()
     return ordered
+
+
+def node_source_blocks(preview, nodes, node_id):
+    if not any(node.id == node_id for node in nodes):
+        raise KeyError(node_id)
+    descendants = {node_id}
+    for node in nodes:
+        if node.parent_id in descendants:
+            descendants.add(node.id)
+    source_ids = {bid for node in nodes if node.id in descendants for bid in node.block_ids or []}
+    return [block for block in ordered_blocks(preview) if block.id in source_ids]

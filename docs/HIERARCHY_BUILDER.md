@@ -54,8 +54,9 @@ tại. Cần POST build lại; GET không tự ghi DB.
 
 Rebuild nằm trong một transaction, flush theo depth để đáp ứng foreign keys
 mà không round-trip từng block. Lỗi giữa chừng rollback về cây cũ. Nếu có
-chunk/generated feature đang tham chiếu node cũ, rebuild sang snapshot khác
-trả 409 để giữ nguồn của dữ liệu đó; version handling sẽ đi cùng AI workspace.
+chunk legacy/metadata hỏng hoặc generated feature đang tham chiếu node cũ,
+rebuild sang snapshot khác trả 409 để giữ nguồn của dữ liệu đó. Chunk phiên bản
+hợp lệ được gỡ FK node cũ và giữ snapshot bất biến; xem [nội dung node](NODE_CHUNKING.md).
 Không tự xóa công việc đã sinh. Rebuild cùng snapshot vẫn idempotent.
 
 ## API
@@ -176,8 +177,9 @@ cấp quá sâu được kiểm tra trước khi chấp nhận. Tree stale/busy 
 
 Tab cũ lưu sẽ bị từ chối, giữ bản nháp trong biểu mẫu và có nút tải bản mới.
 Không tự retry PATCH. Source navigation cũng kiểm tra tree token, tránh mở theo
-cấu trúc đã bị tab khác thay đổi. Khi có chunk/generated feature tham chiếu cây,
-edit có thay đổi trả 409 cho đến khi có version handling của AI workspace.
+cấu trúc đã bị tab khác thay đổi. Chunk phiên bản hợp lệ cho phép sửa cây và
+trở thành stale; chunk legacy/metadata hỏng hoặc generated feature tham chiếu cây
+vẫn chặn edit có thay đổi bằng 409.
 
 Sau khi source đổi, cây thủ công còn trong DB nhưng bị đánh dấu stale. Build
 mặc định không được xóa chỉnh sửa này. Reader giải thích việc thay tên/vị trí
@@ -195,6 +197,6 @@ heading sau move, conflict giữ draft và mobile rebuild không tự mất ch�
 
 ## Tiếp theo
 
-Chunking theo node và theo phiên bản nguồn/cây để mở tóm tắt, câu hỏi và giải
-thích có dẫn nguồn. Metric hierarchy/GT và benchmark OCR tuần 5
+[Chunking theo node và phiên bản nguồn/cây](NODE_CHUNKING.md) đã có. Tiếp theo
+nối tóm tắt, câu hỏi và giải thích có dẫn nguồn. Metric hierarchy/GT và benchmark OCR tuần 5
 tiếp tục song song; chưa đánh dấu hoàn tất các mục đánh giá này.

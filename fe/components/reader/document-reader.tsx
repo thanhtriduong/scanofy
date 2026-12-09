@@ -121,7 +121,7 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
     setPageNumber((current) => updated.pages.some((page) => page.page_number === current) ? current : updated.pages[0]?.page_number ?? 1);
   }, [documentId]);
 
-  function navigateToTreeSource(detail: TreeNodeDetail) {
+  function navigateToTreeSource(detail: TreeNodeDetail, blockId?: string) {
     if (!preview || (preview.parse_run_id ?? null) !== detail.source_output_id) throw new ApiError("Source changed", 409);
     const indexed = new Map(preview.blocks.map((block) => [block.id, block]));
     const sameSource = detail.source_blocks.every((block) => {
@@ -134,8 +134,10 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
         && (current.heading_level ?? null) === (block.heading_level ?? null);
     });
     if (!sameSource) throw new ApiError("Source changed", 409);
+    if (blockId && !detail.source_blocks.some((block) => block.id === blockId)) throw new ApiError("Source changed", 409);
     const ownSource = new Set(detail.node.block_ids);
-    const target = detail.source_blocks.find((block) => ownSource.has(block.id)) ?? detail.source_blocks[0];
+    const target = (blockId ? detail.source_blocks.find((block) => block.id === blockId) : null)
+      ?? detail.source_blocks.find((block) => ownSource.has(block.id)) ?? detail.source_blocks[0];
     if (!target) throw new Error("Mục này chưa có block nguồn để mở.");
     const type = target.corrected_block_type ?? target.block_type;
     setHiddenTypes((current) => { if (!current.has(type)) return current; const next = new Set(current); next.delete(type); return next; });

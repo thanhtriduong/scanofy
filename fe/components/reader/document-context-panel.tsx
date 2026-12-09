@@ -22,7 +22,7 @@ import type { DocumentPreviewBlock, DocumentPreviewResponse, TreeNodeDetail } fr
 type DocumentContextPanelProps = {
   preview: DocumentPreviewResponse;
   onRefreshPreview: () => Promise<void>;
-  onNavigateTree: (detail: TreeNodeDetail) => void;
+  onNavigateTree: (detail: TreeNodeDetail, blockId?: string) => void;
   onSaveCorrection: SaveCorrection;
   pageNumber: number;
   blocks: DocumentPreviewBlock[];

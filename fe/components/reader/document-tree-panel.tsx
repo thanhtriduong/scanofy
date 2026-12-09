@@ -5,12 +5,13 @@ import { ChevronDown, ChevronRight, FileText, ListTree, LoaderCircle, RefreshCw,
 
 import { ApiError, buildDocumentTree, getDocumentTree, getTreeNode, updateTreeNode } from "@/lib/api";
 import { TreeNodeEditor } from "@/components/reader/tree-node-editor";
+import { NodeChunkPanel } from "@/components/reader/node-chunk-panel";
 import type { DocumentPreviewResponse, DocumentTree, DocumentTreeNode, TreeNodeDetail, TreeNodeUpdate } from "@/types/documents";
 
 type Props = {
   preview: DocumentPreviewResponse;
   selectedBlockId: string | null;
-  onNavigate: (detail: TreeNodeDetail) => void;
+  onNavigate: (detail: TreeNodeDetail, blockId?: string) => void;
   onRefreshPreview: () => Promise<void>;
   children: (ready: boolean) => ReactNode;
 };
@@ -34,6 +35,7 @@ export function DocumentTreePanel({ preview, selectedBlockId, onNavigate, onRefr
   const [opening, setOpening] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ preview: DocumentPreviewResponse; tree: DocumentTree; node: DocumentTreeNode } | null>(null);
   const [lastEdited, setLastEdited] = useState<string | null>(null);
+  const [chosenNodeId, setChosenNodeId] = useState<string | null>(null);
   const generation = useRef(0);
   const navigation = useRef<AbortController | null>(null);
   const id = preview.document.id;
@@ -42,6 +44,7 @@ export function DocumentTreePanel({ preview, selectedBlockId, onNavigate, onRefr
   const ready = tree?.status === "ready" && tree.source_output_id === (preview.parse_run_id ?? null);
   const building = action?.preview === preview;
   const activeEditing = editing?.preview === preview ? editing : null;
+  const chosenNode = ready ? tree?.nodes.find((node) => node.id === chosenNodeId) : null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -81,7 +84,7 @@ export function DocumentTreePanel({ preview, selectedBlockId, onNavigate, onRefr
     } finally { setAction((current) => current === request ? null : current); }
   }
 
-  async function navigate(node: DocumentTreeNode) {
+  async function navigate(node: DocumentTreeNode, blockId?: string) {
     if (!tree || !ready || building) return;
     navigation.current?.abort();
     const controller = new AbortController();
@@ -94,7 +97,8 @@ export function DocumentTreePanel({ preview, selectedBlockId, onNavigate, onRefr
       if (controller.signal.aborted || token !== generation.current) return;
       if (detail.source_fingerprint !== tree.source_fingerprint) throw new ApiError("Source changed", 409);
       if (detail.tree_fingerprint !== tree.tree_fingerprint) throw new ApiError("Tree changed", 409);
-      onNavigate(detail);
+      onNavigate(detail, blockId);
+      setChosenNodeId(node.id);
     } catch (reason) {
       if (!controller.signal.aborted && token === generation.current) {
         setNotice(message(reason));
@@ -155,6 +159,8 @@ export function DocumentTreePanel({ preview, selectedBlockId, onNavigate, onRefr
       </>}
       {activeEditing && <TreeNodeEditor key={`${activeEditing.node.id}:${activeEditing.tree.tree_fingerprint}`}
         tree={activeEditing.tree} node={activeEditing.node} onSave={saveNode} onCancel={() => setEditing(null)} onReload={reloadAfterEdit} errorMessage={message} />}
+      {!activeEditing && ready && tree && chosenNode && <NodeChunkPanel key={`${tree.tree_fingerprint}:${chosenNode.id}`}
+        tree={tree} node={chosenNode} onSource={(blockId) => void navigate(chosenNode, blockId)} onReload={reloadAfterEdit} />}
       {notice && <p role="alert" className="mt-3 text-sm text-danger">{notice}</p>}
     </section>
     {children(!!ready)}

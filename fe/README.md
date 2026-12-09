@@ -45,3 +45,9 @@ Select the pencil beside a node to rename it or choose a new parent; depth follo
 the parent and the entire branch moves together. Source text is unchanged.
 Tree creation does not rerun OCR. Requires backend migration `202612090002`.
 See [Hierarchy Builder](../docs/HIERARCHY_BUILDER.md) for snapshot rules and limits.
+
+After selecting a node, use **Chuẩn bị nội dung AI** in **Nội dung cho AI** to
+prepare versioned text parts. Expand a part and select a source button to visit
+its original block. Reopening uses saved content; tree changes require an explicit
+update. Image-only nodes remain empty. This prepares inputs without generating
+summaries or questions. See [node chunking](../docs/NODE_CHUNKING.md).

@@ -181,3 +181,27 @@ export type TreeNodeUpdate = {
   title: string;
   parent_id: string | null;
 };
+
+export type ChunkReference = {
+  block_id: string; page_number: number; block_type: string;
+  block_start: number; block_end: number; chunk_start: number; chunk_end: number;
+  source_text_sha256: string; source_fingerprint: string | null; correction_revision: number;
+  bbox: number[] | null; coordinate_system: string | null;
+};
+
+export type NodeChunk = {
+  id: string; document_id: string; node_id: string; current_node_id: string | null;
+  node_title: string; section_id: string; section_title: string; set_id: string; ordinal: number;
+  text: string; char_count: number; page_start: number; page_end: number; block_ids: string[];
+  source_output_id: string | null; source_fingerprint: string; tree_fingerprint: string;
+  chunker_version: string; max_chars: number; offset_unit: "unicode_codepoints";
+  references: ChunkReference[]; is_current: boolean;
+};
+
+export type NodeChunkSet = {
+  document_id: string; node_id: string; source_output_id: string | null;
+  source_fingerprint: string; tree_fingerprint: string; chunker_version: string;
+  max_chars: number; set_id: string; status: "not_built" | "ready" | "stale" | "empty";
+  input_block_count: number; included_block_count: number; empty_block_count: number;
+  chunks: NodeChunk[];
+};

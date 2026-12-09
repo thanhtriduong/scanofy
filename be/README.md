@@ -70,6 +70,12 @@ The reader supports tree navigation and editing. RAG and education features rema
 - `POST /documents/{document_id}/tree/build` (JSON `{}` or expected source fingerprint)
 - `GET /documents/{document_id}/tree/nodes/{node_id}`
 - `PATCH /documents/{document_id}/tree/nodes/{node_id}` (source/tree fingerprints, title, parent)
+- `GET /documents/{document_id}/tree/nodes/{node_id}/chunks`
+- `POST /documents/{document_id}/tree/nodes/{node_id}/chunks/build` (source/tree fingerprints)
+- `GET /documents/{document_id}/chunks/{chunk_id}` (immutable history and current flag)
+
+See [node chunking](../docs/NODE_CHUNKING.md) for exact source ranges, versioning
+and limits. No new migration or model invocation is needed for chunk preparation.
 
 ## MinerU Integration
 

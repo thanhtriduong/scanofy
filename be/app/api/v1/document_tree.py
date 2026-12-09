@@ -6,7 +6,7 @@ from app.api.v1.documents import get_document_preview
 from app.db.session import get_db
 from app.models.document import Document
 from app.schemas.hierarchy import DocumentTreeRead, TreeBuildRequest, TreeNodeDetail, TreeNodeUpdate
-from app.services.hierarchy import ordered_blocks, persist_tree, stored_nodes, tree_response, update_node
+from app.services.hierarchy import node_source_blocks, persist_tree, stored_nodes, tree_response, update_node
 
 router = APIRouter(prefix="/documents", tags=["hierarchy"])
 
@@ -52,13 +52,7 @@ def get_tree_node(document_id: str, node_id: str, db: Session = Depends(get_db))
     indexed = {node.id:node for node in tree.nodes}
     if node_id not in indexed:
         raise HTTPException(status_code=404, detail="Tree node not found in this document.")
-    descendants = {node_id}
-    # Stored order is parent-first; one pass avoids recursive depth or N+1 queries.
-    for node in tree.nodes:
-        if node.parent_id in descendants:
-            descendants.add(node.id)
-    source_ids = {bid for node in tree.nodes if node.id in descendants for bid in node.block_ids}
-    blocks = [block for block in ordered_blocks(preview) if block.id in source_ids]
+    blocks = node_source_blocks(preview, tree.nodes, node_id)
     return TreeNodeDetail(node=indexed[node_id], source_fingerprint=tree.source_fingerprint,
         source_output_id=tree.source_output_id, tree_fingerprint=tree.tree_fingerprint,
         source_block_ids=[b.id for b in blocks], source_blocks=blocks)

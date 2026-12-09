@@ -9,6 +9,7 @@ import type {
   DocumentTree,
   TreeNodeDetail,
   TreeNodeUpdate,
+  NodeChunkSet,
 } from "@/types/documents";
 
 const API_BASE_URL = "/api/backend";
@@ -141,5 +142,16 @@ export function getTreeNode(id: string, nodeId: string, signal?: AbortSignal): P
 export function updateTreeNode(id: string, nodeId: string, update: TreeNodeUpdate): Promise<DocumentTree> {
   return request<DocumentTree>(`/documents/${id}/tree/nodes/${encodeURIComponent(nodeId)}`, {
     method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(update),
+  });
+}
+
+export function getNodeChunks(id: string, nodeId: string, signal?: AbortSignal): Promise<NodeChunkSet> {
+  return request<NodeChunkSet>(`/documents/${id}/tree/nodes/${encodeURIComponent(nodeId)}/chunks`, { cache: "no-store", signal });
+}
+
+export function buildNodeChunks(id: string, nodeId: string, sourceFingerprint: string, treeFingerprint: string): Promise<NodeChunkSet> {
+  return request<NodeChunkSet>(`/documents/${id}/tree/nodes/${encodeURIComponent(nodeId)}/chunks/build`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ expected_source_fingerprint: sourceFingerprint, expected_tree_fingerprint: treeFingerprint }),
   });
 }

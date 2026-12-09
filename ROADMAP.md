@@ -402,7 +402,8 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
 
 **Mục tiêu:** thực hiện tác vụ AI trên node được chọn.
 
-- [ ] Chunking theo node và giữ source block IDs.
+- [x] Chunking theo node và giữ source block IDs. Có phiên bản nguồn/cây,
+  offset/citation và thẻ chuẩn bị nội dung trong reader; xem `docs/NODE_CHUNKING.md`.
 - [ ] Tóm tắt node.
 - [ ] Dịch node.
 - [ ] Sinh câu hỏi trắc nghiệm.
@@ -461,7 +462,7 @@ Adapter hiện gọi CLI, không tự cấu hình model root.
 
 Rà soát **09/12/2026**: mốc smoke CPU và checklist chức năng viewer tuần 4 đã đạt.
 Tuần 5 đã có scoring policy v1, GT v7 tám trang smoke và diagnostic trên GT v2
-năm trang. Theo quyết định mới, **ưu tiên hiện tại là chunking theo node tuần 7**;
+năm trang. Theo quyết định mới, **ưu tiên hiện tại là tóm tắt theo node tuần 7**;
 backend/API, tree viewer và chỉnh cấu trúc cây đã có. Metric cây còn mở, tiếp tục
 song song. Hoàn thiện GT/metric 12 trang còn lại
 và review độc lập tiếp tục song song trước benchmark chính thức. Academicpaper
@@ -530,8 +531,8 @@ payload budget và partial diagnostics v1 đã triển khai, xem `docs/VISION_TR
    413 backend/19 Playwright tests qua. Metric cây tiếp tục song song.
    Với OCR chưa có heading/cấp đáng tin cậy, dùng quy tắc có giới hạn hoặc giữ
    cây phẳng kèm cảnh báo. Xem `docs/HIERARCHY_BUILDER.md`.
-6. [ ] **AI workspace theo node — ưu tiên hiện tại.** Bắt đầu chunking theo
-   phiên bản nguồn/cây, rồi tóm tắt, sinh câu hỏi và giải thích có nguồn;
+6. [ ] **AI workspace theo node — ưu tiên hiện tại.** Đã có chunking theo
+   phiên bản nguồn/cây; tiếp theo tóm tắt, sinh câu hỏi và giải thích có nguồn;
    tiếp đến dịch/xuất. Giữ kết quả cũ khi cây/source thay đổi.
 
 Chandra Q4 đã có model thật; pilot viết tay và tiền xử lý ảnh còn thiếu ở tuần 3.
@@ -553,6 +554,12 @@ production; với demo CPU cần ưu tiên giới hạn concurrency và quan sá
 ## 8. Nhật ký tiến độ
 
 ### Tuần hiện tại
+
+- Batch nội dung node ngày 09/12/2026: chia theo mục, giữ chữ/offset và block/trang
+  nguồn, cache theo source/tree version, giữ snapshot cũ sau sửa/rebuild cây.
+  Reader có chuẩn bị nội dung và điều hướng citation; chưa gọi model sinh nội dung.
+  428 backend/22 Playwright tests, lint/build qua; dry-run 3 snapshot thật đủ chữ.
+  Xem `docs/NODE_CHUNKING.md`. Tiếp theo nối tóm tắt theo node có dẫn nguồn.
 
 - Batch token budget ngày 09/12/2026: plan khai báo trước, chỉ đổi cap 512 → 1024
   trên đủ 5 trang; mã app/evaluation, config/package và encoded input đều khớp.
