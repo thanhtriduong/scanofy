@@ -24,6 +24,11 @@ class DocumentTreeNode(UUIDPrimaryKeyMixin, Base):
     block_ids: Mapped[list | None] = mapped_column(JSON, nullable=True)
     level: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     order_index: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    source_output_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    source_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    builder_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    heading_level: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    heading_basis: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     document = relationship("Document", back_populates="tree_nodes")

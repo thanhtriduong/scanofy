@@ -3,6 +3,10 @@
 Viewer block editing requires Alembic revision `202612070001` (`alembic upgrade head`).
 See [block corrections](../docs/BLOCK_CORRECTIONS.md) for the API and source/revision rules.
 
+Hierarchy API requires revision `202612090001` (`alembic upgrade head`).
+See [Hierarchy Builder v1](../docs/HIERARCHY_BUILDER.md): build/read source-bound
+trees from the current reader preview, without another OCR call.
+
 VLM workers now use [bounded image/request transport and failure diagnostics](../docs/VISION_TRANSPORT.md).
 Defaults match local Vintern's 16 MiB image / 24 MiB request limits; new settings
 are listed in `.env.example`. Partial output remains unpublished.
@@ -59,8 +63,12 @@ See [CPU operation and limitations](../docs/MULTI_ENGINE.md#vận-hành-cpu-và-
 - `GET /documents/{document_id}/status`
 - `DELETE /documents/{document_id}`
 
-MinerU parsing and Page/Block/Span normalization are operational;
-hierarchy building, RAG, and education features remain placeholders.
+MinerU parsing, Page/Block/Span normalization and the hierarchy backend are operational.
+Tree UI/editing, RAG and education features remain to be implemented.
+
+- `GET /documents/{document_id}/tree`
+- `POST /documents/{document_id}/tree/build` (JSON `{}` or expected source fingerprint)
+- `GET /documents/{document_id}/tree/nodes/{node_id}`
 
 ## MinerU Integration
 

@@ -29,6 +29,9 @@ Tài liệu đầu vào
 
 ## 2. Quyết định kỹ thuật đã thống nhất
 
+- Ngày 09/12/2026: chuyển ưu tiên xây sản phẩm sang **Hierarchy Builder tuần 6**,
+  sau đó AI workspace tuần 7. GT/benchmark tuần 5 vẫn chưa hoàn tất và tiếp tục
+  song song; không chờ chốt toàn bộ serializer/benchmark để bắt đầu cây v1.
 - Phạm vi đánh giá hiện tại gồm **PaddleOCR, MinerU, Vintern-1B và Chandra** theo
   yêu cầu người dùng. Đề cương ban đầu tập trung ba engine đầu; mở rộng report
   đủ bốn không tự hoàn thành pilot chính thức hoặc review độc lập.
@@ -372,10 +375,15 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
 
 **Mục tiêu:** chuyển chuỗi block thành cây nội dung.
 
-- [ ] Phát hiện heading và heading level.
-- [ ] Xây quan hệ tài liệu -> chương -> mục -> block.
-- [ ] Mỗi node lưu block IDs, page range và order.
-- [ ] API đọc cây và node detail.
+- [x] Phát hiện heading/cấp v1: engine level + prefix chương/bài/số mục có giới
+  hạn, không dùng chữ HOA/numbered list thuần túy; heuristic có cảnh báo review.
+- [x] Xây quan hệ tài liệu -> chương -> mục -> block, không tạo heading giả khi
+  nhảy cấp; không có heading thì cây phẳng. Xem `docs/HIERARCHY_BUILDER.md`.
+- [x] Node lưu block IDs trực tiếp, page range/order; detail truy đủ nguồn cả
+  nhánh theo preview. Fingerprint/version giữ cây stale khỏi nguồn mới.
+- [x] API build/read tree/node detail, idempotent/transactional, giữ dữ liệu phụ
+  thuộc. Migration `202612090001` đã áp dụng; 396 backend tests qua, dry-run 3
+  snapshot thật (gồm 2 tài liệu 12 trang), không ghi node vào tài liệu hiện có.
 - [ ] Tree viewer trên frontend.
 - [ ] Click tree node để cuộn/highlight block nguồn.
 - [ ] Cho phép chỉnh parent/level/title của node.
@@ -447,15 +455,17 @@ Adapter hiện gọi CLI, không tự cấu hình model root.
 
 Rà soát **09/12/2026**: mốc smoke CPU và checklist chức năng viewer tuần 4 đã đạt.
 Tuần 5 đã có scoring policy v1, GT v7 tám trang smoke và diagnostic trên GT v2
-năm trang. Ưu tiên tiếp theo là hoàn thiện GT/metric 12 trang còn lại và review
-độc lập trước benchmark chính thức. Academicpaper 18 và slide 35 đã bổ sung từng
+năm trang. Theo quyết định mới, **ưu tiên hiện tại là giao diện cây tuần 6**;
+backend Hierarchy Builder/API v1 đã xong. Hoàn thiện GT/metric 12 trang còn lại
+và review độc lập tiếp tục song song trước benchmark chính thức. Academicpaper
+18 và slide 35 đã bổ sung từng
 phần, vẫn pending do chữ nhỏ/mốc ngày nhòe. Đã có metric bảng prototype và reference
 textbook 45 và header exam 1, cả bốn engine đã inference trên scope này; ba
 engine có điểm bảng, Vintern chưa có output bảng hợp lệ. Chandra là Q4 CPU.
 Textbook 43 đã chạy bốn engine và rescore saved raw bằng serialization mới:
 MinerU/PaddleOCR có điểm, Vintern đọc được Markdown nhưng vùng ghép còn mơ hồ,
 Chandra Q4 truncated. Chưa có metric nội dung dấu vẽ; vẫn 8 smoke/12 chưa sẵn sàng.
-Ưu tiên tiếp theo duyệt vùng Vintern, GT/metric công thức và review độc lập; không coi
+Phần benchmark còn duyệt vùng Vintern, GT/metric công thức và review độc lập; không coi
 hai bảng là benchmark chính thức hoặc tiếp tục tuning model không giới hạn.
 Đã thử thêm một prompt literal nhưng regression; giữ prompt cũ và dừng mở thêm
 thí nghiệm Vintern trong batch này. Danh sách từng trang và thứ tự xử lý xem
@@ -484,7 +494,7 @@ payload budget và partial diagnostics v1 đã triển khai, xem `docs/VISION_TR
      05/12, gồm auto routing, persistence và manual reprocess; xem
      `docs/HANDWRITING_SMOKE.md`. Service tạm đã dừng; cần khởi động khi sử dụng.
    Gate dùng fallback người dùng đã chọn; chưa tự chọn Vintern theo chất lượng.
-3. [ ] **Hoàn thiện pilot để đo chất lượng ở tuần 5.** (đang làm)
+3. [ ] **Hoàn thiện pilot để đo chất lượng ở tuần 5.** (song song, không chặn cây v1)
    - [x] Manifest/GT, validation/hash, CER/WER harness, báo cáo coverage/common
      cohort/category và runner tuần tự cho ba engine/PaddleOCR deskew off/on.
    - [x] Dataset tổng hợp ba trang tiếng Việt để smoke, không xem là pilot thật.
@@ -508,11 +518,11 @@ payload budget và partial diagnostics v1 đã triển khai, xem `docs/VISION_TR
    dùng confidence các engine như cùng một thang chất lượng, không tạo điểm/bbox giả.
    Đo PaddleOCR deskew off/on trước khi quyết định bật mặc định. Vietnamese
    post-correction tiếp tục ở tuần 5 sau khi có baseline và dữ liệu sửa tách riêng.
-5. [ ] **Hierarchy Builder v1.** Từ heading/block order xây cây cha–con, lưu
-   block IDs/page range, API tree/node detail và tree viewer điều hướng nguồn.
-   `DocumentTreeNode` mới là model; mục lục heading hiện tại chưa phải hierarchy.
-   PaddleOCR hiện trả block theo dòng, chưa phân loại heading; builder cần xử lý
-   trường hợp không có heading level đáng tin cậy.
+5. [ ] **Hierarchy Builder v1 — ưu tiên hiện tại.** Backend dựng/lưu cây,
+   API tree/node detail và snapshot binding đã có; 396 tests qua. Tiếp theo
+   tree viewer điều hướng nguồn, sau đó sửa parent/level/title và metric cây.
+   Với OCR chưa có heading/cấp đáng tin cậy, dùng quy tắc có giới hạn hoặc giữ
+   cây phẳng kèm cảnh báo. Xem `docs/HIERARCHY_BUILDER.md`.
 6. [ ] **AI workspace theo node.** Sau khi cây và source references ổn định,
    làm chunking, tóm tắt, sinh câu hỏi và giải thích có nguồn; tiếp đến dịch/xuất.
 

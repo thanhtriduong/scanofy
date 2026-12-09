@@ -1,0 +1,63 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.v1.documents import get_document_preview
+from app.db.session import get_db
+from app.models.document import Document
+from app.schemas.hierarchy import DocumentTreeRead, TreeBuildRequest, TreeNodeDetail
+from app.services.hierarchy import ordered_blocks, persist_tree, stored_nodes, tree_response
+
+router = APIRouter(prefix="/documents", tags=["hierarchy"])
+
+
+@router.get("/{document_id}/tree", response_model=DocumentTreeRead)
+def get_tree(document_id: str, db: Session = Depends(get_db)):
+    preview = get_document_preview(document_id, db)
+    return tree_response(preview, stored_nodes(db, document_id))
+
+
+@router.post("/{document_id}/tree/build", response_model=DocumentTreeRead)
+def build_tree(document_id: str, request: TreeBuildRequest, db: Session = Depends(get_db)):
+    document = db.scalars(select(Document).where(Document.id == document_id).with_for_update()).first()
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    if document.status not in {"parsed", "completed"}:
+        raise HTTPException(status_code=409, detail="Document must finish processing before building a tree.")
+    preview = get_document_preview(document_id, db)
+    current = tree_response(preview, [])
+    if request.expected_source_fingerprint is not None and request.expected_source_fingerprint != current.source_fingerprint:
+        raise HTTPException(status_code=409, detail="Source changed. Reload before building the tree.")
+    if not preview.blocks:
+        raise HTTPException(status_code=409, detail="No source blocks available for a tree.")
+    try:
+        nodes = persist_tree(db, preview)
+        result = tree_response(preview, nodes)
+        db.commit()
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except Exception:
+        db.rollback()
+        raise
+    return result
+
+
+@router.get("/{document_id}/tree/nodes/{node_id}", response_model=TreeNodeDetail)
+def get_tree_node(document_id: str, node_id: str, db: Session = Depends(get_db)):
+    preview = get_document_preview(document_id, db)
+    tree = tree_response(preview, stored_nodes(db, document_id))
+    if tree.status != "ready":
+        raise HTTPException(status_code=409, detail="Tree is missing or stale. Build it from the current source first.")
+    indexed = {node.id:node for node in tree.nodes}
+    if node_id not in indexed:
+        raise HTTPException(status_code=404, detail="Tree node not found in this document.")
+    descendants = {node_id}
+    # Stored order is parent-first; one pass avoids recursive depth or N+1 queries.
+    for node in tree.nodes:
+        if node.parent_id in descendants:
+            descendants.add(node.id)
+    source_ids = {bid for node in tree.nodes if node.id in descendants for bid in node.block_ids}
+    blocks = [block for block in ordered_blocks(preview) if block.id in source_ids]
+    return TreeNodeDetail(node=indexed[node_id], source_fingerprint=tree.source_fingerprint,
+        source_output_id=tree.source_output_id, source_block_ids=[b.id for b in blocks], source_blocks=blocks)
