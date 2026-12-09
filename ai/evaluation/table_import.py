@@ -12,7 +12,7 @@ class UnsupportedTable(ValueError):
 
 
 class GridParser(HTMLParser):
-    def __init__(self):
+    def __init__(self, allow_images=False):
         super().__init__(convert_charrefs=True)
         self.table_count = 0
         self.in_table = self.in_row = False
@@ -23,6 +23,8 @@ class GridParser(HTMLParser):
         self.cells = []
         self.occupied = set()
         self.ignored = 0
+        self.allow_images = allow_images
+        self.images = []
 
     def handle_starttag(self, tag, attrs):
         if tag in {"script", "style"}:
@@ -65,6 +67,15 @@ class GridParser(HTMLParser):
             self.cell = {"row": self.row, "column": column, "rowspan": height, "colspan": width, "text": ""}
             self.cell_tag = tag
             self.parts = []
+        elif tag == "img" and self.in_table and self.allow_images:
+            if self.cell is None or len(self.images) >= 10000:
+                raise UnsupportedTable("Image must belong to a cell and fit image-count limits.")
+            properties = dict(attrs)
+            if len(properties) != len(attrs) or any(v is not None and len(v) > 4096 for _, v in attrs):
+                raise UnsupportedTable("Invalid or oversized image attributes.")
+            self.parts.append("\ufffc")
+            self.images.append({"row":self.cell["row"], "column":self.cell["column"],
+                                "src":properties.get("src"), "alt":properties.get("alt")})
         elif tag in {"sup", "sub", "math", "img", "svg"} and self.in_table:
             raise UnsupportedTable("Non-plain cell content requires a separate serialization convention.")
         elif tag in {"br", "p", "div"} and self.cell is not None:
@@ -103,10 +114,10 @@ class GridParser(HTMLParser):
             self.parts.append(data)
 
 
-def html_grid(html, *, document_id, page_number, table_id):
+def html_grid(html, *, document_id, page_number, table_id, allow_images=False):
     if not isinstance(html, str) or len(html) > 2_000_000:
         raise UnsupportedTable("HTML must be a bounded string.")
-    parser = GridParser()
+    parser = GridParser(allow_images=allow_images)
     parser.feed(html)
     parser.close()
     if parser.table_count != 1 or parser.in_table or parser.in_row or parser.cell is not None or parser.ignored:
@@ -114,6 +125,8 @@ def html_grid(html, *, document_id, page_number, table_id):
     columns = max((c["column"]+c["colspan"] for c in parser.cells), default=0)
     table = {"document_id":document_id,"page_number":page_number,"table_id":table_id,
         "rows":parser.row+1,"columns":columns,"cells":parser.cells}
+    if allow_images:
+        table["cell_images"] = parser.images
     try:
         return validate_grid(table)
     except ValueError as exc:
@@ -188,12 +201,12 @@ def paddle_table(raw, *, document_id, page_number, table_id):
     return _single_table(raw, "paddleocr", document_id, page_number, table_id)
 
 
-def import_mineru_files(reference_path, raw_paths, output, registration_path=None):
-    return _import_files(reference_path,raw_paths,output,"mineru",registration_path)
+def import_mineru_files(reference_path, raw_paths, output, registration_path=None, serialization="plain-html-v1"):
+    return _import_files(reference_path,raw_paths,output,"mineru",registration_path,serialization)
 
 
-def import_paddle_files(reference_path, raw_paths, output, registration_path=None):
-    return _import_files(reference_path,raw_paths,output,"paddleocr",registration_path)
+def import_paddle_files(reference_path, raw_paths, output, registration_path=None, serialization="plain-html-v1"):
+    return _import_files(reference_path,raw_paths,output,"paddleocr",registration_path,serialization)
 
 
 class LayoutTables(HTMLParser):
@@ -271,11 +284,18 @@ def _candidate_count(tables, single):
 
 
 def _candidates(raw, engine, page_number, single=False):
+    if engine == "vintern":
+        from .table_serialization import vintern_candidates
+        return vintern_candidates(raw, page_number)
     return {"mineru":_mineru_candidates,"paddleocr":_paddle_candidates,"chandra":_chandra_candidates}[engine](raw, page_number, single)
 
 
-def import_chandra_files(reference_path, raw_paths, output, registration_path=None):
-    return _import_files(reference_path,raw_paths,output,"chandra",registration_path)
+def import_chandra_files(reference_path, raw_paths, output, registration_path=None, serialization="plain-html-v1"):
+    return _import_files(reference_path,raw_paths,output,"chandra",registration_path,serialization)
+
+
+def import_vintern_files(reference_path, raw_paths, output, registration_path):
+    return _import_files(reference_path,raw_paths,output,"vintern",registration_path,"markdown-pipe-literal-v1")
 
 
 def _load_registration(path, reference_path, engine):
@@ -306,7 +326,7 @@ def _load_registration(path, reference_path, engine):
     return data, indexed
 
 
-def _registered_tables(raw, engine, reference_tables, registration):
+def _registered_tables(raw, engine, reference_tables, registration, serialization="plain-html-v1"):
     """Exhaustive source-region pairing; no matching by GT text or topology."""
     import hashlib
     from .dataset import identifier
@@ -359,20 +379,28 @@ def _registered_tables(raw, engine, reference_tables, registration):
                             "missing_reference_table_ids":missing, "matches":[]}
         for index, target, notes in sorted(assignments):
             html, native = candidates[index]
-            grids.append(html_grid(html, document_id=document_id, page_number=number, table_id=target))
+            identity = dict(document_id=document_id, page_number=number, table_id=target)
+            if engine == "vintern":
+                from .table_serialization import markdown_grid
+                grids.append(markdown_grid(html, **identity))
+            else:
+                grids.append(html_grid(html, **identity, allow_images=serialization == "html-image-cells-v1"))
             page_observation["matches"].append({"native_table_index":index, "table_id":target, "notes":notes,
-                "native_html_sha256":hashlib.sha256(html.encode("utf-8")).hexdigest(), **native})
+                "native_markdown_sha256" if engine == "vintern" else "native_html_sha256":hashlib.sha256(html.encode("utf-8")).hexdigest(), **native})
         observations.append(page_observation)
     if seen_pages != set(expected_pages):
         raise ValueError("Registration omits a reference page.")
     return grids, {"registration":"explicit_native_index_v1", "pages":observations}
 
 
-def _import_files(reference_path, raw_paths, output, engine, registration_path=None):
+def _import_files(reference_path, raw_paths, output, engine, registration_path=None, serialization="plain-html-v1"):
     """Bind saved raw output to sources using the adapter's captured fingerprint."""
     from .dataset import sha256
     from .tables import load_reference
     from .table_comparison import compare_files, ENGINES
+    allowed = ("markdown-pipe-literal-v1",) if engine == "vintern" else ("plain-html-v1", "html-image-cells-v1")
+    if serialization not in allowed or (serialization != "plain-html-v1" and registration_path is None):
+        raise ValueError("Serialization requires a supported engine and explicit registration.")
     reference = load_reference(reference_path)
     sources = {}
     bindings = {}
@@ -390,7 +418,10 @@ def _import_files(reference_path, raw_paths, output, engine, registration_path=N
     status = "completed"
     for path in raw_paths:
         raw = json.loads(path.read_text(encoding="utf-8"))
-        metadata = raw.get("_scanofy") if isinstance(raw, dict) and engine in ("mineru","chandra") else None
+        metadata = raw.get("_scanofy") if isinstance(raw, dict) and engine in ("mineru","chandra","vintern") else None
+        if engine == "vintern":
+            from .table_serialization import validate_vintern_raw
+            validate_vintern_raw(raw)
         if engine=="chandra" and isinstance(raw,dict):
             details=raw.get("metadata")
             if not isinstance(details,dict) or details.get("model")!="chandra-ocr-2-q4-k-m":
@@ -417,7 +448,7 @@ def _import_files(reference_path, raw_paths, output, engine, registration_path=N
             "raw_sha256":raw_hash,"source_sha256":digest,"source_version":metadata.get("source_version")}
         try:
             if registration:
-                grids, pairing = _registered_tables(raw,engine,sources[digest],registered[raw_hash])
+                grids, pairing = _registered_tables(raw,engine,sources[digest],registered[raw_hash],serialization)
             else:
                 converter={"mineru":mineru_table,"paddleocr":paddle_table,"chandra":chandra_table}[engine]
                 grids, pairing = converter(raw,document_id=table["document_id"],
@@ -436,15 +467,20 @@ def _import_files(reference_path, raw_paths, output, engine, registration_path=N
         raise ValueError("Imported prediction exceeds the scoring limit of 100 tables.")
     provenance = {"registration_sha256":sha256(registration_path),
                   "registration_review":{"status":registration["review_status"],"human_review":registration["human_review"]}} if registration else {}
+    provenance["serialization"] = serialization
+    if engine == "vintern":
+        provenance["serialization_source_sha256"] = sha256(Path(__file__).with_name("table_serialization.py"))
     output.mkdir(parents=True,exist_ok=False)
     (output/"import-report.json").write_bytes(json.dumps({"status":status,"observations":observations,
         "reference_sha256":sha256(reference_path),"converter_sha256":sha256(Path(__file__)), **provenance},ensure_ascii=False,indent=2).encode())
     entry = {"engine":engine,"status":status}
     if status == "completed":
         prediction_path = output/"predictions.json"
-        variant={"mineru":"mineru_html_v1","paddleocr":"paddleocr_table_v1","chandra":"chandra_ocr2_q4_k_m_cpu"}[engine]
+        variant={"mineru":"mineru_html_v1","paddleocr":"paddleocr_table_v1","chandra":"chandra_ocr2_q4_k_m_cpu", "vintern":"vintern_markdown_pipe_literal_v1"}[engine]
+        if serialization == "html-image-cells-v1":
+            variant += "_image_cells_v1"
         prediction_path.write_bytes(json.dumps({"version":"scanofy.table-predictions.v1","engine":engine,
-            "variant":variant,"tables":tables},ensure_ascii=False,indent=2).encode())
+            "variant":variant,"tables":tables, **({"serialization":serialization} if serialization != "plain-html-v1" else {})},ensure_ascii=False,indent=2).encode())
         entry.update(predictions_file=prediction_path.name,predictions_sha256=sha256(prediction_path),source_bindings=bindings)
     else:
         entry["reason"] = "Raw evidence cannot be converted without unsupported structure or ambiguous registration; inspect import-report.json."

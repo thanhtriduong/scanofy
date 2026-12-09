@@ -306,6 +306,12 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
       chưa nhận ô ảnh; Vintern có Markdown chưa có serializer/registration.
       Hiện 1/4 scored trên scope mới; giữ nguyên baseline hai bảng cũ, rescore
       giống từng byte. Xem `docs/TEXTBOOK43_FOUR_ENGINE_TRIAL.md`.
+    - [x] Serialization v2 chấm lại saved raw, không inference mới: opt-in ô
+      ảnh giữ U+FFFC/metadata; parser Markdown literal có CLI Vintern. MinerU
+      3/3 bảng, F1 0.9816/CER 7.94%, Paddle giữ nguyên: scope mới 2/4 scored.
+      Vintern đọc được 6×6 nhưng vùng ghép còn mơ hồ, giữ pending; Chandra vẫn
+      truncated. 376 tests qua, 95 file cũ giữ hash, rescore byte-identical.
+      Xem `docs/TABLE_SERIALIZATION.md`.
     - [x] Reference header exam 1 theo đường viền thật: 1×2 ô multiline, không
       dùng HTML nguồn 5×2 làm topology. Giữ dấu chấm nhìn thấy; synthetic chia
       sai ô cho F1 1/3, chưa chạy model. Xem `docs/EXAM1_TABLE_REVIEW.md`.
@@ -446,11 +452,10 @@ năm trang. Ưu tiên tiếp theo là hoàn thiện GT/metric 12 trang còn lạ
 phần, vẫn pending do chữ nhỏ/mốc ngày nhòe. Đã có metric bảng prototype và reference
 textbook 45 và header exam 1, cả bốn engine đã inference trên scope này; ba
 engine có điểm bảng, Vintern chưa có output bảng hợp lệ. Chandra là Q4 CPU.
-Textbook 43 đã chạy bốn engine: PaddleOCR có điểm đủ scope (1/3 bảng phát hiện),
-MinerU/Vintern còn thiếu serialization ảnh/Markdown trong công cụ chấm, Chandra
-Q4 truncated. Chưa có metric nội dung dấu vẽ; vẫn 8 smoke/12 chưa sẵn sàng.
-Ưu tiên tiếp theo hoàn thiện serializer rồi rescore raw đã lưu, GT/metric công
-thức và review độc lập; không coi
+Textbook 43 đã chạy bốn engine và rescore saved raw bằng serialization mới:
+MinerU/PaddleOCR có điểm, Vintern đọc được Markdown nhưng vùng ghép còn mơ hồ,
+Chandra Q4 truncated. Chưa có metric nội dung dấu vẽ; vẫn 8 smoke/12 chưa sẵn sàng.
+Ưu tiên tiếp theo duyệt vùng Vintern, GT/metric công thức và review độc lập; không coi
 hai bảng là benchmark chính thức hoặc tiếp tục tuning model không giới hạn.
 Đã thử thêm một prompt literal nhưng regression; giữ prompt cũ và dừng mở thêm
 thí nghiệm Vintern trong batch này. Danh sách từng trang và thứ tự xử lý xem

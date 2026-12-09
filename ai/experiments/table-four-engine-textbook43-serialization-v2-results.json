@@ -1,0 +1,160 @@
+{
+  "experiment_id": "textbook43-serialization-v2",
+  "reference_sha256": "619d60104117c86f62d7f73e633e75c80f10aa446c95fda4d9542a6375b3fa00",
+  "new_model_trials": 0,
+  "converter_plan_sha256": "844164d0bc326cefa7d0317259607fbe249964773ed1dbef0f53b517a7d339d6",
+  "report_file": "ai/evaluation_runs/textbook43-serialization-v2/final-v1/table-comparison.json",
+  "report_sha256": "8b3b07314bb72c904327e327bb3d9b52b63ad860d7daba0a783b4ade790a1f83",
+  "preserved_files": 95,
+  "rescore_identical": true,
+  "prior_paddle_row_unchanged": true,
+  "scored_engines": 2,
+  "vintern_extracted_grid": [
+    6,
+    6
+  ],
+  "vintern_status": "pending_region_registration",
+  "mineru": {
+    "metric": "scanofy.table-grid.v2",
+    "variant": "mineru_html_v1_image_cells_v1",
+    "table_pairing": "declared_document_page_table_id_no_detection_matching",
+    "reference_review": {
+      "status": "assistant_visual",
+      "human_review": "pending"
+    },
+    "independently_reviewed": false,
+    "requested_tables": 3,
+    "returned_reference_tables": 3,
+    "extra_tables": 0,
+    "structure": {
+      "matched": 80,
+      "reference_cells": 81,
+      "predicted_cells": 82,
+      "precision": 0.975609756097561,
+      "recall": 0.9876543209876543,
+      "f1": 0.9815950920245399
+    },
+    "cell_text": {
+      "reference_chars": 315,
+      "reference_words": 98,
+      "char_edits": 25,
+      "word_edits": 15,
+      "cer": 0.07936507936507936,
+      "wer": 0.15306122448979592,
+      "cells": 61
+    },
+    "graphic_content": {
+      "status": "unscored",
+      "reference_cells": 21,
+      "excluded_predicted_anchors": 21
+    },
+    "empty_cell_errors": 0,
+    "tables": [
+      {
+        "document_id": "vi_textbook_43_digital",
+        "page_number": 1,
+        "table_id": "dau-giong-minh-hoa",
+        "status": "matched",
+        "grid_convention": "visible_border_grid_v1",
+        "structure": {
+          "matched": 12,
+          "reference_cells": 12,
+          "predicted_cells": 12,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "grid_exact": true,
+        "cell_text": {
+          "reference_chars": 80,
+          "reference_words": 19,
+          "char_edits": 1,
+          "word_edits": 1,
+          "cer": 0.0125,
+          "wer": 0.05263157894736842,
+          "alignment": "top_left_row_column_ignoring_span",
+          "scope": "reference_text_and_blank_anchors_graphics_unscored",
+          "total_reference_cells": 12,
+          "graphic_reference_cells": 6,
+          "excluded_predicted_anchors": 6,
+          "exact_reference_cells": 5,
+          "reference_cells": 6,
+          "extra_anchors": 0,
+          "empty_reference_cells": 0,
+          "empty_cell_errors": 0,
+          "cells": 6
+        }
+      },
+      {
+        "document_id": "vi_textbook_43_digital",
+        "page_number": 1,
+        "table_id": "dau-thi-du-ghi-nho",
+        "status": "matched",
+        "grid_convention": "alignment_logical_grid_v1",
+        "structure": {
+          "matched": 26,
+          "reference_cells": 27,
+          "predicted_cells": 28,
+          "precision": 0.9285714285714286,
+          "recall": 0.9629629629629629,
+          "f1": 0.9454545454545454
+        },
+        "grid_exact": false,
+        "cell_text": {
+          "reference_chars": 158,
+          "reference_words": 43,
+          "char_edits": 15,
+          "word_edits": 5,
+          "cer": 0.0949367088607595,
+          "wer": 0.11627906976744186,
+          "alignment": "top_left_row_column_ignoring_span",
+          "scope": "reference_text_and_blank_anchors_graphics_unscored",
+          "total_reference_cells": 27,
+          "graphic_reference_cells": 5,
+          "excluded_predicted_anchors": 5,
+          "exact_reference_cells": 20,
+          "reference_cells": 22,
+          "extra_anchors": 1,
+          "empty_reference_cells": 2,
+          "empty_cell_errors": 0,
+          "cells": 23
+        }
+      },
+      {
+        "document_id": "vi_textbook_43_digital",
+        "page_number": 1,
+        "table_id": "viet-tu-dau-giong",
+        "status": "matched",
+        "grid_convention": "alignment_logical_grid_v1",
+        "structure": {
+          "matched": 42,
+          "reference_cells": 42,
+          "predicted_cells": 42,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "grid_exact": true,
+        "cell_text": {
+          "reference_chars": 77,
+          "reference_words": 36,
+          "char_edits": 9,
+          "word_edits": 9,
+          "cer": 0.11688311688311688,
+          "wer": 0.25,
+          "alignment": "top_left_row_column_ignoring_span",
+          "scope": "reference_text_and_blank_anchors_graphics_unscored",
+          "total_reference_cells": 42,
+          "graphic_reference_cells": 10,
+          "excluded_predicted_anchors": 10,
+          "exact_reference_cells": 23,
+          "reference_cells": 32,
+          "extra_anchors": 0,
+          "empty_reference_cells": 2,
+          "empty_cell_errors": 0,
+          "cells": 32
+        }
+      }
+    ]
+  }
+}

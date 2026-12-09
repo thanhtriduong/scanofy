@@ -62,21 +62,32 @@ def main():
     chandra_import.add_argument("--output", required=True, type=Path)
     for importer in (table_import, paddle_import, chandra_import):
         importer.add_argument("--registration", type=Path, help="Hash-bound exhaustive native-table pairing for multi-table sources.")
+        importer.add_argument("--serialization", choices=("plain-html-v1", "html-image-cells-v1"), default="plain-html-v1")
+    vintern_import = commands.add_parser("import-vintern-tables", help="Import literal native Markdown grids with pinned Vintern provenance and explicit region registration.")
+    vintern_import.add_argument("--reference", required=True, type=Path)
+    vintern_import.add_argument("--raw-output", required=True, nargs="+", type=Path)
+    vintern_import.add_argument("--registration", required=True, type=Path)
+    vintern_import.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     try:
+        if args.command == "import-vintern-tables":
+            from .table_import import import_vintern_files
+            report = import_vintern_files(args.reference, args.raw_output, args.output, args.registration)
+            print(f"Report: {args.output.resolve() / 'comparison/report.md'}")
+            return 0 if next(row for row in report["engines"] if row["engine"] == "vintern")["score"] is not None else 1
         if args.command == "import-chandra-tables":
             from .table_import import import_chandra_files
-            report = import_chandra_files(args.reference, args.raw_output, args.output, args.registration)
+            report = import_chandra_files(args.reference, args.raw_output, args.output, args.registration, args.serialization)
             print(f"Report: {args.output.resolve() / 'comparison/report.md'}")
             return 0 if next(row for row in report["engines"] if row["engine"] == "chandra")["score"] is not None else 1
         if args.command == "import-paddle-tables":
             from .table_import import import_paddle_files
-            report = import_paddle_files(args.reference, args.raw_output, args.output, args.registration)
+            report = import_paddle_files(args.reference, args.raw_output, args.output, args.registration, args.serialization)
             print(f"Report: {args.output.resolve() / 'comparison/report.md'}")
             return 0 if next(row for row in report["engines"] if row["engine"] == "paddleocr")["score"] is not None else 1
         if args.command == "import-mineru-tables":
             from .table_import import import_mineru_files
-            report = import_mineru_files(args.reference, args.raw_output, args.output, args.registration)
+            report = import_mineru_files(args.reference, args.raw_output, args.output, args.registration, args.serialization)
             print(f"Report: {args.output.resolve() / 'comparison/report.md'}")
             return 0 if report["engines"][0]["score"] is not None else 1
         if args.command == "compare-tables":

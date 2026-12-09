@@ -1,0 +1,24 @@
+{
+  "experiment_id": "textbook43-serialization-v2",
+  "declared_at_utc": "2026-12-09T06:18:07.078636+00:00",
+  "inference": false,
+  "new_model_trials": 0,
+  "reference_sha256": "619d60104117c86f62d7f73e633e75c80f10aa446c95fda4d9542a6375b3fa00",
+  "source_bindings": {
+    "vi_textbook_43_digital": "8a06fbf5145e6387a6bac4665c4a0144231b6054c94112fe22f7f5d5a42ed54c"
+  },
+  "raw_sha256": {
+    "mineru": "ecfb3a4fb45bae7085cbe4da651b290df6caf90404db2d63f727b09ad531085d",
+    "vintern": "9e003ab11e5bf7b188c3e407de8cd71fef30212e80294b9a80ef583d66a2fbd0"
+  },
+  "mineru_registration_sha256": "d6731707ef6dfa0126fc754adcac44e2f29d4f1d7accb157334edb9e57d20d24",
+  "code_sha256": {
+    "ai/evaluation/table_import.py": "7602c3b69d9b468215d432137d129601f0a1971c6d6daee49d06488f87164203",
+    "ai/evaluation/table_serialization.py": "d3dc99d69dac18920b40e2eb8b0729161e8a3cb4feeeea65cbb6c9b49c3beb41",
+    "ai/evaluation/tables.py": "b8ddf2f2ffa8319a005830983ba29c37a22255e784a77ddca7002d8a86e965a7"
+  },
+  "image_serialization": "html-image-cells-v1: retain all native cells/spans/text; append U+FFFC per img, retain src/alt metadata, no fetch or OCR of image, no use of GT to create cells.",
+  "markdown_serialization": "markdown-pipe-literal-v1: retain explicit header/body rows, rectangular columns, repetitions and accents; escape pipe/backslash only, no prose-to-grid inference or GT-based repair.",
+  "pairing": "Reuse frozen MinerU source-region registration unchanged. Vintern native grid can be extracted, but source-region identity remains ambiguous: labels/mnemonics from multiple regions mixed into one table. Keep unregistered/unscored, do not choose a target by score or mark it as an unrelated extra.",
+  "baseline": "9216378 / textbook43-four-engine-v1; keep all original raw/partial/reports and policy unchanged."
+}

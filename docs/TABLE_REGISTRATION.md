@@ -5,6 +5,10 @@ Ba lệnh `import-mineru-tables`, `import-paddle-tables`, `import-chandra-tables
 từ GT hoặc OCR lines. Không có file đăng ký thì scope một bảng cũ vẫn hoạt động;
 nhiều bảng vẫn bị từ chối để tránh tự ghép theo thứ tự.
 
+Bổ sung: `import-vintern-tables` cho Markdown literal và opt-in
+`--serialization html-image-cells-v1` cho ô ảnh; xem `TABLE_SERIALIZATION.md`.
+Các chế độ mới vẫn bắt buộc registration, không tự ghép theo điểm.
+
 ## Quy tắc ghép
 
 Đối chiếu vị trí/vùng nguồn với output native và ghi lý do từng cặp. Chỉ ghép
@@ -28,7 +32,8 @@ trong observation, không coi native table index là block index.
   chấm detection toàn tài liệu. Bảng khác trên chính trang đó vẫn phải khai báo.
 - Không có table detection chỉ là bảng thiếu khi native page hoàn chỉnh đã
   trả thành công. Thiếu file/trang/provenance không được giả thành detection miss.
-- HTML hỏng, nội dung chưa có serialization (ảnh, SVG, công thức…) hoặc raw
+- HTML hỏng, nội dung chưa có serialization (SVG, công thức; ảnh ở chế độ plain)
+  hoặc raw
   không hợp lệ khiến engine `unsupported_structure`, không xuất điểm partial.
 
 ## File đăng ký
@@ -87,9 +92,8 @@ errors không đổi, raw/report cũ giữ nguyên hash. Artifact:
 `ai/evaluation_runs/table-registration-regression-v1/validation.json`.
 Đây là kiểm chứng importer, không phải inference mới.
 
-Textbook 43 đã chạy bốn engine và lập registration thực tế cho MinerU/PaddleOCR.
-PaddleOCR có điểm đủ scope; MinerU có ô ảnh chưa hỗ trợ serialization, Vintern
-có Markdown chưa có serializer/registration, Chandra bị cắt response. Xem
-`TEXTBOOK43_FOUR_ENGINE_TRIAL.md`. Bước tiếp theo là mở serialization phiên bản
-riêng và rescore raw đã lưu. Metric ký hiệu/duyệt độc lập vẫn còn thiếu;
-8 smoke/10 structured/2 reference pending giữ nguyên.
+Textbook 43 đã chạy bốn engine và rescore raw bằng serialization mới:
+MinerU/PaddleOCR có điểm, Vintern đã đọc được grid Markdown nhưng còn mơ hồ
+vùng ghép, Chandra bị cắt response. Xem `TABLE_SERIALIZATION.md`; baseline ban
+đầu tại `TEXTBOOK43_FOUR_ENGINE_TRIAL.md`. Metric ký hiệu/duyệt độc lập vẫn
+còn thiếu; 8 smoke/10 structured/2 reference pending giữ nguyên.

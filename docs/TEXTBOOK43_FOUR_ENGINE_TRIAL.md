@@ -1,5 +1,9 @@
 # Textbook 43 — lượt CPU bốn engine (09/12/2026)
 
+Đây là baseline v1. Sau lượt này, `TABLE_SERIALIZATION.md` ghi rescore saved raw
+bằng serializer mới: 2/4 scored, không chạy lại model; số liệu v1 bên dưới giữ
+nguyên để đối chiếu.
+
 Đã chạy một lần mỗi engine trên cùng PDF nguyên trang, không cắt theo GT,
 không thay prompt/token rồi chọn kết quả tốt nhất. Có 4 lượt inference:
 3 hoàn tất, Chandra bị từ chối vì response bị cắt. **1/4 engine có điểm bảng**

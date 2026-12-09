@@ -6,10 +6,11 @@ engine không được âm thầm biến thành báo cáo so sánh đủ bốn.
 
 ## Trạng thái hiện hành
 
-Scope bổ sung **textbook 43 / ba bảng** đã chạy một lượt cả bốn engine:
-**1/4 scored** (PaddleOCR F1 0.2581/CER 80.32%, gồm hai bảng bỏ sót).
-MinerU/Vintern còn giới hạn serialization ảnh/Markdown trong công cụ chấm;
-Chandra Q4 bị cắt ở 2048 token. Xem `TEXTBOOK43_FOUR_ENGINE_TRIAL.md`.
+Scope bổ sung **textbook 43 / ba bảng** đã chạy một lượt cả bốn engine và
+rescore saved raw với serializer mới: **2/4 scored** (MinerU F1 0.9816/CER 7.94%;
+PaddleOCR F1 0.2581/CER 80.32%, gồm hai bảng bỏ sót). Vintern đã đọc được grid
+Markdown nhưng vùng ghép còn mơ hồ; Chandra Q4 bị cắt ở 2048 token.
+Xem `TABLE_SERIALIZATION.md`; baseline v1 tại `TEXTBOOK43_FOUR_ENGINE_TRIAL.md`.
 Đây là scope khác; không thay điểm hoặc xếp hạng chung với hai bảng bên dưới.
 
 ## Scope hai bảng gốc và lịch sử
