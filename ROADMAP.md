@@ -389,7 +389,10 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
 - [x] Click node cuộn/highlight nguồn PDF/ảnh, hiện lại loại block đang bị lọc;
   kiểm tra snapshot, không điều hướng theo cây cũ sau correction. 16 Playwright
   tests qua (4 case cây), lint/build qua; desktop/mobile đã xem screenshot.
-- [ ] Cho phép chỉnh parent/level/title của node.
+- [x] Chỉnh title/parent qua biểu mẫu trong reader; level theo parent và chuyển
+  cả nhánh, giữ node/block IDs, tính lại page range/order. Token/revision chống
+  ghi đè, giữ draft khi conflict; source mới không tự xóa cây đã chỉnh.
+  Migration `202612090002` đã áp dụng; 413 backend/19 Playwright tests, lint/build qua.
 - [ ] Xây metric đánh giá hierarchy.
 
 **Definition of Done:** tài liệu mẫu có cây điều hướng được và mọi node truy ngược
@@ -458,8 +461,9 @@ Adapter hiện gọi CLI, không tự cấu hình model root.
 
 Rà soát **09/12/2026**: mốc smoke CPU và checklist chức năng viewer tuần 4 đã đạt.
 Tuần 5 đã có scoring policy v1, GT v7 tám trang smoke và diagnostic trên GT v2
-năm trang. Theo quyết định mới, **ưu tiên hiện tại là chỉnh cấu trúc cây tuần 6**;
-backend/API và tree viewer điều hướng nguồn đã có. Hoàn thiện GT/metric 12 trang còn lại
+năm trang. Theo quyết định mới, **ưu tiên hiện tại là chunking theo node tuần 7**;
+backend/API, tree viewer và chỉnh cấu trúc cây đã có. Metric cây còn mở, tiếp tục
+song song. Hoàn thiện GT/metric 12 trang còn lại
 và review độc lập tiếp tục song song trước benchmark chính thức. Academicpaper
 18 và slide 35 đã bổ sung từng
 phần, vẫn pending do chữ nhỏ/mốc ngày nhòe. Đã có metric bảng prototype và reference
@@ -521,14 +525,14 @@ payload budget và partial diagnostics v1 đã triển khai, xem `docs/VISION_TR
    dùng confidence các engine như cùng một thang chất lượng, không tạo điểm/bbox giả.
    Đo PaddleOCR deskew off/on trước khi quyết định bật mặc định. Vietnamese
    post-correction tiếp tục ở tuần 5 sau khi có baseline và dữ liệu sửa tách riêng.
-5. [ ] **Hierarchy Builder v1 — ưu tiên hiện tại.** Backend dựng/lưu cây,
-   API tree/node detail, snapshot binding và tree viewer đã có; 396 backend
-   tests ở mốc backend, 16 Playwright tests qua. Tiếp theo sửa parent/level/title
-   và metric cây.
+5. [ ] **Hierarchy Builder v1 — chức năng đã có, còn metric đánh giá.** Backend
+   dựng/lưu cây, API/source binding, tree viewer và sửa parent/level/title đã có;
+   413 backend/19 Playwright tests qua. Metric cây tiếp tục song song.
    Với OCR chưa có heading/cấp đáng tin cậy, dùng quy tắc có giới hạn hoặc giữ
    cây phẳng kèm cảnh báo. Xem `docs/HIERARCHY_BUILDER.md`.
-6. [ ] **AI workspace theo node.** Sau khi cây và source references ổn định,
-   làm chunking, tóm tắt, sinh câu hỏi và giải thích có nguồn; tiếp đến dịch/xuất.
+6. [ ] **AI workspace theo node — ưu tiên hiện tại.** Bắt đầu chunking theo
+   phiên bản nguồn/cây, rồi tóm tắt, sinh câu hỏi và giải thích có nguồn;
+   tiếp đến dịch/xuất. Giữ kết quả cũ khi cây/source thay đổi.
 
 Chandra Q4 đã có model thật; pilot viết tay và tiền xử lý ảnh còn thiếu ở tuần 3.
 Ưu tiên tiền xử lý theo lỗi đo được trên pilot; mọi phép deskew/perspective phải

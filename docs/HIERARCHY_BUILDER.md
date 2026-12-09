@@ -2,8 +2,8 @@
 
 Đã có backend dựng/lưu cây và API đọc cây/node theo snapshot nguồn đang được
 công bố, kèm cây trong reader và điều hướng nguồn. Không cần chạy lại OCR hoặc
-chờ hoàn tất benchmark tuần 5. Chỉnh parent/level/title và đánh giá accuracy
-hierarchy còn ở bước tiếp theo.
+chờ hoàn tất benchmark tuần 5. Đã chỉnh được tên/cha/cấp trong reader; đánh giá
+accuracy hierarchy và AI workspace còn ở bước tiếp theo.
 
 ## Cách dựng cây
 
@@ -45,6 +45,7 @@ và thông tin correction hiện có của preview. Source output là output đ�
 công bố, không tự chọn attempt mới nhất nếu attempt đó chưa được publish.
 
 Node ID xác định bởi document/source fingerprint/builder version/source block.
+Chỉnh cây giữ các IDs này và dùng revision/fingerprint cấu trúc riêng.
 Dựng lại cùng snapshot trả cùng IDs, không ghi thêm hoặc mất node. Fingerprint
 bao gồm output ID, tên tài liệu, thứ tự/block IDs, chữ/type/cấp và correction
 revision/source fingerprint. Khi đổi OCR/correction hoặc version builder, cây
@@ -64,6 +65,7 @@ Không tự xóa công việc đã sinh. Rebuild cùng snapshot vẫn idempotent
 | `GET /documents/{id}/tree` | `not_built`, `ready` hoặc `stale`; fingerprint hiện tại, root ID và danh sách node phẳng parent-first |
 | `POST /documents/{id}/tree/build` | Dựng/lưu từ snapshot đã parsed/completed, không gọi model |
 | `GET /documents/{id}/tree/nodes/{node_id}` | Node và toàn bộ block nguồn trong nhánh |
+| `PATCH /documents/{id}/tree/nodes/{node_id}` | Đổi nhãn/mục cha với source token và tree token |
 
 POST nhận JSON `{}` hoặc optimistic check:
 
@@ -73,7 +75,7 @@ POST nhận JSON `{}` hoặc optimistic check:
 
 Nguồn thay đổi so với fingerprint, tài liệu đang xử lý, không có block hoặc
 rebuild có dữ liệu phụ thuộc: 409. Document/node ngoài phạm vi: 404 (node detail
-chỉ đọc khi cây ready). Request field/hash sai: 422. Chưa có endpoint sửa cây.
+chỉ đọc khi cây ready). Request field/hash sai: 422.
 API build theo yêu cầu, chưa tự chèn vào background OCR pipeline.
 
 ## Cây trong reader
@@ -84,8 +86,9 @@ không tự POST/build khi xem trang. Root mở sẵn; các nhánh khác có nú
 riêng với trạng thái aria-expanded. Tên node là nút đi tới nguồn, không gộp với
 nút mở nhánh. Cây vẫn hiện khi đang xem/sửa một block.
 
-Chọn node lấy detail từ backend, kiểm tra snapshot và block nguồn với preview
-hiện tại rồi cuộn tới block đầu trong nhánh. PDF cuộn trong viewer; ảnh cuộn tới
+Chọn node lấy detail từ backend, kiểm tra snapshot/cấu trúc và block nguồn với
+preview hiện tại rồi cuộn tới block riêng của node; root không có block riêng
+thì dùng block đầu trong nhánh. PDF cuộn trong viewer; ảnh cuộn tới
 vùng tương ứng trên trang. Có geometry thì highlight, thiếu geometry vẫn mở
 đúng trang và chi tiết kèm trạng thái thiếu tọa độ. Node không bị bộ lọc overlay
 loại khỏi cây; khi chọn nguồn đang bị ẩn, reader hiện lại riêng loại block đó.
@@ -133,8 +136,65 @@ trong build; lượt build có network đã thành công. Screenshot desktop/mob
 xem tại `fe/test-results/hierarchy-*/`; fixture tổng hợp không thay accuracy test.
 Các test tự tạo database tạm, không dựng cây lên tài liệu người dùng.
 
+## Chỉnh tên, mục cha và cấp trong reader
+
+Bấm biểu tượng bút cạnh một node → nhập **Tên mục**, chọn **Mục cha** →
+**Lưu mục**. Root chỉ đổi tên; node khác chuyển được vào document/chapter/section.
+Cấp mới được tính từ cha, không có số cấp độc lập làm lệch quan hệ. Cả nhánh
+đi cùng; heading tối đa cấp 6, block nội dung tối đa cấp 7. Dropdown loại chính
+node, descendants, block leaf và lựa chọn làm vượt giới hạn cấp. API kiểm tra
+lại tất cả, không phụ thuộc việc frontend đã lọc.
+
+Tên là nhãn trong cây (1–512 ký tự, gộp khoảng trắng), không đổi filename,
+OCR/correction, content, bbox/span hoặc direct block IDs. Hủy/Escape trước khi
+lưu bỏ bản nháp. Chưa có kéo thả, sắp sibling riêng hoặc lịch sử undo cây.
+
+Khi chuyển nhánh, tính lại depth/rank và page range, đánh dấu rank nhánh là
+manual. Cập nhật order parent-first bằng DFS, giữ thứ tự sibling trước đó.
+Thứ tự đọc trong bản OCR không đổi. Node detail vẫn trả block cả nhánh theo
+thứ tự nguồn; có thể source của child nằm trước trang heading cha mới. Điều
+hướng ưu tiên block riêng của node nên vẫn tới đúng heading khi trường hợp này xảy ra.
+
+PATCH nhận đủ bốn trường:
+
+```json
+{
+  "title": "Tên mục đã chỉnh",
+  "parent_id": "<ID mục cha hoặc null cho root>",
+  "expected_source_fingerprint": "<source_fingerprint từ GET tree>",
+  "expected_tree_fingerprint": "<tree_fingerprint từ GET tree>"
+}
+```
+
+Response trả toàn bộ cây ready với `tree_revision`, `tree_fingerprint` và
+`has_manual_edits`. Token cấu trúc gồm revision và dữ liệu node, chống ghi đè
+kể cả tên đổi A→B→A. Edit có thay đổi tăng revision root; no-op/idempotent build
+giữ revision và chỉnh sửa. Document row lock, transaction và rollback giữ nguyên
+cây nếu flush lỗi. Node nguồn, token stale, vòng lặp, parent ngoài tài liệu và
+cấp quá sâu được kiểm tra trước khi chấp nhận. Tree stale/busy hoặc token cũ:
+409; parent/cycle/depth không hợp lệ: 422; node ngoài tài liệu với token hợp lệ: 404.
+
+Tab cũ lưu sẽ bị từ chối, giữ bản nháp trong biểu mẫu và có nút tải bản mới.
+Không tự retry PATCH. Source navigation cũng kiểm tra tree token, tránh mở theo
+cấu trúc đã bị tab khác thay đổi. Khi có chunk/generated feature tham chiếu cây,
+edit có thay đổi trả 409 cho đến khi có version handling của AI workspace.
+
+Sau khi source đổi, cây thủ công còn trong DB nhưng bị đánh dấu stale. Build
+mặc định không được xóa chỉnh sửa này. Reader giải thích việc thay tên/vị trí
+cũ và dùng nút **Dựng lại từ nguồn mới**; chỉ thao tác đó gửi
+`discard_manual_edits=true` cùng source token hiện tại. Chưa có tự chuyển chỉnh
+sửa sang một OCR snapshot mới. Chỉnh source qua editor block vẫn là luồng riêng.
+
+Migration **202612090002** thêm `edit_revision` mặc định 0, đã áp dụng/xác minh
+head trên database dự án. Không tự chỉnh node thật. Tổng **413 backend tests**
+và **19 Playwright tests** qua, lint/build qua; screenshot biểu mẫu desktop/mobile
+đã xem. 17 backend tests mới gồm đổi tên/move, page range/source closure, sáu cấp,
+cross-document, cycle, stale/ABA, no-op, explicit discard, dependency, rollback,
+migration giữ dữ liệu. Ba case UI mới kiểm tra reparent/reload, source đúng của
+heading sau move, conflict giữ draft và mobile rebuild không tự mất chỉnh sửa.
+
 ## Tiếp theo
 
-Chỉnh cấu trúc cây (parent/level/title), rồi chunking theo node để mở tóm tắt,
-câu hỏi và giải thích có dẫn nguồn. Metric hierarchy/GT và benchmark OCR tuần 5
+Chunking theo node và theo phiên bản nguồn/cây để mở tóm tắt, câu hỏi và giải
+thích có dẫn nguồn. Metric hierarchy/GT và benchmark OCR tuần 5
 tiếp tục song song; chưa đánh dấu hoàn tất các mục đánh giá này.

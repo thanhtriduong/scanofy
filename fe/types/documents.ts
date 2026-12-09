@@ -156,6 +156,9 @@ export type DocumentTree = {
   source_output_id: string | null;
   source_fingerprint: string;
   built_source_fingerprint: string | null;
+  tree_fingerprint: string | null;
+  tree_revision: number;
+  has_manual_edits: boolean;
   root_id: string | null;
   block_count: number;
   heading_count: number;
@@ -167,6 +170,14 @@ export type TreeNodeDetail = {
   node: DocumentTreeNode;
   source_fingerprint: string;
   source_output_id: string | null;
+  tree_fingerprint: string;
   source_block_ids: string[];
   source_blocks: DocumentPreviewBlock[];
+};
+
+export type TreeNodeUpdate = {
+  expected_source_fingerprint: string;
+  expected_tree_fingerprint: string;
+  title: string;
+  parent_id: string | null;
 };

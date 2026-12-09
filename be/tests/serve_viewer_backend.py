@@ -45,7 +45,8 @@ def main():
         geometry = json.loads((root / "fe/tests/fixtures/geometry.json").read_text(encoding="utf-8"))
         pdf = runtime / "tree.pdf"
         shutil.copyfile(root / "fe/tests/fixtures/geometry.pdf", pdf)
-        for name in ("viewer-tree-ui", "viewer-tree-race", "viewer-tree-build-conflict"):
+        for name in ("viewer-tree-ui", "viewer-tree-race", "viewer-tree-build-conflict",
+                     "viewer-tree-edit", "viewer-tree-edit-conflict", "viewer-tree-edit-source"):
             tree_doc = Document(id=name, filename="Giáo trình cây.pdf", file_type="pdf", storage_url=str(pdf), status="parsed")
             db.add(tree_doc)
             db.flush()

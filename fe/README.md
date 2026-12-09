@@ -41,5 +41,7 @@ See [viewer verification](../docs/VIEWER_VERIFICATION.md) for fixtures and scope
 Open a processed document and select **Dựng cây nội dung** in the reader's right
 panel (below the original on mobile). Expand branches or select a node to scroll
 to its source. Saved trees load on reopen; source changes offer **Cập nhật cây**.
-Tree creation does not rerun OCR. Requires backend migration `202612090001`.
+Select the pencil beside a node to rename it or choose a new parent; depth follows
+the parent and the entire branch moves together. Source text is unchanged.
+Tree creation does not rerun OCR. Requires backend migration `202612090002`.
 See [Hierarchy Builder](../docs/HIERARCHY_BUILDER.md) for snapshot rules and limits.

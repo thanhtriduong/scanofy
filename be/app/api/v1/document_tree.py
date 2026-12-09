@@ -5,8 +5,8 @@ from sqlalchemy.orm import Session
 from app.api.v1.documents import get_document_preview
 from app.db.session import get_db
 from app.models.document import Document
-from app.schemas.hierarchy import DocumentTreeRead, TreeBuildRequest, TreeNodeDetail
-from app.services.hierarchy import ordered_blocks, persist_tree, stored_nodes, tree_response
+from app.schemas.hierarchy import DocumentTreeRead, TreeBuildRequest, TreeNodeDetail, TreeNodeUpdate
+from app.services.hierarchy import ordered_blocks, persist_tree, stored_nodes, tree_response, update_node
 
 router = APIRouter(prefix="/documents", tags=["hierarchy"])
 
@@ -31,7 +31,7 @@ def build_tree(document_id: str, request: TreeBuildRequest, db: Session = Depend
     if not preview.blocks:
         raise HTTPException(status_code=409, detail="No source blocks available for a tree.")
     try:
-        nodes = persist_tree(db, preview)
+        nodes = persist_tree(db, preview, request.discard_manual_edits)
         result = tree_response(preview, nodes)
         db.commit()
     except ValueError as exc:
@@ -60,4 +60,34 @@ def get_tree_node(document_id: str, node_id: str, db: Session = Depends(get_db))
     source_ids = {bid for node in tree.nodes if node.id in descendants for bid in node.block_ids}
     blocks = [block for block in ordered_blocks(preview) if block.id in source_ids]
     return TreeNodeDetail(node=indexed[node_id], source_fingerprint=tree.source_fingerprint,
-        source_output_id=tree.source_output_id, source_block_ids=[b.id for b in blocks], source_blocks=blocks)
+        source_output_id=tree.source_output_id, tree_fingerprint=tree.tree_fingerprint,
+        source_block_ids=[b.id for b in blocks], source_blocks=blocks)
+
+
+@router.patch("/{document_id}/tree/nodes/{node_id}", response_model=DocumentTreeRead)
+def patch_tree_node(document_id: str, node_id: str, request: TreeNodeUpdate, db: Session = Depends(get_db)):
+    document = db.scalars(select(Document).where(Document.id == document_id).with_for_update()).first()
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    if document.status not in {"parsed", "completed"}:
+        raise HTTPException(status_code=409, detail="Document must finish processing before editing a tree.")
+    preview = get_document_preview(document_id, db)
+    nodes = stored_nodes(db, document_id)
+    tree = tree_response(preview, nodes)
+    if tree.status != "ready" or request.expected_source_fingerprint != tree.source_fingerprint:
+        raise HTTPException(status_code=409, detail="Source changed. Reload before editing the tree.")
+    if request.expected_tree_fingerprint != tree.tree_fingerprint:
+        raise HTTPException(status_code=409, detail="Tree changed. Reload before editing.")
+    if node_id not in {node.id for node in nodes}:
+        raise HTTPException(status_code=404, detail="Tree node not found in this document.")
+    try:
+        updated = update_node(db, preview, nodes, node_id, request.title, request.parent_id)
+        response = tree_response(preview, updated)
+        db.commit()
+        return response
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409 if "dependent" in str(exc) else 422, detail=str(exc)) from exc
+    except Exception:
+        db.rollback()
+        raise

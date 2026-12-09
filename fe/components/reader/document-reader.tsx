@@ -134,7 +134,8 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
         && (current.heading_level ?? null) === (block.heading_level ?? null);
     });
     if (!sameSource) throw new ApiError("Source changed", 409);
-    const target = detail.source_blocks[0];
+    const ownSource = new Set(detail.node.block_ids);
+    const target = detail.source_blocks.find((block) => ownSource.has(block.id)) ?? detail.source_blocks[0];
     if (!target) throw new Error("Mục này chưa có block nguồn để mở.");
     const type = target.corrected_block_type ?? target.block_type;
     setHiddenTypes((current) => { if (!current.has(type)) return current; const next = new Set(current); next.delete(type); return next; });

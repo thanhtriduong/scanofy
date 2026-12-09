@@ -8,6 +8,7 @@ import type {
   DocumentJob,
   DocumentTree,
   TreeNodeDetail,
+  TreeNodeUpdate,
 } from "@/types/documents";
 
 const API_BASE_URL = "/api/backend";
@@ -126,13 +127,19 @@ export async function getDocumentTree(id: string, signal?: AbortSignal): Promise
   return tree;
 }
 
-export function buildDocumentTree(id: string, fingerprint: string): Promise<DocumentTree> {
+export function buildDocumentTree(id: string, fingerprint: string, discardManualEdits = false): Promise<DocumentTree> {
   return request<DocumentTree>(`/documents/${id}/tree/build`, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ expected_source_fingerprint: fingerprint }),
+    body: JSON.stringify({ expected_source_fingerprint: fingerprint, discard_manual_edits: discardManualEdits }),
   });
 }
 
 export function getTreeNode(id: string, nodeId: string, signal?: AbortSignal): Promise<TreeNodeDetail> {
   return request<TreeNodeDetail>(`/documents/${id}/tree/nodes/${encodeURIComponent(nodeId)}`, { cache: "no-store", signal });
+}
+
+export function updateTreeNode(id: string, nodeId: string, update: TreeNodeUpdate): Promise<DocumentTree> {
+  return request<DocumentTree>(`/documents/${id}/tree/nodes/${encodeURIComponent(nodeId)}`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(update),
+  });
 }

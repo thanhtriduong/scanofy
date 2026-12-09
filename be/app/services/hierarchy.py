@@ -115,25 +115,41 @@ def tree_response(preview, nodes):
     warnings = []
     if ready and not any(n.heading_basis for n in nodes):
         warnings.append("no_headings_detected")
-    if ready and any(n.heading_basis and n.heading_basis != "engine_level" for n in nodes):
+    if ready and any(n.heading_basis and n.heading_basis not in {"engine_level", "manual"} for n in nodes):
         warnings.append("heuristic_heading_levels_need_review")
     return DocumentTreeRead(document_id=preview.document.id, status="ready" if ready else "stale" if nodes else "not_built",
         builder_version=VERSION, source_output_id=preview.parse_run_id, source_fingerprint=fingerprint,
         built_source_fingerprint=root.source_fingerprint if root else None, root_id=root.id if ready else None,
+        tree_fingerprint=tree_fingerprint(nodes) if ready else None,
+        tree_revision=(root.edit_revision or 0) if root else 0,
+        has_manual_edits=bool(root and root.edit_revision),
         block_count=len(preview.blocks), heading_count=sum(bool(n.heading_basis) for n in nodes) if ready else 0,
         nodes=[TreeNodeRead.model_validate(n) for n in nodes] if ready else [], warnings=warnings)
 
 
-def persist_tree(db: Session, preview):
+def tree_fingerprint(nodes):
+    fields = ("id", "parent_id", "node_type", "title", "content", "page_start", "page_end", "block_ids",
+              "level", "order_index", "heading_level", "heading_basis", "source_fingerprint", "builder_version")
+    data = [{**{field:getattr(node, field) for field in fields}, "edit_revision":node.edit_revision or 0}
+            for node in sorted(nodes, key=lambda n:n.order_index)]
+    return hashlib.sha256(json.dumps(data, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
+def has_dependents(db, document_id):
+    return any(db.scalars(select(model.id).join(DocumentTreeNode, model.node_id == DocumentTreeNode.id)
+        .where(DocumentTreeNode.document_id == document_id).limit(1)).first() is not None for model in (Chunk, GeneratedFeature))
+
+
+def persist_tree(db: Session, preview, discard_manual_edits=False):
     old = stored_nodes(db, preview.document.id)
-    if tree_response(preview, old).status == "ready":
+    current = tree_response(preview, old)
+    if current.status == "ready":
         return old
+    if current.has_manual_edits and not discard_manual_edits:
+        raise ValueError("Manual tree edits would be replaced. Confirm rebuilding from changed source.")
     # Do not silently destroy the source links of future chunks/generated work.
-    for model in (Chunk, GeneratedFeature):
-        linked = db.scalars(select(model.id).join(DocumentTreeNode, model.node_id == DocumentTreeNode.id)
-            .where(DocumentTreeNode.document_id == preview.document.id).limit(1)).first()
-        if linked is not None:
-            raise ValueError("Tree has dependent chunks or generated features; rebuilding requires explicit version handling.")
+    if has_dependents(db, preview.document.id):
+        raise ValueError("Tree has dependent chunks or generated features; rebuilding requires explicit version handling.")
     nodes = build_nodes(preview)
     db.execute(delete(DocumentTreeNode).where(DocumentTreeNode.document_id == preview.document.id))
     # Parent-first flush works with immediate FK checks on PostgreSQL and SQLite.
@@ -144,3 +160,76 @@ def persist_tree(db: Session, preview):
     if document is not None:
         db.expire(document, ["tree_nodes"])
     return nodes
+
+
+def update_node(db: Session, preview, nodes, node_id, title, parent_id):
+    indexed = {node.id:node for node in nodes}
+    current = indexed[node_id]
+    roots = [node for node in nodes if node.parent_id is None]
+    if len(roots) != 1:
+        raise ValueError("Tree must have one root.")
+    root = roots[0]
+    children = {}
+    for node in nodes:
+        children.setdefault(node.parent_id, []).append(node)
+    branch = set()
+    pending = [current]
+    while pending:
+        item = pending.pop()
+        if item.id in branch:
+            raise ValueError("Tree contains a cycle.")
+        branch.add(item.id)
+        pending.extend(children.get(item.id, []))
+    if current.id == root.id:
+        if parent_id is not None:
+            raise ValueError("Root cannot be moved.")
+        parent = None
+    else:
+        parent = indexed.get(parent_id)
+        if parent is None or parent.node_type == "block":
+            raise ValueError("Parent must be a chapter, section or document in this tree.")
+        if parent.id in branch:
+            raise ValueError("Cannot move a node into itself or a descendant.")
+    moved = parent_id != current.parent_id
+    delta = (parent.level + 1 - current.level) if parent else 0
+    for item in nodes:
+        if item.id in branch and item.level + delta > (7 if item.node_type == "block" else 6):
+            raise ValueError("Tree supports at most six heading levels and one content level.")
+    if title == current.title and not moved:
+        return nodes
+    if has_dependents(db, preview.document.id):
+        raise ValueError("Tree has dependent chunks or generated features; editing requires explicit version handling.")
+    current.title = title
+    current.parent_id = parent_id
+    if moved:
+        for item in nodes:
+            if item.id in branch:
+                item.level += delta
+                if item.node_type in {"chapter", "section"}:
+                    item.heading_level = item.level
+                    item.heading_basis = "manual"
+    # Recompute parent-first order, preserving existing sibling order rather than OCR text.
+    children = {}
+    for item in sorted(nodes, key=lambda n:n.order_index):
+        children.setdefault(item.parent_id, []).append(item)
+    ordered, pending = [], [root]
+    while pending:
+        item = pending.pop()
+        ordered.append(item)
+        pending.extend(reversed(children.get(item.id, [])))
+    if len(ordered) != len(nodes):
+        raise ValueError("Tree contains unreachable nodes.")
+    source = {b.id:b.page_number for b in preview.blocks}
+    for index, item in enumerate(ordered):
+        item.order_index = index
+        pages = [source[bid] for bid in item.block_ids or [] if bid in source]
+        item.page_start = min(pages) if pages else None
+        item.page_end = max(pages) if pages else None
+    for item in reversed(ordered[1:]):
+        ancestor = indexed[item.parent_id]
+        if item.page_start is not None:
+            ancestor.page_start = min(ancestor.page_start, item.page_start) if ancestor.page_start is not None else item.page_start
+            ancestor.page_end = max(ancestor.page_end, item.page_end) if ancestor.page_end is not None else item.page_end
+    root.edit_revision = (root.edit_revision or 0) + 1
+    db.flush()
+    return ordered
