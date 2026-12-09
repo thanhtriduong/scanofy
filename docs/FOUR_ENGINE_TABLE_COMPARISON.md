@@ -6,6 +6,12 @@ engine không được âm thầm biến thành báo cáo so sánh đủ bốn.
 
 ## Trạng thái hiện hành
 
+Cập nhật mới nhất: đã cài/verify Chandra Q4 CPU và inference hai trang thành công,
+2/2 bảng, F1 1.0000, cell CER 11.46%. Hiện **4/4 engine đã inference trên scope,
+3/4 scored**; Vintern chưa có prediction bảng hợp lệ. Chandra là variant Q4 cộng
+đồng, không phải checkpoint BF16/FP32 gốc. Report
+`ai/evaluation_runs/chandra-q4-table-pilot2-v1/final-v1/`; xem `CHANDRA_TABLE_PILOT2.md`.
+
 Cập nhật mới nhất: PaddleOCR table v1 đã chạy thật, trả 1/2 bảng; F1 micro 0.9804,
 cell CER 54.55% gồm bảng bị bỏ sót. Report
 `ai/evaluation_runs/paddle-table-pilot2-v3/combined-v1/comparison/` có 3/4 engine

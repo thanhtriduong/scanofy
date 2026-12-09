@@ -1,5 +1,9 @@
 # Chạy inference service cho Chandra và Vintern
 
+**Chandra CPU:** đã có variant GGUF Q4_K_M local, runtime llama.cpp CPU Windows
+được ghim checksum và smoke thật qua adapter. Xem [Chandra CPU](../../docs/CHANDRA_CPU.md).
+Đây là variant cộng đồng quantized, không phải weights BF16/FP32 gốc.
+
 **Cập nhật:** Vintern đã chạy được trên CPU Windows local, không cần GPU cho demo
 ảnh ngắn. Xem [hướng dẫn Vintern CPU đã kiểm chứng](VINTERN_CPU.md). Phần GPU bên
 dưới vẫn là recipe triển khai chưa được kiểm chứng trong dự án.

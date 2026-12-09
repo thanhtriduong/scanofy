@@ -29,7 +29,11 @@ Tài liệu đầu vào
 
 ## 2. Quyết định kỹ thuật đã thống nhất
 
-- Benchmark chính thức theo đề cương: **PaddleOCR, MinerU, Vintern-1B**.
+- Phạm vi đánh giá hiện tại gồm **PaddleOCR, MinerU, Vintern-1B và Chandra** theo
+  yêu cầu người dùng. Đề cương ban đầu tập trung ba engine đầu; mở rộng report
+  đủ bốn không tự hoàn thành pilot chính thức hoặc review độc lập.
+- Chandra local đã kiểm chứng là **OCR 2 Q4_K_M CPU**, bản GGUF cộng đồng có
+  projector F16; luôn ghi variant, không coi tương đương checkpoint BF16/FP32 gốc.
 - Chandra là engine chuyên biệt cho **chữ viết tay và ảnh có layout phức tạp**.
 - MinerU ưu tiên cho PDF/DOCX có text layer hoặc tài liệu số.
 - PaddleOCR ưu tiên cho scan và ảnh văn bản in.
@@ -80,7 +84,9 @@ Tài liệu đầu vào
 - [x] Docker Compose, backend và README cùng dùng `be/.env`.
 - [x] File Profiler v1 đo PDF page/text/image evidence, ảnh và DOCX; chữ viết tay chưa biết giữ null.
 - [x] MinerU 4 normalizer giữ Page/Block/Span và bbox 0–1 hợp lệ.
-- [x] Chandra service adapter/normalizer đã có; triển khai endpoint và model smoke thật còn chờ.
+- [x] Chandra service adapter/normalizer và runtime CPU Q4 local đã có; smoke
+  ảnh tổng hợp và hai trang bảng qua model thật. Endpoint kiểm chứng đã dừng,
+  cấu hình ứng dụng/live service vẫn opt-in. Xem `docs/CHANDRA_CPU.md`.
 - [x] PaddleOCR CPU adapter cho ảnh/PDF scan đã chạy thật; Vintern CPU local đã kiểm chứng model thật trên ảnh ngắn.
 - [x] Đã có backend unit/API tests và script kiểm tra toàn dự án.
 - [x] Có PDF.js viewer cuộn liên tục, block overlay và mục lục heading.
@@ -188,7 +194,8 @@ block có bbox; API trả dữ liệu đủ để vẽ overlay.
   - [x] Bốn ảnh dòng viết tay thật UIT-HWDB qua auto hint → Vintern CPU, DB/API/
     preview/artifact/delete; một reprocess manual qua. Có từ sai/thêm, chưa chấm accuracy.
     Xem `docs/HANDWRITING_SMOKE.md`.
-  - [ ] Chandra: triển khai endpoint và kiểm chứng model thật.
+  - [x] Chandra Q4 CPU: runtime local + endpoint tạm + smoke model thật và hai
+    trang bảng đã qua; variant ghi riêng, chưa có pilot viết tay độc lập.
   - [ ] Chạy ba engine chính trên cùng tập pilot, lưu kết quả và thời gian; smoke ngắn chưa thay thế benchmark.
 - [x] Thêm lựa chọn upload: tự động, văn bản in, chữ viết tay, hỗn hợp; chọn engine cụ thể và reprocess không upload lại.
 - [ ] Tiền xử lý ảnh: rotate, perspective correction, deskew, contrast, denoise.
@@ -207,7 +214,8 @@ block có bbox; API trả dữ liệu đủ để vẽ overlay.
   thấp PaddleOCR; lưu audit, dùng fallback đã chọn, giữ published snapshot nếu lỗi.
   Ngưỡng chưa hiệu chỉnh pilot. Xem `docs/QUALITY_GATE.md`.
 - [x] Normalize output bốn adapter về cùng schema; unit/HTTP fixture qua. Vintern
-  đã qua model thật trên chữ in ngắn và ảnh dòng viết tay; Chandra thật còn chờ.
+  đã qua model thật trên chữ in ngắn và ảnh dòng viết tay; Chandra Q4 đã qua
+  chữ in tổng hợp và hai trang bảng, chưa kiểm chứng pilot viết tay Chandra.
 - [x] Gắn `needs_review` và lý do cho thiếu geometry/type, confidence thấp và text
   bất đồng giữa primary bị gate reject với fallback; chưa có ensemble chủ động.
 
@@ -216,7 +224,7 @@ block có bbox; API trả dữ liệu đủ để vẽ overlay.
 không cung cấp; không tạo geometry giả. Viết tay hiện dựa vào hint người dùng.
 
 Mốc smoke CPU ba engine đã đạt; có thể triển khai viewer tuần 4. Checklist tuần 3
-đầy đủ vẫn chưa đóng vì Chandra thật, phần preprocessing còn lại và queue/page-region.
+đầy đủ vẫn chưa đóng vì pilot viết tay Chandra, phần preprocessing còn lại và queue/page-region.
 
 ## Tuần 4 - Interactive Document Viewer
 
@@ -302,6 +310,11 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
       bị bỏ sót. Model mới 15.66 MB trên D; 283 tests qua. Hiện 3/4 đã inference,
       2/4 scored; Chandra chưa được chuẩn bị theo người dùng, vẫn unavailable.
       Xem `docs/PADDLE_TABLE_PILOT2.md`; default OCR/API không đổi.
+    - [x] Chandra OCR 2 Q4_K_M CPU: tải/verify 3.74 GB GGUF + projector trên D,
+      runtime llama.cpp ghim checksum; smoke model thật qua adapter thành công.
+      Pilot 2/2 bảng, F1 1.0000/cell CER 11.46%; report ghi rõ variant Q4.
+      Hiện 4/4 engine đã inference, 3/4 scored, Vintern chưa có grid hợp lệ.
+      Xem `docs/CHANDRA_CPU.md` và `docs/CHANDRA_TABLE_PILOT2.md`.
 - [x] Annotation format v1 cho text theo trang, bbox 0–1 nullable, block type và
   reading order; validate file/ID/trang/hash. Chưa có annotation UI hoặc layout metrics.
 - [x] CER/WER evaluation harness với Unicode NFC, giữ dấu/case/punctuation,
@@ -415,7 +428,10 @@ Tuần 5 đã có scoring policy v1, GT v7 tám trang smoke và diagnostic trên
 năm trang. Ưu tiên tiếp theo là hoàn thiện GT/metric 12 trang còn lại và review
 độc lập trước benchmark chính thức. Academicpaper 18 và slide 35 đã bổ sung từng
 phần, vẫn pending do chữ nhỏ/mốc ngày nhòe. Đã có metric bảng prototype và reference
-textbook 45 và header exam 1; tiếp theo adapter/matching output engine thật.
+textbook 45 và header exam 1, cả bốn engine đã inference trên scope này; ba
+engine có điểm bảng, Vintern chưa có output bảng hợp lệ. Chandra là Q4 CPU.
+Ưu tiên tiếp theo quay về GT/metric công thức và review độc lập; không coi
+hai bảng là benchmark chính thức hoặc tiếp tục tuning model không giới hạn.
 Đã thử thêm một prompt literal nhưng regression; giữ prompt cũ và dừng mở thêm
 thí nghiệm Vintern trong batch này. Danh sách từng trang và thứ tự xử lý xem
 `docs/WEEK5_GT_WORKLIST.md`.
@@ -475,10 +491,10 @@ payload budget và partial diagnostics v1 đã triển khai, xem `docs/VISION_TR
 6. [ ] **AI workspace theo node.** Sau khi cây và source references ổn định,
    làm chunking, tóm tắt, sinh câu hỏi và giải thích có nguồn; tiếp đến dịch/xuất.
 
-Chandra model thật và tiền xử lý ảnh vẫn là việc chưa hoàn thành của tuần 3.
+Chandra Q4 đã có model thật; pilot viết tay và tiền xử lý ảnh còn thiếu ở tuần 3.
 Ưu tiên tiền xử lý theo lỗi đo được trên pilot; mọi phép deskew/perspective phải
-ánh xạ bbox về tài liệu gốc. Chandra cần hoàn thành để đóng nhánh chữ viết tay
-theo roadmap, nhưng không chặn việc đánh giá ba engine chính đã chạy CPU.
+ánh xạ bbox về tài liệu gốc. Cần kiểm chứng Chandra trên viết tay để đóng nhánh
+này; các lần smoke chữ in/bảng không thay thế phép đo đó.
 Durable queue, cancellation và recovery sau restart cần làm trước khi triển khai
 production; với demo CPU cần ưu tiên giới hạn concurrency và quan sát job lỗi.
 

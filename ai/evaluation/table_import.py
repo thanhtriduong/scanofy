@@ -182,6 +182,75 @@ def import_paddle_files(reference_path, raw_paths, output):
     return _import_files(reference_path,raw_paths,output,"paddleocr")
 
 
+class LayoutTables(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.tables=[]
+        self.parts=None
+        self.has_layout=False
+        self.has_table_label=False
+
+    def handle_starttag(self,tag,attrs):
+        if tag in {"div","p","h1","h2"}:
+            self.has_layout=True
+        if tag=="div" and (dict(attrs).get("data-label") or "").strip().casefold()=="table":
+            self.has_table_label=True
+        if tag=="table":
+            if self.parts is not None:
+                raise UnsupportedTable("Nested Chandra tables require separate handling.")
+            self.parts=[]
+        if self.parts is not None:
+            self.parts.append(self.get_starttag_text())
+
+    def handle_endtag(self,tag):
+        if self.parts is not None:
+            self.parts.append('</'+tag+'>')
+            if tag=="table":
+                self.tables.append(''.join(self.parts))
+                self.parts=None
+
+    def handle_data(self,data):
+        if self.parts is not None:
+            self.parts.append(data)
+
+    def handle_entityref(self,name):
+        self.handle_data('&'+name+';')
+
+    def handle_charref(self,name):
+        self.handle_data('&#'+name+';')
+
+
+def chandra_table(raw, *, document_id, page_number, table_id):
+    if not isinstance(raw,dict) or raw.get("schema")!="scanofy.vision.v1" or raw.get("engine")!="chandra":
+        raise UnsupportedTable("Unsupported Chandra raw schema.")
+    pages=raw.get("pages")
+    if not isinstance(pages,list):
+        raise UnsupportedTable("Chandra pages missing.")
+    matches=[p for p in pages if isinstance(p,dict) and p.get("page_number")==page_number]
+    if len(matches)!=1 or not isinstance(matches[0].get("response_text"),str):
+        raise UnsupportedTable("Chandra complete response missing or duplicate.")
+    text=matches[0]["response_text"]
+    if len(text)>2_000_000:
+        raise UnsupportedTable("Chandra HTML exceeds bound.")
+    parser=LayoutTables()
+    parser.feed(text)
+    parser.close()
+    if parser.parts is not None:
+        raise UnsupportedTable("Incomplete Chandra table markup.")
+    if not parser.tables:
+        if parser.has_layout and not parser.has_table_label:
+            return [],{"registration":"single_table_scope","detected_table_blocks":0}
+        raise UnsupportedTable("No explicit native HTML grid; no cells inferred from prose.")
+    if len(parser.tables)!=1:
+        raise UnsupportedTable("Multiple Chandra tables require region registration; none discarded.")
+    grid=html_grid(parser.tables[0],document_id=document_id,page_number=page_number,table_id=table_id)
+    return [grid],{"registration":"single_table_scope","detected_table_blocks":1,"raw_html_table_position":0}
+
+
+def import_chandra_files(reference_path, raw_paths, output):
+    return _import_files(reference_path,raw_paths,output,"chandra")
+
+
 def _import_files(reference_path, raw_paths, output, engine):
     """Bind saved raw output to sources using the adapter's captured fingerprint."""
     from .dataset import sha256
@@ -200,7 +269,11 @@ def _import_files(reference_path, raw_paths, output, engine):
     status = "completed"
     for path in raw_paths:
         raw = json.loads(path.read_text(encoding="utf-8"))
-        metadata = raw.get("_scanofy") if isinstance(raw, dict) and engine=="mineru" else None
+        metadata = raw.get("_scanofy") if isinstance(raw, dict) and engine in ("mineru","chandra") else None
+        if engine=="chandra" and isinstance(raw,dict):
+            details=raw.get("metadata")
+            if not isinstance(details,dict) or details.get("model")!="chandra-ocr-2-q4-k-m":
+                raise ValueError("This Chandra importer variant requires the explicit Q4 served-model alias.")
         if isinstance(raw,dict) and engine=="paddleocr":
             details=raw.get("metadata")
             if not isinstance(details,dict) or not isinstance(details.get("packages"),dict):
@@ -217,7 +290,7 @@ def _import_files(reference_path, raw_paths, output, engine):
         observation = {"document_id":table["document_id"],"raw_file":path.resolve().as_posix(),
             "raw_sha256":sha256(path),"source_sha256":digest,"source_version":metadata.get("source_version")}
         try:
-            converter=mineru_table if engine=="mineru" else paddle_table
+            converter={"mineru":mineru_table,"paddleocr":paddle_table,"chandra":chandra_table}[engine]
             grids, registration = converter(raw,document_id=table["document_id"],
                 page_number=table["page_number"],table_id=table["table_id"])
             tables.extend(grids)
@@ -234,7 +307,7 @@ def _import_files(reference_path, raw_paths, output, engine):
     entry = {"engine":engine,"status":status}
     if status == "completed":
         prediction_path = output/"predictions.json"
-        variant="mineru_html_v1" if engine=="mineru" else "paddleocr_table_v1"
+        variant={"mineru":"mineru_html_v1","paddleocr":"paddleocr_table_v1","chandra":"chandra_ocr2_q4_k_m_cpu"}[engine]
         prediction_path.write_bytes(json.dumps({"version":"scanofy.table-predictions.v1","engine":engine,
             "variant":variant,"tables":tables},ensure_ascii=False,indent=2).encode())
         entry.update(predictions_file=prediction_path.name,predictions_sha256=sha256(prediction_path),source_bindings=bindings)

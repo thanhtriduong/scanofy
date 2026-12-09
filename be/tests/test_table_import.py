@@ -183,3 +183,55 @@ def test_paddle_wrong_metadata_rejected_before_output(tmp_path):
     with pytest.raises(ValueError,match='metadata'):
         import_paddle_files(reference,[path],tmp_path/'out')
     assert not (tmp_path/'out').exists()
+
+
+def chandra_raw(html):
+    return {'schema':'scanofy.vision.v1','engine':'chandra','metadata':{'model':'chandra-ocr-2-q4-k-m'},
+        'pages':[{'page_number':1,'response_text':html}]}
+
+
+def test_chandra_layout_html_keeps_cells_and_entities():
+    from ai.evaluation.table_import import chandra_table
+    data=chandra_raw('<div data-label="Table"><table><tr><td>A &amp; B</td><td></td></tr></table></div>')
+    grids,_=chandra_table(data,document_id='doc1',page_number=1,table_id='t1')
+    assert grids[0]['cells'][0]['text']=='A & B'
+    assert grids[0]['cells'][1]['text']==''
+
+
+@pytest.mark.parametrize('html',[
+    'Only words, no explicit grid',
+    '<div data-label="Table">20 21</div>',
+    '<div><table><tr><td>A</td></tr>',
+    '<table><tr><td>A</td></tr></table><table><tr><td>B</td></tr></table>',
+    '<table><tr><td><table><tr><td>nested</td></tr></table></td></tr></table>',
+])
+def test_chandra_unsupported_html_not_inferred_or_selected(html):
+    from ai.evaluation.table_import import chandra_table
+    with pytest.raises(UnsupportedTable):
+        chandra_table(chandra_raw(html),document_id='doc1',page_number=1,table_id='t1')
+
+
+def test_chandra_native_layout_without_table_is_detection_miss():
+    from ai.evaluation.table_import import chandra_table
+    result,_=chandra_table(chandra_raw('<div data-label><p>No table detected</p></div>'),
+        document_id='doc1',page_number=1,table_id='t1')
+    assert result==[]
+
+
+def test_chandra_cli_requires_explicit_q4_identity(tmp_path,monkeypatch):
+    import json
+    from ai.evaluation.__main__ import main
+    from ai.evaluation.table_import import import_chandra_files
+    reference,path,mineru=saved_files(tmp_path)
+    data=chandra_raw('<div data-label="Table"><table><tr><td>20</td></tr></table></div>')
+    data['_scanofy']={**mineru['_scanofy'],'source_engine':'chandra','source_version':'chandra-ocr-2-q4-k-m'}
+    path.write_text(json.dumps(data),encoding='utf-8')
+    monkeypatch.setattr(sys,'argv',['eval','import-chandra-tables','--reference',str(reference),
+        '--raw-output',str(path),'--output',str(tmp_path/'out')])
+    assert main()==0
+    report=json.loads((tmp_path/'out/comparison/table-comparison.json').read_text(encoding='utf-8'))
+    assert report['engines'][3]['score']['variant']=='chandra_ocr2_q4_k_m_cpu'
+    data['metadata']['model']='chandra-original'
+    path.write_text(json.dumps(data),encoding='utf-8')
+    with pytest.raises(ValueError,match='Q4'):
+        import_chandra_files(reference,[path],tmp_path/'wrong-variant')

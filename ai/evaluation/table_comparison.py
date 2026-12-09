@@ -77,7 +77,8 @@ def compare_files(reference_path: Path, runs_path: Path, output: Path):
         coverage = f"{score['returned_reference_tables']}/{score['requested_tables']}" if score else "N/A"
         f1 = f"{score['structure']['f1']:.4f}" if score else "N/A"
         cer = f"{score['cell_text']['cer']:.2%}" if score and score['cell_text']['cer'] is not None else "N/A"
-        lines.append(f"| {row['engine']} | {row['status']} | {coverage} | {f1} | {cer} |")
+        label=f"{row['engine']} ({score['variant']})" if score else row['engine']
+        lines.append(f"| {label} | {row['status']} | {coverage} | {f1} | {cer} |")
     # Reasons remain in JSON as data; do not interpolate untrusted prose into Markdown.
     output.mkdir(parents=True, exist_ok=False)
     (output / "table-comparison.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

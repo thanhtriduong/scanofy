@@ -42,6 +42,7 @@ def test_all_four_score_same_reference_and_evidence_is_marked_synthetic(tmp_path
     assert result["run_kind"]=="synthetic"
     assert [row["engine"] for row in result["engines"]]==list(ENGINES)
     assert all(row["score"]["structure"]["f1"]==1 for row in result["engines"])
+    assert "chandra (chandra)" in (tmp_path/"out/report.md").read_text(encoding="utf-8")
     with pytest.raises(FileExistsError):
         compare_files(reference,runs,tmp_path/"out")
 
