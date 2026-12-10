@@ -5,6 +5,10 @@ phụ thuộc API sinh nội dung: **21 PASS, 1 FAIL, 6 BLOCKED, 0 NOT_RUN**. Đ
 nghiệm thu do agent thao tác trình duyệt và đối chiếu API/dữ liệu, chưa thay thế
 user testing hoặc duyệt chất lượng độc lập. Tuần 8 vẫn mở.
 
+**Cập nhật sau run này:** D-RECOVERY-001 đã sửa và U27 retest PASS ở run 02;
+xem [báo cáo recovery](JOB_RECOVERY_VERIFICATION_20261210.md). Các số liệu/trạng
+thái OPEN bên dưới là lịch sử run 01, giữ nguyên để truy vết.
+
 Ứng dụng: checkpoint `5399a1b`; pack/kịch bản: `7be77f6`.
 Không sửa source code ứng dụng, `.env`, dependency hoặc database người dùng
 trong lượt này. Các thay đổi correction/tree/delete chỉ tác động bản copy UAT.

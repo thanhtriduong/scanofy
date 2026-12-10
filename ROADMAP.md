@@ -456,8 +456,10 @@ hierarchy thật và pilot OCR tuần 5 không được suy thành hoàn tất.
 - [x] Chạy nghiệm thu agent-assisted trên tài liệu thật, môi trường riêng:
   bổ sung native PDF 12 trang; PaddleOCR/MinerU thật, 21 PASS / 1 FAIL / 6 BLOCKED.
   Không có request generation. Xem `docs/REAL_DOCUMENT_ACCEPTANCE_RUN_20261210.md`.
-- [ ] Sửa và retest **D-RECOVERY-001 (Major)**: restart lúc OCR khiến job bị kẹt
-  processing/running, retry 409; giữ published snapshot nhưng thiếu recovery.
+- [x] Sửa và retest **D-RECOVERY-001 (Major)**: job ownership lock, startup/periodic
+  recovery về failed/interrupted; browser retry 200 và PaddleOCR thật parsed.
+  Snapshot giữ nguyên, không thu hồi nhầm worker sống; single-host, chưa là queue.
+  Tích lũy 22 PASS / 6 BLOCKED API; xem `docs/JOB_RECOVERY_VERIFICATION_20261210.md`.
 
 - [ ] Mở rộng benchmark hướng tới 500-1.000 trang.
 - [ ] Hoàn thiện báo cáo CER/WER giữa ba engine chính.
@@ -592,6 +594,14 @@ production; với demo CPU cần ưu tiên giới hạn concurrency và quan sá
 ## 8. Nhật ký tiến độ
 
 ### Tuần hiện tại
+
+- Recovery ngày 10/12/2026: đóng D-RECOVERY-001 bằng job lock từ trước CPU wait,
+  startup/periodic sweep, dispatch grace và terminal/duplicate guard. Retest run 02
+  trên clone giữ nguyên bằng chứng run 01: API process thứ hai không fail nhầm job
+  sống; ngắt worker, recovery interrupted, restart/retry UI 200 và PaddleOCR thật
+  parsed 39 block. 493 backend tests, 38 browser tests, lint/typecheck/build qua; không đổi
+  schema/API/dependencies. API thật vẫn chờ, 0 generation requests. Chưa đóng GT,
+  user sign-off hoặc queue production; xem `docs/JOB_RECOVERY_VERIFICATION_20261210.md`.
 
 - Nghiệm thu thật ngày 10/12/2026, sau bước chuẩn bị: sáu input UAT copy, gồm
   native PDF 12 trang tìm thấy trong storage local; không sửa nguồn/DB người dùng.

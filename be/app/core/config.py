@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     max_upload_size_mb: int = 50
     cpu_max_concurrent_jobs: int = Field(default=1, ge=1, le=8)
     worker_lock_dir: Path = Path("storage/worker_locks")
+    job_recovery_interval_seconds: float = Field(default=5, ge=1, le=300)
+    job_recovery_queued_grace_seconds: int = Field(default=30, ge=5, le=600)
     engine_probe_timeout_seconds: float = Field(default=2, gt=0, le=10)
     # Text generation is opt-in and separate from OCR workers.
     summary_enabled: bool = False

@@ -17,7 +17,8 @@ from app.services.file_profiler import FileProfiler
 from app.services.engine_orchestrator import EngineOrchestrator, default_orchestrator
 from app.schemas.processing import ProcessingOptions
 from app.core.config import get_settings
-from app.services.cpu_slots import cpu_slot
+from app.services.cpu_slots import cpu_slot, try_task_lock
+from app.services.job_recovery import job_lock_key, job_lock_root
 from app.services.quality_gate import evaluate_quality
 
 
@@ -30,7 +31,7 @@ class DocumentProcessingService:
     def run_pipeline(self, document_id: str, job_id: str, file_path: Path) -> None:
         job = self.db.get(DocumentJob, job_id)
         document = self.db.get(Document, document_id)
-        if job is None or document is None:
+        if job is None or document is None or job.document_id != document_id or job.status != "queued":
             return
 
         try:
@@ -237,10 +238,15 @@ class DocumentProcessingService:
 def run_document_processing(document_id: str, job_id: str, file_path: str) -> None:
     settings = get_settings()
     root = settings._resolve_workspace_path(settings.worker_lock_dir)
-    # Waiting jobs remain queued and hold no database session/connection.
-    with cpu_slot(root, settings.cpu_max_concurrent_jobs):
-        db = SessionLocal()
-        try:
-            DocumentProcessingService(db).run_pipeline(document_id, job_id, Path(file_path))
-        finally:
-            db.close()
+    # Ownership includes queue wait. Duplicated/stale BackgroundTasks must not
+    # run inference twice; terminal status is checked again inside the lock.
+    with try_task_lock(job_lock_root(root), job_lock_key(job_id)) as owned:
+        if not owned:
+            return
+        # Waiting jobs remain queued and hold no database session/connection.
+        with cpu_slot(root, settings.cpu_max_concurrent_jobs):
+            db = SessionLocal()
+            try:
+                DocumentProcessingService(db).run_pipeline(document_id, job_id, Path(file_path))
+            finally:
+                db.close()

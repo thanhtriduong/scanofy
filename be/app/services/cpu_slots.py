@@ -3,7 +3,7 @@
 Files remain on disk; the OS releases their locks when a process exits.
 This provides admission control, not a durable queue or restart recovery.
 """
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import errno
 import os
 from pathlib import Path
@@ -35,8 +35,14 @@ def try_task_lock(root: Path, key: str):
     """Nonblocking admission for a caller-supplied hex task digest on this host."""
     if len(key) != 64 or any(char not in "0123456789abcdef" for char in key):
         raise ValueError("Task key must be a SHA-256 digest.")
-    root.mkdir(parents=True, exist_ok=True)
-    with (root / f"{key}.lock").open("a+b") as handle:
+    with _try_file_lock(root / f"{key}.lock") as acquired:
+        yield acquired
+
+
+@contextmanager
+def _try_file_lock(path: Path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+b") as handle:
         if os.fstat(handle.fileno()).st_size == 0:
             handle.write(b"0")
             handle.flush()
@@ -51,6 +57,23 @@ def try_task_lock(root: Path, key: str):
             yield True
         finally:
             _unlock(handle)
+
+
+@contextmanager
+def try_cpu_idle(root: Path, limit: int):
+    """Hold every slot without waiting, including slots used by older workers.
+
+    Recovery must not mistake a pre-ownership-lock worker for an abandoned job.
+    All API processes on this host must share root and the same slot limit.
+    """
+    if limit < 1:
+        raise ValueError("CPU slot limit must be positive.")
+    with ExitStack() as stack:
+        for index in range(limit):
+            if not stack.enter_context(_try_file_lock(root / f"slot-{index}.lock")):
+                yield False
+                return
+        yield True
 
 
 @contextmanager

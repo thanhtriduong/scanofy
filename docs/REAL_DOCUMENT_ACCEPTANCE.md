@@ -6,6 +6,8 @@ Phạm vi lần này: chuẩn bị dữ liệu và kịch bản, **chưa chạy 
 **21 PASS / 1 FAIL Major / 6 BLOCKED**, có bổ sung native PDF R06. Xem
 [báo cáo thực hiện 10/12/2026](REAL_DOCUMENT_ACCEPTANCE_RUN_20261210.md);
 trạng thái MISSING/NOT_RUN bên dưới chỉ mô tả pack ban đầu.
+U27 sau đó đã sửa và retest PASS; kết quả tích lũy **22 PASS / 6 BLOCKED**,
+xem [recovery verification](JOB_RECOVERY_VERIFICATION_20261210.md).
 Các lượt 480 backend/38 browser tests trong [báo cáo trước](WEEK6_7_VERIFICATION.md)
 là automated regression, không thay nghiệm thu trên các file thật dưới đây.
 
