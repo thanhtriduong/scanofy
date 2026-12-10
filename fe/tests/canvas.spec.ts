@@ -52,7 +52,7 @@ test("canvas: real excerpt placement, zoom-correct dragging, undo, persistence a
   await page.screenshot({path:info.outputPath("canvas-source-light.png"),fullPage:true,animations:"disabled"});
   await page.getByRole("button",{name:"← Quay lại canvas",exact:true}).click();await expect(card).toBeFocused();
   await page.locator("html").evaluate(el=>el.setAttribute("data-theme","dark"));
-  await expect(canvas(page).locator('.canvas-categories [aria-pressed="true"]')).toHaveCSS("background-color","rgb(28, 39, 70)");
+  await expect(canvas(page).locator('.canvas-categories [aria-pressed="true"]')).toHaveCSS("border-bottom-color","rgb(138, 164, 255)");
   await page.screenshot({path:info.outputPath("canvas-dark.png"),fullPage:true,animations:"disabled"});
   const previewRoute=`**/documents/${id}/preview`;
   await page.route(previewRoute,async route=>{const response=await route.fetch();const data=await response.json();await route.fulfill({response,json:{...data,parse_run_id:"replaced-output"}});});
@@ -77,6 +77,17 @@ test("canvas: actual saved summary and learning results keep citations after exc
   await expect(page.locator(`[data-block-id="${id}-body"]`)).toHaveAttribute("aria-pressed","true");
   await page.getByRole("button",{name:"Đưa đoạn lên canvas",exact:true}).click();
   await expect(page.locator(".canvas-source-edge")).toHaveCount(1);
+  await canvas(page).getByRole("button",{name:"Vừa khung canvas",exact:true}).click();
+  const anchors=await page.evaluate((id)=>{
+    const path=document.querySelector<SVGPathElement>(".canvas-source-edge")!;
+    const start=path.getPointAtLength(0).matrixTransform(path.getScreenCTM()!);
+    const end=path.getPointAtLength(path.getTotalLength()).matrixTransform(path.getScreenCTM()!);
+    const from=document.querySelector(`[data-canvas-card="block:${id}-body"]`)!.getBoundingClientRect();
+    const to=document.querySelector('[data-canvas-card^="summary:"]')!.getBoundingClientRect();
+    return {source:Math.min(Math.abs(start.x-from.left),Math.abs(start.x-from.right)),result:Math.min(Math.abs(end.x-to.left),Math.abs(end.x-to.right))};
+  },id);
+  expect(anchors.source).toBeLessThan(1);expect(anchors.result).toBeLessThan(1);
+  await page.screenshot({path:info.outputPath("canvas-linked-source-light.png"),fullPage:true,animations:"disabled"});
   const excerpt=page.locator(`[data-canvas-card="block:${id}-body"]`);await excerpt.focus();await page.keyboard.press("Delete");await expect(excerpt).toHaveCount(0);
   await card.getByRole("button",{name:"Mở đầy đủ",exact:true}).click();
   await page.getByRole("dialog",{name:"Nội dung đối tượng",exact:true}).getByRole("button",{name:"Xem nguồn · Trang 3",exact:true}).click();
@@ -98,9 +109,9 @@ test("canvas: actual saved summary and learning results keep citations after exc
   await page.screenshot({path:info.outputPath("canvas-results-light.png"),fullPage:true,animations:"disabled"});
   await card.locator("header").click({modifiers:["Shift"]});
   await canvas(page).getByRole("button",{name:"Nối liên quan",exact:true}).click();
-  await expect(page.locator(".canvas-edges path:not(.canvas-source-edge)")).toHaveCount(1);
+  await expect(page.locator(".canvas-relation-edge")).toHaveCount(1);
   await canvas(page).getByRole("button",{name:"Bỏ liên quan",exact:true}).click();
-  await expect(page.locator(".canvas-edges path:not(.canvas-source-edge)")).toHaveCount(0);
+  await expect(page.locator(".canvas-relation-edge")).toHaveCount(0);
   const nodeRoute=new RegExp(`/documents/${id}/tree/nodes/[^/]+$`);
   await page.route(nodeRoute,async route=>{const response=await route.fetch();const data=await response.json();await route.fulfill({response,json:{...data,tree_fingerprint:"changed-tree"}});});
   await card.getByRole("button",{name:"Xem nguồn",exact:true}).click();
@@ -166,4 +177,33 @@ test("canvas: switching views retains an unsaved tree editor and avoids domain w
   await page.getByRole("button",{name:"Canvas",exact:true}).click();await expect(canvas(page)).toBeVisible();
   await page.setViewportSize({width:390,height:844});await page.getByRole("button",{name:"Trình đọc",exact:true}).click();await openInspector(page);
   await expect(input).toHaveValue("Bản nháp giữ lại");expect(writes).toBe(0);
+});
+
+test("canvas: prototype composition fills the workspace with compact chrome, natural cards and inline sources",async({page},info)=>{
+  await page.setViewportSize({width:1440,height:1000});await openCanvas(page,"viewer-canvas-ui");
+  await expect(page.locator(".app-sidebar")).toBeHidden();
+  await expect(page.locator(".reader-processing-tools")).toBeHidden();
+  const geometry=await page.locator(".workspace-header,.canvas-topbar,.canvas-catalog,.canvas-viewport").evaluateAll(elements=>elements.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};}));
+  expect(geometry[0]).toMatchObject({x:0,y:0,width:1440,height:54});
+  expect(geometry[1].height).toBe(46);
+  expect(geometry[2]).toMatchObject({x:0,y:100,width:278});
+  expect(geometry[3]).toMatchObject({x:278,y:100,width:1162,height:874});
+  await expect(page.locator(".canvas-topbar .canvas-selection")).toHaveCount(1);
+  await expect(page.locator(".canvas-viewport .canvas-selection")).toHaveCount(0);
+  const row=canvas(page).locator(".canvas-catalog-row").filter({hasText:"Nội dung mục khái niệm"});await row.getByRole("button",{name:"Thêm",exact:true}).click();
+  const card=page.locator('[data-canvas-card="block:viewer-canvas-ui-body"]');
+  await expect(card.locator("h2")).toHaveText("Nội dung mục khái niệm");
+  expect(await card.evaluate(el=>el.getBoundingClientRect().height)).toBeLessThan(230);
+  await expect(card.getByRole("button",{name:"Xem nguồn",exact:true})).toContainText("Tr. 3");
+  await expect(card).toHaveCSS("width","310px");
+  await page.screenshot({path:info.outputPath("canvas-prototype-aligned-light.png"),fullPage:true,animations:"disabled"});
+  await page.getByRole("button",{name:"Đổi giao diện sáng tối",exact:true}).click();
+  await expect(card).toHaveCSS("background-color","rgb(36, 36, 36)");
+  await page.screenshot({path:info.outputPath("canvas-prototype-aligned-dark.png"),fullPage:true,animations:"disabled"});
+  await page.setViewportSize({width:390,height:844});
+  await canvas(page).getByRole("button",{name:"Đóng danh mục",exact:true}).click();
+  await canvas(page).getByRole("button",{name:"Vừa khung canvas",exact:true}).click();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await expect(card).toHaveCSS("width","300px");
+  await page.screenshot({path:info.outputPath("canvas-prototype-aligned-mobile.png"),fullPage:true,animations:"disabled"});
 });

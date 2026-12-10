@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, ArrowLeft, BookOpen, FileText, LayoutDashboard, LoaderCircle } from "lucide-react";
+import { AlertCircle, ArrowLeft, BookOpen, FileText, LayoutDashboard, LoaderCircle, Moon, X } from "lucide-react";
 
 import { DocumentContextPanel } from "@/components/reader/document-context-panel";
 import { InspectorFrame } from "@/components/reader/inspector-frame";
@@ -197,17 +197,18 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
   return (
     <CanvasPlacementContext.Provider value={result => {
       setWorkspaceView("canvas"); setCanvasSource(false); canvas.current?.placeResult(result);
-    }}><div className="application-shell reader-shell min-h-screen bg-background">
+    }}><div className="application-shell reader-shell min-h-screen bg-background" data-workspace-view={workspaceView === "canvas" && ready ? "canvas" : "reader"}>
       <AppSidebar />
       <div className="min-w-0">
         <header className="workspace-header sticky top-0 z-30 flex min-h-14 flex-wrap items-center gap-3 border-b border-border bg-background px-4 py-3 sm:px-6">
           <Link
             href="/"
             aria-label="Quay lại thư viện"
-            className="grid h-9 w-9 shrink-0 place-items-center scanofy-control border border-border text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+            className="reader-back grid h-9 w-9 shrink-0 place-items-center scanofy-control border border-border text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
+          <Link href="/" className="canvas-brand" aria-label="Scanofy — Thư viện"><span>S</span>Scanofy</Link>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-sm font-semibold" title={preview.document.filename}>
               {preview.document.filename}
@@ -219,20 +220,24 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
             <button type="button" aria-label="Canvas" aria-pressed={workspaceView === "canvas"} onClick={() => { setWorkspaceView("canvas"); setCanvasSource(false); }}><LayoutDashboard size={17} className="reader-mode-icon" aria-hidden="true"/><span>Canvas</span></button>
           </div>}
           <StatusBadge status={preview.document.status} />
+          {workspaceView === "canvas" && ready && <button type="button" className="canvas-theme" aria-label="Đổi giao diện sáng tối" onClick={() => {
+            document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+            window.dispatchEvent(new Event("scanofy-theme"));
+          }}><Moon size={16} aria-hidden="true"/></button>}
         </header>
 
-        <ProcessingTools document={preview.document} onQueued={() => {
+        <div className="reader-processing-tools"><ProcessingTools document={preview.document} onQueued={() => {
           setPreview((current) => current ? { ...current, document: { ...current.document, status: "uploaded" } } : current);
           setProcessingError(null);
           setSelectedBlockId(null);
-        }} />
+        }} /></div>
         <main id="main-content" tabIndex={-1} className={`canvas-workspace ${workspaceView === "canvas" && ready ? "is-canvas" : ""}`}>
         {ready && <DocumentCanvas key={previewVersion(preview)} ref={canvas} preview={preview} snapshot={previewVersion(preview)} active={workspaceView === "canvas"}
           onReader={() => setWorkspaceView("reader")}
           onSource={(detail, blockId) => { navigateToTreeSource(detail, blockId); setCanvasSource(true); }}
           onBlockSource={block => { setHiddenTypes(types => { const next=new Set(types); next.delete(block.corrected_block_type ?? block.block_type); return next; }); setShowGeometry(true); navigateToBlock(block); setCanvasSource(true); }} />}
         <div className="workspace-reader-host" hidden={workspaceView === "canvas" && ready && !canvasSource}>
-        {workspaceView === "canvas" && ready && <button type="button" className="canvas-source-close" onClick={() => { setCanvasSource(false); canvas.current?.focus(); }}>← Quay lại canvas</button>}
+        {workspaceView === "canvas" && ready && <button type="button" aria-label="← Quay lại canvas" className="canvas-source-close" onClick={() => { setCanvasSource(false); canvas.current?.focus(); }}><span><small>Liên kết nguồn</small>Tài liệu gốc</span><X size={18} aria-hidden="true"/></button>}
         <div tabIndex={-1} className="reader-layout">
           <section className="reader-source min-w-0 bg-surface p-3 sm:p-5" aria-label="Tài liệu gốc">
             <div className="mb-3 flex items-center justify-between gap-3">
@@ -264,6 +269,7 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
             {isPdf ? (
               <PdfDocumentViewer
                 active={workspaceView === "reader" || canvasSource}
+                preserveSourceSelection={workspaceView === "canvas" && canvasSource}
                 fileUrl={fileUrl}
                 filename={preview.document.filename}
                 pageNumber={pageNumber}

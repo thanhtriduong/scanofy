@@ -1,0 +1,42 @@
+{
+  "stats": {
+    "startTime": "2026-12-10T18:29:30.750Z",
+    "duration": 27615.499,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "file": "canvas.spec.ts",
+      "title": "canvas: real excerpt placement, zoom-correct dragging, undo, persistence and exact PDF source",
+      "passed": true
+    },
+    {
+      "file": "canvas.spec.ts",
+      "title": "canvas: actual saved summary and learning results keep citations after excerpt removal and reload",
+      "passed": true
+    },
+    {
+      "file": "canvas.spec.ts",
+      "title": "canvas: native drop, keyboard alternatives, touch layout and storage failures",
+      "passed": true
+    },
+    {
+      "file": "canvas.spec.ts",
+      "title": "canvas: source changes reject saved placements; corrupt metadata cannot crash the reader",
+      "passed": true
+    },
+    {
+      "file": "canvas.spec.ts",
+      "title": "canvas: switching views retains an unsaved tree editor and avoids domain writes",
+      "passed": true
+    },
+    {
+      "file": "canvas.spec.ts",
+      "title": "canvas: prototype composition fills the workspace with compact chrome, natural cards and inline sources",
+      "passed": true
+    }
+  ]
+}

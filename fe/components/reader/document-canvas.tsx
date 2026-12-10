@@ -1,8 +1,8 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
-import { Plus, Minus, Scan, Undo2, Redo2, BookOpen, X, GripHorizontal, PanelLeft, Link2, Hand } from "lucide-react";
+import { Plus, Minus, Scan, Undo2, Redo2, BookOpen, X, Quote, FileText, PanelLeft, Link2, Hand, MousePointer2, ArrowUpRight } from "lucide-react";
 import { getDocumentPreview, getDocumentTree, getNodeLearning, getNodeSummaries, getTreeNode } from "@/lib/api";
 import type { DocumentPreviewBlock, DocumentPreviewResponse, DocumentTree, TreeNodeDetail } from "@/types/documents";
 import type { CanvasResult } from "./canvas-result-action";
@@ -15,8 +15,11 @@ type Props = { preview: DocumentPreviewResponse; snapshot: string; active: boole
 const labels: Record<string,string> = { summary: "Tóm tắt", translation: "Bản dịch", multiple_choice: "Trắc nghiệm", essay: "Tự luận", explanation: "Giải thích", flashcards: "Flashcards" };
 const resultRef = (r: CanvasResult): CanvasRef => ({ kind: "kind" in r ? "learning" : "summary", id: r.id, nodeId: r.node_id });
 const content = (r: CanvasResult) => "items" in r ? r.items.map(i => `${i.prompt}\n${i.options.map((v,n) => `${String.fromCharCode(65+n)}. ${v}`).join("\n")}\n${i.correct_option!==null?`Đáp án: ${String.fromCharCode(65+i.correct_option)}\n`:""}${i.answer}`).join("\n\n") : r.points.map(p => p.text).join("\n\n");
+function subscribeCardWidth(callback:()=>void){const query=window.matchMedia("(max-width:767px)");query.addEventListener("change",callback);return()=>query.removeEventListener("change",callback);}
+function cardWidthSnapshot(){return window.matchMedia("(max-width:767px)").matches?300:310;}
 
 export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentCanvas({ preview, snapshot, active, onSource, onBlockSource, onReader }, handle) {
+  const cardWidth=useSyncExternalStore(subscribeCardWidth,cardWidthSnapshot,()=>310);
   const [board, setBoard] = useState<Board>(EMPTY_BOARD);
   const [camera, setCamera] = useState<Camera>(INITIAL_CAMERA);
   const [past, setPast] = useState<Board[]>([]);
@@ -62,9 +65,10 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
   function frame(items = currentBoard.current.items) {
     if (!items.length || !area.current) { setCamera(INITIAL_CAMERA); return; }
     const minX = Math.min(...items.map(i=>i.x)), minY = Math.min(...items.map(i=>i.y));
-    const w = Math.max(...items.map(i=>i.x+300))-minX, h = Math.max(...items.map(i=>i.y+(i.collapsed?100:280)))-minY;
+    const rendered = new Map(Array.from(area.current.querySelectorAll<HTMLElement>("[data-canvas-card]")).map(el=>[el.dataset.canvasCard,el.offsetHeight]));
+    const w = Math.max(...items.map(i=>i.x+cardWidth))-minX, h = Math.max(...items.map(i=>i.y+(rendered.get(refKey(i.ref))??(i.collapsed?100:260))))-minY;
     const { width, height } = area.current.getBoundingClientRect();
-    const zoom = Math.min(1.2, Math.max(.05, Math.min((width-64)/w,(height-64)/h)));
+    const zoom = Math.min(1, Math.max(.05, Math.min((width-64)/w,(height-64)/h)));
     setCamera({ x: (width-w*zoom)/2-minX*zoom, y:(height-h*zoom)/2-minY*zoom, zoom });
   }
   function place(ref: CanvasRef) {
@@ -76,7 +80,7 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
     const item: Placement = { ref, x: ((bounds?.width || 600)/2-camera.x)/camera.zoom-150, y: ((bounds?.height || 500)/2-camera.y)/camera.zoom-120, collapsed: false };
     if(currentBoard.current.items.some(p=>Math.abs(p.x-item.x)<320&&Math.abs(p.y-item.y)<300))item.x=Math.max(...currentBoard.current.items.map(p=>p.x+340));
     const items=[...currentBoard.current.items,item];
-    commit({ ...currentBoard.current, items }); setSelected([key]); setMessage("Đã thêm vào canvas. Nguồn được giữ nguyên.");frame(items); focus(key);
+    commit({ ...currentBoard.current, items }); setSelected([key]); setMessage("Đã thêm vào canvas. Nguồn được giữ nguyên.");requestAnimationFrame(()=>frame(items)); focus(key);
   }
   useImperativeHandle(handle, () => ({
     placeResult(result) { if (result.document_id !== preview.document.id) return; setNodeId(result.node_id);setResults(r=>({...r,[refKey(resultRef(result))]:result})); requestAnimationFrame(()=>{if(alive.current)place(resultRef(result));}); },
@@ -162,7 +166,7 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
   function blockFor(ref: CanvasRef) { const entry=blockIndex.get(ref.id);return ref.kind==="block"&&entry?.version===ref.version?entry.block:undefined; }
   function object(ref: CanvasRef) {
     const block = blockFor(ref), result = results[refKey(ref)];
-    if (block) return { title:`Đoạn trích · Trang ${block.page_number}`,text:block.corrected_text??block.text??"",block,result:undefined };
+    if (block) { const text=block.corrected_text??block.text??"";return { title:text.split(/\r?\n/).find(line=>line.trim())?.replace(/^[#*\s]+/,"").slice(0,80)||`Đoạn trích · Trang ${block.page_number}`,text,block,result:undefined }; }
     if (ref.kind!=="block" && result) return { title:`${labels["kind" in result?result.kind:"summary"]} · ${result.node_title}`,text:content(result),block:undefined,result };
     return { title: loading?"Đang xác minh đối tượng…":"Đối tượng chưa khả dụng",text:"Nguồn đã thay đổi hoặc kết quả chưa tải được. Thử tải lại kết quả; có thể dỡ đối tượng khỏi canvas.",block:undefined,result:undefined };
   }
@@ -237,26 +241,43 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
   const selectedItem=board.items.find(p=>refKey(p.ref)===menu);
   const readingObject=reading?object(reading):null;
   const related=selected.length===2&&board.links.some(l=>l.every(k=>selected.includes(k)));
+  const edges:{id:string;from:Placement;to:Placement;source:boolean}[]=[];
+  for(const to of board.items){
+    const result=results[refKey(to.ref)];if(!result?.is_current)continue;
+    const ids=new Set(result.points.flatMap(point=>point.citations.map(c=>c.block_id)));
+    for(const from of board.items)if(from.ref.kind==="block"&&ids.has(from.ref.id)&&blockFor(from.ref))edges.push({id:`source:${refKey(from.ref)}:${refKey(to.ref)}`,from,to,source:true});
+  }
+  for(const [a,b] of board.links){const from=board.items.find(p=>refKey(p.ref)===a),to=board.items.find(p=>refKey(p.ref)===b);if(from&&to)edges.push({id:`relation:${a}:${b}`,from,to,source:false});}
+  function toggleRelated(){commit({...board,links:related?board.links.filter(l=>!l.every(k=>selected.includes(k))):[...board.links,[selected[0],selected[1]]]});}
   return <section className="document-canvas" aria-label="Canvas tài liệu" hidden={!active} onKeyDown={keys} onKeyUp={e=>{if(e.code==="Space")spacePan.current=false;}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))spacePan.current=false;}}>
     <div className="canvas-topbar">
       <button type="button" aria-label="Nguồn và kết quả" aria-expanded={catalog} onClick={()=>setCatalog(!catalog)}><PanelLeft size={17}/><span>Nguồn & kết quả</span></button>
-      <span className="canvas-topbar-title">Bàn làm việc <span className="text-muted-foreground">· {board.items.length} đối tượng</span></span>
+      <span className="canvas-tool-divider"/>
+      <button type="button" aria-label="Chọn khối" aria-pressed={!handMode} onClick={()=>setHandMode(false)}><MousePointer2 size={17}/></button>
+      <button type="button" aria-label="Công cụ bàn tay" aria-pressed={handMode} onClick={()=>setHandMode(!handMode)}><Hand size={17}/></button>
+      <span className="canvas-tool-divider"/>
       <button type="button" disabled={!past.length} onClick={undo} aria-label="Hoàn tác bố cục"><Undo2 size={17}/></button>
       <button type="button" disabled={!future.length} onClick={redo} aria-label="Làm lại bố cục"><Redo2 size={17}/></button>
-      <button type="button" aria-label="Công cụ bàn tay" aria-pressed={handMode} onClick={()=>setHandMode(!handMode)}><Hand size={17}/></button>
-      <button type="button" onClick={onReader}><BookOpen size={17}/><span>Đọc & tác vụ AI</span></button>
+      <div className="canvas-selection" role="group" aria-label="Vùng chọn canvas"><span>{selected.length?`${selected.length} đã chọn`:"Chọn một khối để thao tác"}</span>
+        <button type="button" disabled={!selected.length} onClick={()=>frame(board.items.filter(p=>selected.includes(refKey(p.ref))))}>Vừa vùng chọn</button>
+        <button type="button" disabled={selected.length!==2||(!related&&board.links.length>=300)} onClick={toggleRelated}><Link2 size={15}/>{related?"Bỏ liên quan":"Nối liên quan"}</button>
+        <button type="button" disabled={!selected.length} onClick={remove}>Dỡ</button>
+      </div>
+      <button type="button" className="canvas-reader-action" aria-label="Đọc & tác vụ AI" onClick={onReader}><BookOpen size={16} aria-hidden="true"/><span>Đọc & tác vụ AI</span></button>
     </div>
     <div className="canvas-body">
       {catalog&&<aside className="canvas-catalog" aria-label="Danh mục canvas">
-        <div className="canvas-categories" role="group" aria-label="Loại đối tượng">{([["blocks","Đoạn trích"],["results","Kết quả AI"],["board","Trên canvas"]] as const).map(([key,label])=><button type="button" key={key} aria-pressed={category===key} onClick={()=>setCategory(key)}>{label}</button>)}</div>
+        <header className="canvas-panel-heading"><strong>Nguồn & kết quả</strong><button type="button" className="canvas-catalog-close" aria-label="Đóng danh mục" onClick={()=>setCatalog(false)}><X size={17}/></button></header>
         <label className="canvas-search">Tìm đối tượng<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tìm trong nội dung…"/></label>
+        <div className="canvas-categories" role="group" aria-label="Loại đối tượng">{([["blocks","Đoạn trích"],["results","Kết quả AI"],["board","Trên canvas"]] as const).map(([key,label])=><button type="button" key={key} aria-pressed={category===key} onClick={()=>setCategory(key)}>{label}</button>)}</div>
         {category==="results"&&<div className="canvas-result-controls"><label>Mục tài liệu<select value={nodeId||tree?.root_id||""} onChange={e=>setNodeId(e.target.value)}><option value="" disabled>Chọn mục</option>{tree?.nodes.map(n=><option key={n.id} value={n.id}>{n.title}</option>)}</select></label><button type="button" disabled={loading} onClick={()=>setReload(r=>r+1)}>Tải lại kết quả đã lưu</button><p>Để tạo kết quả mới, mở Đọc & tác vụ AI. Thêm lên canvas không gọi AI.</p></div>}
         {loadError&&<p role="alert" className="canvas-feedback text-danger">{loadError}<button type="button" onClick={()=>setReload(r=>r+1)}>Thử tải lại</button></p>}
         {loading&&category==="results"&&<p role="status" className="canvas-feedback">Đang tải kết quả đã lưu…</p>}
         <div className="canvas-catalog-list">{list.slice(0,60).map(ref=>{const o=object(ref),key=refKey(ref);return <div className="canvas-catalog-row" draggable={!!(o.block||o.result)} key={key} onDragStart={e=>{e.dataTransfer.setData("application/x-scanofy-canvas",JSON.stringify(ref));e.dataTransfer.effectAllowed="copy";}}>
           <p className="canvas-object-label">{o.title}</p><p className="canvas-excerpt">{o.text}</p>
-          <div><button type="button" disabled={!loaded||!(o.block||o.result)} onClick={()=>{place(ref);if(window.innerWidth<768)setCatalog(false);}}><Plus size={14}/> {board.items.some(p=>refKey(p.ref)===key)?"Tìm trên canvas":"Thêm"}</button><button type="button" onClick={()=>open(ref)}>Mở</button></div>
+          <div><span className="canvas-catalog-page">{o.block?`Tr. ${o.block.page_number}`:o.result?"Kết quả AI đã lưu":""}</span><button type="button" disabled={!loaded||!(o.block||o.result)} onClick={()=>{place(ref);if(window.innerWidth<1024)setCatalog(false);}}><Plus size={14}/> {board.items.some(p=>refKey(p.ref)===key)?"Tìm trên canvas":"Thêm"}</button><button type="button" className="canvas-catalog-open" onClick={()=>open(ref)}>Mở</button></div>
         </div>;})}{!list.length&&!loading&&<p className="canvas-feedback">{category==="results"?"Mục này chưa có kết quả đã lưu. Chọn mục khác hoặc tạo trong Đọc & tác vụ AI.":category==="board"?"Chưa có đối tượng. Thêm một đoạn trích để bắt đầu.":"Không có đoạn trích phù hợp."}</p>}{list.length>60&&<p className="canvas-feedback">Hiện 60/{list.length} đối tượng. Dùng tìm kiếm để thu hẹp.</p>}</div>
+        <footer className="canvas-catalog-foot">Kéo một mục vào canvas, hoặc bấm <strong>Thêm</strong>.<br/>Mỗi khối luôn giữ nguồn của nó.</footer>
       </aside>}
       <div ref={area} tabIndex={0} className="canvas-viewport" aria-label="Vùng canvas" onPointerDown={e=>{if(!(e.target as HTMLElement).closest("[data-canvas-card],button,input,select,details"))start(e);}} onPointerMove={move} onPointerUp={finish} onPointerCancel={cancelGesture} onLostPointerCapture={()=>{if(gesture.current)cancelGesture();}}
         onDragOver={e=>{if(e.dataTransfer.types.includes("application/x-scanofy-canvas")){e.preventDefault();e.dataTransfer.dropEffect="copy";}}}
@@ -264,12 +285,19 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
         onWheel={e=>{if(e.ctrlKey||e.metaKey)return;if((e.target as HTMLElement).closest("button,input,select,details"))return;if(e.altKey){const b=area.current!.getBoundingClientRect();zoom(camera.zoom*Math.exp(-e.deltaY*.002),e.clientX-b.left,e.clientY-b.top);}else setCamera(c=>({...c,x:c.x-e.deltaX,y:c.y-e.deltaY}));}}
         style={{backgroundSize:`${24*camera.zoom}px ${24*camera.zoom}px`,backgroundPosition:`${camera.x}px ${camera.y}px`}}>
         <div className="canvas-world" style={{transform:`translate(${camera.x}px,${camera.y}px) scale(${camera.zoom})`}}>
-          <svg className="canvas-edges" aria-hidden="true">{board.items.flatMap(p=>{const r=results[refKey(p.ref)];if(!r?.is_current)return[];const ids=new Set(r.points.flatMap(point=>point.citations.map(c=>c.block_id)));return board.items.filter(b=>b.ref.kind==="block"&&ids.has(b.ref.id)&&blockFor(b.ref)).map(b=><path key={`${refKey(p.ref)}:${refKey(b.ref)}`} className="canvas-source-edge" d={`M${b.x+300},${b.y+50} C${b.x+360},${b.y+50} ${p.x-60},${p.y+50} ${p.x},${p.y+50}`}/>);})}{board.links.map(([a,b])=>{const x=board.items.find(p=>refKey(p.ref)===a),y=board.items.find(p=>refKey(p.ref)===b);return x&&y?<path key={`${a}:${b}`} d={`M${x.x+150},${x.y+50} L${y.x+150},${y.y+50}`}/>:null;})}</svg>
-          {board.items.map(p=>{const key=refKey(p.ref),o=object(p.ref);return <article tabIndex={0} data-canvas-card={key} aria-label={o.title} key={key} className={`canvas-object ${selected.includes(key)?"is-selected":""}`} style={{left:p.x,top:p.y}} onFocus={()=>{if(!selected.includes(key))setSelected([key]);}} onContextMenu={e=>{e.preventDefault();setSelected([key]);setMenu(key);}} onDoubleClick={e=>{if(!(e.target as HTMLElement).closest("button,input"))open(p.ref);}}>
-            <header onPointerDown={e=>start(e,key)}><GripHorizontal size={16} aria-hidden="true"/><h2>{o.title}</h2><button type="button" aria-label="Thao tác đối tượng" aria-expanded={menu===key} onClick={()=>{setSelected([key]);setMenu(menu===key?null:key);}}>···</button></header>
+          <svg className="canvas-edges" aria-hidden="true">{edges.map(edge=>{
+            const forward=edge.from.x<=edge.to.x,direction=forward?1:-1;
+            const x=edge.from.x+(edge.source?(forward?cardWidth:0):cardWidth/2),y=edge.from.y+(edge.from.collapsed?30:80);
+            const tx=edge.to.x+(edge.source?(forward?0:cardWidth):cardWidth/2),ty=edge.to.y+(edge.to.collapsed?30:80);
+            const bend=Math.min(60,Math.abs(tx-x)/2);
+            return <g key={edge.id}><path className={edge.source?"canvas-source-edge":"canvas-relation-edge"} d={edge.source?`M${x},${y} C${x+bend*direction},${y} ${tx-bend*direction},${ty} ${tx},${ty}`:`M${x},${y} L${tx},${ty}`}/>
+              <text x={(x+tx)/2} y={(y+ty)/2-8} textAnchor="middle">{edge.source?"nguồn":"liên quan"}</text></g>;
+          })}</svg>
+          {board.items.map(p=>{const key=refKey(p.ref),o=object(p.ref);const citations=o.result?.points.flatMap(point=>point.citations).filter((cite,index,all)=>all.findIndex(c=>c.block_id===cite.block_id)===index)??[];return <article tabIndex={0} data-canvas-card={key} aria-label={o.title} key={key} className={`canvas-object ${o.result?"is-result":""} ${selected.includes(key)?"is-selected":""}`} style={{left:p.x,top:p.y}} onFocus={()=>{if(!selected.includes(key))setSelected([key]);}} onContextMenu={e=>{e.preventDefault();setSelected([key]);setMenu(key);}} onDoubleClick={e=>{if(!(e.target as HTMLElement).closest("button,input"))open(p.ref);}}>
+            <header onPointerDown={e=>start(e,key)}>{o.result?<FileText size={16} aria-hidden="true"/>:<Quote size={16} aria-hidden="true"/>}<h2 title={o.title}>{o.title}</h2><button type="button" aria-label="Thao tác đối tượng" aria-expanded={menu===key} onClick={()=>{setSelected([key]);setMenu(menu===key?null:key);}}>···</button></header>
             {o.result&&!o.result.is_current&&<p className="canvas-stale">Nguồn/cây cũ · chỉ đọc</p>}{o.result&&"is_policy_current" in o.result&&o.result.is_policy_current===false&&<p className="canvas-stale">Yêu cầu tạo đã cập nhật</p>}
-            {!p.collapsed&&<p className="canvas-card-content">{o.text}</p>}
-            <footer><button type="button" onClick={()=>open(p.ref)}>Mở đầy đủ</button><button type="button" disabled={sourceBusy||!(o.block||o.result?.is_current)} onClick={()=>void reveal(p.ref)}>Xem nguồn</button></footer>
+            {!p.collapsed&&<div className="canvas-card-body"><p className="canvas-card-kind">{o.block?`Đoạn trích · Trang ${o.block.page_number}`:"Kết quả AI · Đã lưu"}</p><p className="canvas-card-content">{o.text}</p></div>}
+            <footer>{citations.length?citations.map((cite,i)=><button type="button" key={cite.block_id} aria-label={i===0?"Xem nguồn":`Xem nguồn trích dẫn ${i+1} · Trang ${cite.page_number}`} title={cite.quote} disabled={sourceBusy||!o.result?.is_current} onClick={()=>void reveal(p.ref,cite.block_id)}><ArrowUpRight size={13}/>[{i+1}] Tr. {cite.page_number}</button>):<button type="button" aria-label="Xem nguồn" disabled={sourceBusy||!(o.block||o.result?.is_current)} onClick={()=>void reveal(p.ref)}><ArrowUpRight size={13}/>{o.block?`Tr. ${o.block.page_number}`:"Nguồn"}</button>}<button type="button" className="canvas-open-card" aria-label="Mở đầy đủ" onClick={()=>open(p.ref)}>Mở <BookOpen size={13}/></button></footer>
           </article>;})}
         </div>
         {!board.items.length&&<div className="canvas-empty"><Scan size={28} aria-hidden="true"/><h2>Đặt ý tưởng cạnh nguồn</h2><p>Kéo đoạn trích hoặc kết quả AI vào đây.<br/>Bạn cũng có thể dùng nút Thêm trong danh mục.</p><button type="button" onClick={()=>{setCatalog(true);setCategory("blocks");}}>Chọn đoạn trích</button></div>}
@@ -280,7 +308,7 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
           <label>Y<input type="number" aria-label="Vị trí Y" value={Math.round(selectedItem.y)} onChange={e=>{const n=Number(e.target.value);if(Number.isFinite(n)&&Math.abs(n)<=100000)commit({...board,items:board.items.map(p=>p===selectedItem?{...p,y:n}:p)});}}/></label><button type="button" onClick={remove}>Dỡ khỏi canvas</button>
         </div>}
         <div className="canvas-camera" role="group" aria-label="Điều khiển canvas"><button type="button" onClick={()=>zoom(camera.zoom/1.2)} aria-label="Thu nhỏ canvas"><Minus size={16}/></button><button type="button" onClick={()=>zoom(1)} aria-label="Zoom canvas 100%">{Math.round(camera.zoom*100)}%</button><button type="button" onClick={()=>zoom(camera.zoom*1.2)} aria-label="Phóng to canvas"><Plus size={16}/></button><button type="button" onClick={()=>frame()} aria-label="Vừa khung canvas"><Scan size={16}/></button></div>
-        {!!selected.length&&<div className="canvas-selection" role="group" aria-label="Vùng chọn canvas"><span>{selected.length} đã chọn</span><button type="button" onClick={()=>frame(board.items.filter(p=>selected.includes(refKey(p.ref))))}>Vừa vùng chọn</button>{selected.length===2&&<button type="button" disabled={!related&&board.links.length>=300} onClick={()=>commit({...board,links:related?board.links.filter(l=>!l.every(k=>selected.includes(k))):[...board.links,[selected[0],selected[1]]]})}><Link2 size={15}/> {related?"Bỏ liên quan":"Nối liên quan"}</button>}<button type="button" onClick={remove}>Dỡ</button></div>}
+        <span className="canvas-pan-hint">Kéo nền để di chuyển · Alt + cuộn để zoom</span>
       </div>
     </div>
     <div className="canvas-bottom"><span role="status">{message||"Kéo nền để di chuyển · Alt + cuộn để zoom · Mũi tên di chuyển khối"}</span><details><summary>Phím & lưu bố cục</summary><p>Enter mở · Shift+F10 thao tác · Shift+1 vừa khung · Shift+2 vùng chọn · Delete dỡ · Ctrl/Cmd+Z hoàn tác. Shift+bấm tiêu đề chọn nhiều. Đường đứt: nguồn; đường liền: liên quan, không phải chứng cứ.</p><p>Bố cục lưu trong trình duyệt này theo tài liệu/phiên bản nguồn. Không đồng bộ thiết bị. Không lưu nội dung OCR/AI.</p><button type="button" onClick={()=>{if(window.confirm("Dỡ mọi đối tượng khỏi canvas? Tài liệu và kết quả vẫn được giữ.")){commit(EMPTY_BOARD);setSelected([]);setCamera(INITIAL_CAMERA);}}}>Đặt lại bố cục</button></details></div>

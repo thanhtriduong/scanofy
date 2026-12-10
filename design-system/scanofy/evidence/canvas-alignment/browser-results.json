@@ -1,0 +1,237 @@
+{
+  "stats": {
+    "startTime": "2026-12-10T18:26:11.046Z",
+    "duration": 128619.298,
+    "expected": 45,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "file": "api-client.spec.ts",
+      "title": "API client preserves PATCH conflict status, validation messages and 204",
+      "passed": true
+    },
+    {
+      "file": "api-client.spec.ts",
+      "title": "upload client sends original bytes and processing options as multipart",
+      "passed": true
+    },
+    {
+      "file": "canvas.spec.ts",
+      "title": "canvas: real excerpt placement, zoom-correct dragging, undo, persistence and exact PDF source",
+      "passed": true
+    },
+    {
+      "file": "canvas.spec.ts",
+      "title": "canvas: actual saved summary and learning results keep citations after excerpt removal and reload",
+      "passed": true
+    },
+    {
+      "file": "canvas.spec.ts",
+      "title": "canvas: native drop, keyboard alternatives, touch layout and storage failures",
+      "passed": true
+    },
+    {
+      "file": "canvas.spec.ts",
+      "title": "canvas: source changes reject saved placements; corrupt metadata cannot crash the reader",
+      "passed": true
+    },
+    {
+      "file": "canvas.spec.ts",
+      "title": "canvas: switching views retains an unsaved tree editor and avoids domain writes",
+      "passed": true
+    },
+    {
+      "file": "canvas.spec.ts",
+      "title": "canvas: prototype composition fills the workspace with compact chrome, natural cards and inline sources",
+      "passed": true
+    },
+    {
+      "file": "editing.spec.ts",
+      "title": "real proxy/API persists edits across reload, keeps raw text and rejects stale tabs",
+      "passed": true
+    },
+    {
+      "file": "foundation-shell.spec.ts",
+      "title": "foundation: measured typography, token themes and skip link",
+      "passed": true
+    },
+    {
+      "file": "foundation-shell.spec.ts",
+      "title": "shell: desktop collapse keeps named navigation, without fake shortcuts",
+      "passed": true
+    },
+    {
+      "file": "foundation-shell.spec.ts",
+      "title": "shell: mobile menu is modal, keyboard accessible and returns focus",
+      "passed": true
+    },
+    {
+      "file": "foundation-shell.spec.ts",
+      "title": "shell: Reader heading, compact navigation and original page colors",
+      "passed": true
+    },
+    {
+      "file": "foundation-shell.spec.ts",
+      "title": "shell: responsive widths and reduced motion keep navigation operable",
+      "passed": true
+    },
+    {
+      "file": "hierarchy.spec.ts",
+      "title": "tree build persists, branches collapse, and source navigation reveals filtered blocks",
+      "passed": true
+    },
+    {
+      "file": "hierarchy.spec.ts",
+      "title": "another session's correction prevents stale navigation and offers an explicit rebuild",
+      "passed": true
+    },
+    {
+      "file": "hierarchy.spec.ts",
+      "title": "mobile flat tree works and API failure can retry without losing the original",
+      "passed": true
+    },
+    {
+      "file": "hierarchy.spec.ts",
+      "title": "source change before build returns conflict, refreshes, and waits for another explicit build",
+      "passed": true
+    },
+    {
+      "file": "node-chunks.spec.ts",
+      "title": "node content is prepared on demand, preserves section boundaries, and links citations to exact source blocks",
+      "passed": true
+    },
+    {
+      "file": "node-chunks.spec.ts",
+      "title": "tree edits invalidate prepared content while old chunk snapshots remain retrievable",
+      "passed": true
+    },
+    {
+      "file": "node-chunks.spec.ts",
+      "title": "mobile image-only nodes have no fabricated text chunk",
+      "passed": true
+    },
+    {
+      "file": "node-learning.spec.ts",
+      "title": "learning tasks are explicit, cited, cached and exported through the real proxy",
+      "passed": true
+    },
+    {
+      "file": "node-learning.spec.ts",
+      "title": "learning history after tree edits remains labelled and cannot navigate stale citations",
+      "passed": true
+    },
+    {
+      "file": "node-learning.spec.ts",
+      "title": "updated generation requirements retain source-valid history and allow explicit generation",
+      "passed": true
+    },
+    {
+      "file": "node-learning.spec.ts",
+      "title": "mobile learning keeps the panel stable and returns from citations; provider errors never become success",
+      "passed": true
+    },
+    {
+      "file": "node-summary.spec.ts",
+      "title": "summary generation is explicit, saved, cited and cached after reload",
+      "passed": true
+    },
+    {
+      "file": "node-summary.spec.ts",
+      "title": "editing the tree keeps old summaries in labelled history",
+      "passed": true
+    },
+    {
+      "file": "node-summary.spec.ts",
+      "title": "provider failures are actionable and never shown as completed summaries",
+      "passed": true
+    },
+    {
+      "file": "node-summary.spec.ts",
+      "title": "summary mobile layout and missing configuration state",
+      "passed": true
+    },
+    {
+      "file": "reader-inspector.spec.ts",
+      "title": "Inspector resizes, collapses and changes viewport without losing the tree draft or issuing a mutation",
+      "passed": true
+    },
+    {
+      "file": "reader-inspector.spec.ts",
+      "title": "mobile source reveal returns to the exact PDF block and the modal traps and restores focus",
+      "passed": true
+    },
+    {
+      "file": "reader-inspector.spec.ts",
+      "title": "Reader is usable at narrow widths and short heights in both themes with reduced motion",
+      "passed": true
+    },
+    {
+      "file": "reader-inspector.spec.ts",
+      "title": "failed/waiting analysis and DOCX fallback remain accessible in the new panel layout",
+      "passed": true
+    },
+    {
+      "file": "tree-editing.spec.ts",
+      "title": "rename and reparent a branch persist, update depths, and keep each node's own source navigation",
+      "passed": true
+    },
+    {
+      "file": "tree-editing.spec.ts",
+      "title": "stale tab cannot overwrite a tree edit and keeps its unsaved draft",
+      "passed": true
+    },
+    {
+      "file": "tree-editing.spec.ts",
+      "title": "mobile edits remain until explicit rebuild replaces them after a source change",
+      "passed": true
+    },
+    {
+      "file": "upload.spec.ts",
+      "title": "upload keeps pending controls disabled, shows API failure, then retries and navigates",
+      "passed": true
+    },
+    {
+      "file": "viewer.spec.ts",
+      "title": "geometry.pdf: type filters and span debug share source geometry",
+      "passed": true
+    },
+    {
+      "file": "viewer.spec.ts",
+      "title": "geometry.png: type filters and span debug share source geometry",
+      "passed": true
+    },
+    {
+      "file": "viewer.spec.ts",
+      "title": "PDF native rotations and CropBox align at zoom/resize/DPR; blocks follow scroll",
+      "passed": true
+    },
+    {
+      "file": "viewer.spec.ts",
+      "title": "image geometry.png: overlay follows displayed pixels and review stays readable",
+      "passed": true
+    },
+    {
+      "file": "viewer.spec.ts",
+      "title": "image exif-3.jpg: overlay follows displayed pixels and review stays readable",
+      "passed": true
+    },
+    {
+      "file": "viewer.spec.ts",
+      "title": "image exif-6.jpg: overlay follows displayed pixels and review stays readable",
+      "passed": true
+    },
+    {
+      "file": "viewer.spec.ts",
+      "title": "image exif-8.jpg: overlay follows displayed pixels and review stays readable",
+      "passed": true
+    },
+    {
+      "file": "viewer.spec.ts",
+      "title": "PDF overlays unmount away from viewport and outline still navigates to unloaded regions",
+      "passed": true
+    }
+  ]
+}

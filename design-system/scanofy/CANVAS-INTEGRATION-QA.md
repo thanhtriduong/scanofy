@@ -1,5 +1,9 @@
 # Canvas production — nghiệm thu 11/12/2026
 
+**Bản cập nhật sau review:** [Canvas Prototype Alignment](CANVAS-PROTOTYPE-ALIGNMENT.md)
+ghi bố cục đã sửa theo prototype và regression45/45. Thông số/ảnh bên dưới lưu lại
+batch tích hợp đầu để đối chiếu before/after.
+
 Người dùng duyệt: tích hợp canvas vào frontend thật, giữ OCR pipeline và API hiện
 có. Skill ui-ux-pro-max và prototype canvas là nguồn tham chiếu; không đổi palette,
 thêm dependency hay dựng lại backend.

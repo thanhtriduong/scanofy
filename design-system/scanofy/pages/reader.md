@@ -2,13 +2,17 @@
 
 ## Production override — Canvas, 11/12/2026
 
+**Alignment update:** Canvas dùng toàn chiều ngang, ẩn application sidebar và
+processing tools; header54px/toolbar46px/catalog278px, card tự cao/citation inline.
+Companion400px (360px ở1024–1199). [Đối chiếu](../CANVAS-PROTOTYPE-ALIGNMENT.md).
+
 Người dùng đã duyệt tích hợp canvas trong route `/documents/[id]`. Bổ sung chế độ
 **Trình đọc / Canvas** vào header. Canvas có catalog trái, bàn làm việc giữa và
-source companion chỉ mở khi yêu cầu. Dưới1200px, source thay canvas và có nút quay
-lại; dưới768px, catalog là disclosure. Không có renderer PDF thứ hai.
+source companion chỉ mở khi yêu cầu. Dưới1024px, source thay canvas và có nút quay
+lại; dưới1024px, catalog là disclosure. Không có renderer PDF thứ hai.
 
 Card chỉ dùng cho placement có thể di chuyển của đoạn trích/kết quả đã lưu.
-Kế thừa semantic tokens, Inter, Lucide, neutral/link blue và radius4–6. Đường nét
+Kế thừa semantic tokens, Inter, Lucide, neutral/link blue, radius control4–6/card7 theo prototype. Đường nét
 đứt biểu thị citation nguồn; nét liền là liên quan thủ công, không phải chứng cứ.
 Tạo AI giữ trong Trình đọc bằng flow hiện có; kết quả có nút **Đưa lên canvas**.
 Inspector/tree/editor không remount khi đổi view. Lưu metadata cục bộ, không lưu

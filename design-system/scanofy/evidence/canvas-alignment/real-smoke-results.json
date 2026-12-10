@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "id": "3fed11da-ad5e-49da-bb15-cf061281a63d",
+      "filename": "02_vietnamese_scan.pdf",
+      "engine": "vintern",
+      "pages": 1,
+      "blocks": 6,
+      "block_id": "c9197f41-72c5-4cb6-a86e-abcfdeae0a8c:page-1-block-1",
+      "page": 1,
+      "hasGeometry": false,
+      "status": "PASS"
+    },
+    {
+      "id": "a36cebfc-5ebe-4b0e-b7f0-6501b4cd58cf",
+      "filename": "03_low_quality_scan.pdf",
+      "engine": "paddleocr",
+      "pages": 1,
+      "blocks": 10,
+      "block_id": "cd28a95b-0efc-41ae-81a7-834bc2ca1426:page-1-block-1",
+      "page": 1,
+      "hasGeometry": true,
+      "status": "PASS"
+    },
+    {
+      "id": "cde49516-5165-4943-b299-a540ef634273",
+      "filename": "Proposal_MultiEduKG_RAG.pdf",
+      "engine": "mineru",
+      "pages": 12,
+      "blocks": 148,
+      "block_id": "22b4ee6e-6506-4eab-9efe-ef00707e3b79:page-1-block-3",
+      "page": 1,
+      "hasGeometry": true,
+      "status": "PASS"
+    }
+  ],
+  "pageErrors": [],
+  "mutations": [],
+  "realModelCalls": 0
+}

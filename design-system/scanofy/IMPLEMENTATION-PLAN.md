@@ -1,5 +1,15 @@
 # Interaction Stage và kế hoạch triển khai hợp nhất
 
+## Sửa độ tương đồng prototype — 11/12/2026
+
+- [x] Đối chiếu trực tiếp ảnh/mã prototype với bản production trước.
+- [x] Full-width canvas; header54/toolbar46/catalog278; bỏ chrome Reader trong Canvas.
+- [x] Card tự cao, title nội dung, citation inline, tabs underline, companion400px.
+- [x] Test đo bố cục theo prototype; full regression45/45 PASS, visual6/6 và smoke3 engine.
+- [x] Lint, typecheck, production Webpack build PASS; ảnh before/after và kết quả ở evidence/canvas-alignment.
+
+[So sánh và phạm vi còn khác prototype](CANVAS-PROTOTYPE-ALIGNMENT.md).
+
 ## Production Canvas — được duyệt 11/12/2026
 
 Người dùng yêu cầu tích hợp canvas vào frontend thật, giữ OCR pipeline và API.

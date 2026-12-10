@@ -19,6 +19,7 @@ import { BlockRegion, SpanRegions, hasGeometry } from "@/components/reader/block
 
 type PdfDocumentViewerProps = {
   active?: boolean;
+  preserveSourceSelection?: boolean;
   fileUrl: string;
   filename: string;
   pageNumber: number;
@@ -33,6 +34,7 @@ type PdfDocumentViewerProps = {
 
 export function PdfDocumentViewer({
   active: isActive = true,
+  preserveSourceSelection = false,
   fileUrl,
   filename,
   pageNumber,
@@ -48,6 +50,7 @@ export function PdfDocumentViewer({
   const pageElementsRef = useRef(new Map<number, HTMLDivElement>());
   const visiblePageRef = useRef(1);
   const navigationTargetRef = useRef<number | null>(null);
+  const sourceTargetRef = useRef<number | null>(null);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [zoom, setZoom] = useState(1);
   const [fitToWidth, setFitToWidth] = useState(true);
@@ -164,7 +167,7 @@ export function PdfDocumentViewer({
       }
       if (viewer.scrollTop <= 1) active = 1;
       else if (viewer.scrollTop + viewer.clientHeight >= viewer.scrollHeight - 2) active = pdf!.numPages;
-      const target = navigationTargetRef.current;
+      const target = (preserveSourceSelection ? sourceTargetRef.current : null) ?? navigationTargetRef.current;
       if (target !== null && active !== target) return;
       navigationTargetRef.current = null;
       if (bestRatio < 0 || active === visiblePageRef.current) return;
@@ -177,7 +180,7 @@ export function PdfDocumentViewer({
     function finishNavigation() {
       schedule();
     }
-    function beginManualNavigation() { navigationTargetRef.current = null; schedule(); }
+    function beginManualNavigation() { sourceTargetRef.current = null; navigationTargetRef.current = null; schedule(); }
     // Scroll measures current bounds, avoiding stale intersection ratios after zoom.
     // Only manual navigation releases a pending target. Resize can emit scrollend
     // before the requested source has reached the newly visible viewport.
@@ -201,7 +204,7 @@ export function PdfDocumentViewer({
       viewer.removeEventListener("pointerdown", beginManualNavigation);
       viewer.removeEventListener("keydown", beginManualNavigation);
     };
-  }, [isActive, onPageChange, pdf]);
+  }, [isActive, onPageChange, pdf, preserveSourceSelection]);
 
   useEffect(() => {
     if (!isActive || !pdf || selectedBlockId || pageNumber === visiblePageRef.current) return;
@@ -212,6 +215,7 @@ export function PdfDocumentViewer({
   }, [isActive, pageNumber, pdf, selectedBlockId]);
 
   useEffect(() => {
+    if (!selectedBlockId) sourceTargetRef.current = null;
     if (!isActive || !selectedBlockId || !viewerRef.current) return;
     const viewer = viewerRef.current;
     const block = blocks.find((item) => item.id === selectedBlockId);
@@ -220,6 +224,7 @@ export function PdfDocumentViewer({
     if (!source) return;
     const canvas = source.querySelector("canvas");
     navigationTargetRef.current = block.page_number;
+    sourceTargetRef.current = block.page_number;
     const scrollToSource = () => {
       if (!viewer.clientWidth || !viewer.clientHeight) return;
       navigationTargetRef.current = block.page_number;
