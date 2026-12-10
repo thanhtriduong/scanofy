@@ -18,7 +18,7 @@ export function OverlayControls({ blocks, hiddenTypes, showSpans, onHiddenTypesC
   const spans = visible.flatMap((block) => block.spans ?? []);
   const valid = spans.filter(hasGeometry).length;
   return (
-    <section aria-label="Tùy chọn vùng nội dung" className="mb-3 rounded-lg border border-border bg-background p-3 text-sm">
+    <section aria-label="Tùy chọn vùng nội dung" className="mb-3 border-b border-border bg-background px-3 py-2 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <details>
           <summary className="cursor-pointer font-medium">Bộ lọc loại block · {visible.length}/{blocks.length} trong tài liệu</summary>
@@ -40,10 +40,13 @@ export function OverlayControls({ blocks, hiddenTypes, showSpans, onHiddenTypesC
           </div>
           <p className="mt-2 text-xs text-muted-foreground">Bộ lọc áp dụng cho vùng trên trang, danh sách block và mục lục.</p>
         </details>
-        <label className="inline-flex items-center gap-2 whitespace-nowrap">
+        <details>
+          <summary className="cursor-pointer text-muted-foreground">Hiển thị nâng cao</summary>
+          <label className="mt-3 inline-flex items-center gap-2 whitespace-nowrap">
           <input type="checkbox" checked={showSpans} onChange={(event) => onShowSpansChange(event.target.checked)} />
           Span (debug)
-        </label>
+          </label>
+        </details>
       </div>
       {showSpans && <p className="mt-3 text-xs text-muted-foreground" role="status">
         {spans.length ? `${valid}/${spans.length} span có tọa độ hợp lệ trong các block đang hiển thị. Vùng màu cam là span; chọn để xem block chứa nó.`

@@ -42,6 +42,20 @@ def main():
         source = next((item for item in sources if item["block_id"].endswith("-body")), sources[-1])
         draft = {"points":[{"text":"Mục này trình bày nội dung khái niệm.", "evidence":[{
             "chunk_id":source["chunk_id"], "block_id":source["block_id"], "quote":source["text"]}]}]}
+        if payload["text"]["format"]["name"] == "node_learning":
+            if any("viewer-learning-error" in item["block_id"] for item in sources):
+                return httpx.Response(429, text="private-provider-error")
+            import re
+            instruction = payload["instructions"]
+            translation = instruction.startswith("Dịch")
+            mcq = instruction.startswith("Sinh đúng") and "trắc nghiệm" in instruction.split(".")[0]
+            count = re.match(r"Sinh đúng (\d+)", instruction)
+            refs = sources if translation else [source] * (int(count.group(1)) if count else 1)
+            draft = {"items": [dict(prompt=f"Nội dung học tập {i+1}",
+                answer="Bản dịch có nguồn." if translation else "Giải thích và đáp án dựa trên nội dung nguồn.",
+                options=["Phương án một", "Phương án hai", "Phương án ba", "Phương án bốn"] if mcq else [],
+                correct_option=1 if mcq else None,
+                evidence=[dict(chunk_id=ref["chunk_id"], block_id=ref["block_id"], quote=ref["text"][:100])]) for i, ref in enumerate(refs)]}
         return httpx.Response(200, json={"id":"fixture-response", "model":"fixture-text-model", "status":"completed",
             "output":[{"type":"message", "role":"assistant", "status":"completed", "content":[{
                 "type":"output_text", "text":json.dumps(draft)}]}], "usage":{"input_tokens":120,"output_tokens":60}})
@@ -71,7 +85,8 @@ def main():
         for name in ("viewer-tree-ui", "viewer-tree-race", "viewer-tree-build-conflict",
                      "viewer-tree-edit", "viewer-tree-edit-conflict", "viewer-tree-edit-source",
                      "viewer-chunks-ui", "viewer-chunks-stale", "viewer-summary-ui", "viewer-summary-stale",
-                     "viewer-summary-error", "viewer-summary-mobile", "viewer-summary-unconfigured"):
+                     "viewer-summary-error", "viewer-summary-mobile", "viewer-summary-unconfigured",
+                     "viewer-learning-ui", "viewer-learning-mobile", "viewer-learning-history", "viewer-learning-error"):
             tree_doc = Document(id=name, filename="Giáo trình cây.pdf", file_type="pdf", storage_url=str(pdf), status="parsed")
             db.add(tree_doc)
             db.flush()

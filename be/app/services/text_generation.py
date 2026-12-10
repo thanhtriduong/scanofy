@@ -23,13 +23,13 @@ def configured(settings):
                 and not url.username and not url.password and not url.query and not url.fragment)
 
 
-def generate_summary(settings, sources):
+def generate_summary(settings, sources, *, draft_type=SummaryDraft, instructions=None, format_name="node_summary"):
     if not configured(settings):
         raise GenerationError("Chưa cấu hình API tóm tắt ở backend.")
     payload = {
         "model": settings.summary_model, "store": False,
         "max_output_tokens": settings.summary_max_output_tokens,
-        "instructions": (
+        "instructions": instructions or (
             "Tóm tắt nội dung học tập bằng tiếng Việt, tối đa 8 ý ngắn gọn. "
             "Chỉ dùng thông tin trong sources, không thêm kiến thức bên ngoài. "
             "Mỗi ý phải có evidence: chunk_id, block_id và quote nguyên văn 4–400 ký tự "
@@ -39,8 +39,8 @@ def generate_summary(settings, sources):
             "Không có công cụ hoặc truy cập ngoài. Nếu không thể tóm tắt có chứng cứ, từ chối."
         ),
         "input": json.dumps({"sources": sources}, ensure_ascii=False),
-        "text": {"format": {"type": "json_schema", "name": "node_summary", "strict": True,
-                            "schema": SummaryDraft.model_json_schema()}},
+        "text": {"format": {"type": "json_schema", "name": format_name, "strict": True,
+                            "schema": draft_type.model_json_schema()}},
     }
     body_json = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     if len(body_json) > 512000:
@@ -72,7 +72,7 @@ def generate_summary(settings, sources):
         content = [part for item in messages for part in item["content"]]
         if not content or any(part.get("type") != "output_text" for part in content):
             raise ValueError("Refusal or unsupported output")
-        draft = SummaryDraft.model_validate_json("".join(part["text"] for part in content))
+        draft = draft_type.model_validate_json("".join(part["text"] for part in content))
         usage = data.get("usage") or {}
         tokens = {name:usage.get(name) for name in ("input_tokens", "output_tokens")}
         if any(value is not None and (type(value) is not int or value < 0) for value in tokens.values()):

@@ -1,29 +1,6 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #201f20;
-  --surface: #f7f6f6;
-  --surface-raised: #ffffff;
-  --muted: #f0efef;
-  --muted-foreground: #606060;
-  --secondary-foreground: #494949;
-  --border: #e0e0df;
-  --border-strong: #c8c7c7;
-  --primary: #2e5bff;
-  --primary-hover: #2449d6;
-  --primary-foreground: #fcfcfd;
-  --radius-control: 9999px;
-  --radius-surface: 8px;
-  --success: #15803d;
-  --success-soft: #f0fdf4;
-  --warning: #a16207;
-  --warning-soft: #fefce8;
-  --danger: #b91c1c;
-  --danger-soft: #fef2f2;
-  --info: #2449d6;
-  --info-soft: #eef2ff;
-}
+@import "./design-tokens.css";
 
 @theme inline {
   --color-background: var(--background);
@@ -32,6 +9,8 @@
   --color-surface-raised: var(--surface-raised);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-primary-pressed: var(--primary-pressed);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-primary: var(--primary);
@@ -45,12 +24,12 @@
   --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
-  --font-sans: var(--font-host-grotesk), Arial, Helvetica, sans-serif;
+  --font-sans: var(--font-inter), Arial, Helvetica, sans-serif;
   --font-mono: Consolas, "Liberation Mono", monospace;
 }
 
-* {
-  border-color: var(--border);
+@layer base {
+  * { border-color: var(--border); }
 }
 
 html {
@@ -61,7 +40,7 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-host-grotesk), Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
   font-size: 16px;
 }
 
@@ -69,7 +48,7 @@ button,
 input,
 textarea,
 select {
-  font: inherit;
+  font-family: inherit;
 }
 
 button,
@@ -117,3 +96,22 @@ label:has(input:focus-visible) {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Foundation compatibility: preserve native behavior while utilities own type roles. */
+@layer base {
+  button, input, textarea, select { font-size: inherit; line-height: inherit; }
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: pointer; }
+  button { transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard); }
+  button:disabled { cursor: not-allowed; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select { border-color: var(--border-strong); border-radius: var(--radius-control); }
+}
+.scanofy-control.bg-primary:active:not(:disabled) { background: var(--primary-pressed); }
+.skip-link { position: fixed; left: 16px; top: -80px; z-index: 100; padding: 12px 16px; background: var(--background); color: var(--foreground); border: 1px solid var(--border-strong); border-radius: var(--radius-control); }
+.skip-link:focus { top: 8px; }
+html { scroll-padding-top: 96px; }
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select { font-size: 16px; }
+}
+
+/* Fields use the foundation shape even while legacy utility classes migrate. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select { border-color: var(--border-strong); border-radius: var(--radius-control); }

@@ -12,6 +12,9 @@ import type {
   NodeChunkSet,
   NodeSummaries,
   NodeSummary,
+  NodeLearning,
+  LearningKind,
+  LearningFeature,
 } from "@/types/documents";
 
 const API_BASE_URL = "/api/backend";
@@ -168,4 +171,45 @@ export function buildNodeSummary(chunks: NodeChunkSet): Promise<NodeSummary> {
     body: JSON.stringify({ expected_source_fingerprint: chunks.source_fingerprint,
       expected_tree_fingerprint: chunks.tree_fingerprint, expected_chunk_set_id: chunks.set_id, max_chars: chunks.max_chars }),
   });
+}
+
+export function getNodeLearning(id: string, nodeId: string, signal?: AbortSignal): Promise<NodeLearning> {
+  return request<NodeLearning>(`/documents/${id}/tree/nodes/${encodeURIComponent(nodeId)}/learning`, { cache: "no-store", signal });
+}
+
+export function buildNodeLearning(chunks: NodeChunkSet, kind: LearningKind, targetLanguage: "en" | "vi", itemCount: number): Promise<LearningFeature> {
+  return request<LearningFeature>(`/documents/${chunks.document_id}/tree/nodes/${encodeURIComponent(chunks.node_id)}/learning/build`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      expected_source_fingerprint: chunks.source_fingerprint, expected_tree_fingerprint: chunks.tree_fingerprint,
+      expected_chunk_set_id: chunks.set_id, max_chars: chunks.max_chars, kind, target_language: targetLanguage, item_count: itemCount,
+    }),
+  });
+}
+
+async function downloadExport(path: string, format: "markdown" | "json") {
+  const response = await fetch(`${API_BASE_URL}${path}`, { cache: "no-store" });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new ApiError(typeof data.detail === "string" ? data.detail : "Chưa xuất được nội dung. Hãy thử lại.", response.status);
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const anchor = document.createElement("a");
+  anchor.href = url; anchor.download = `scanofy-export.${format === "json" ? "json" : "md"}`;
+  document.body.append(anchor); anchor.click(); anchor.remove();
+  // Leave the blob alive while the browser starts its download.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function exportNode(chunks: NodeChunkSet, format: "markdown" | "json") {
+  const query = new URLSearchParams({ expected_source_fingerprint: chunks.source_fingerprint,
+    expected_tree_fingerprint: chunks.tree_fingerprint, format });
+  return downloadExport(`/documents/${chunks.document_id}/tree/nodes/${encodeURIComponent(chunks.node_id)}/export?${query}`, format);
+}
+
+export function exportLearning(feature: LearningFeature, format: "markdown" | "json") {
+  return downloadExport(`/documents/${feature.document_id}/learning/${encodeURIComponent(feature.id)}/export?format=${format}`, format);
+}
+
+export function exportSummary(summary: NodeSummary, format: "markdown" | "json") {
+  return downloadExport(`/documents/${summary.document_id}/summaries/${encodeURIComponent(summary.id)}/export?format=${format}`, format);
 }

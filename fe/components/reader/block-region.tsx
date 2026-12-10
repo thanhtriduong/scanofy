@@ -22,7 +22,7 @@ export function SpanRegions({ blocks, selectedBlockId, onSelectBlock }: {
       <button key={`${block.id}:${index}`} type="button" data-span-block-id={block.id} data-span-index={index}
         aria-label={`Chọn span ${index + 1} trên trang ${block.page_number}`}
         aria-pressed={selectedBlockId === block.id} onClick={() => onSelectBlock(block.id)}
-        className={`absolute z-20 border border-amber-600 bg-amber-400/10 hover:bg-amber-400/25 focus:z-30 ${selectedBlockId === block.id ? "outline outline-1 outline-amber-700" : ""}`}
+        className={`absolute z-20 border border-warning bg-warning/10 hover:bg-warning/25 focus:z-30 ${selectedBlockId === block.id ? "outline outline-1 outline-warning" : ""}`}
         style={{ left: `${left * 100}%`, top: `${top * 100}%`,
           width: `${(right - left) * 100}%`, height: `${(bottom - top) * 100}%` }}>
         <span className="sr-only">{span.text || "Span không chứa văn bản"}</span>

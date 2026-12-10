@@ -1,10 +1,14 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openInspector } from "./reader-helpers";
 
 async function selectRoot(page: Page, id: string, title = "Giáo trình cây.pdf") {
   await page.goto(`/documents/${id}`);
+  await openInspector(page);
   const panel = page.getByRole("region", { name: "Cây nội dung", exact: true });
   await panel.getByRole("button", { name: "Dựng cây nội dung", exact: true }).click();
   await panel.getByRole("navigation", { name: "Cây nội dung", exact: true }).getByRole("button", { name: new RegExp(`${title.replaceAll(".", "\\.")} Trang`) }).click();
+  await page.locator('section[aria-label="Nội dung cho AI"]').waitFor({ state: "attached" });
+  await openInspector(page);
   return page.getByRole("region", { name: "Nội dung cho AI", exact: true });
 }
 
@@ -18,8 +22,9 @@ test("node content is prepared on demand, preserves section boundaries, and link
   expect(posts).toBe(0);
   await card.getByRole("button", { name: "Chuẩn bị nội dung AI", exact: true }).click();
   await expect(card).toContainText("Đã chuẩn bị 3 phần nội dung có nguồn");
+  await card.getByText("Nội dung dùng để tạo AI", { exact: true }).click();
   await card.getByText("Phần 2 · Trang 3", { exact: true }).click();
-  const part = card.locator("details").nth(1);
+  const part = card.locator(".chunk-source-disclosure > div > details").nth(1);
   await expect(part).toContainText("1.1 Khái niệm");
   await expect(part).toContainText("Nội dung mục khái niệm");
   await part.getByRole("button", { name: "Nguồn 2 · Trang 3", exact: true }).click();
@@ -51,7 +56,7 @@ test("tree edits invalidate prepared content while old chunk snapshots remain re
   await form.getByRole("button", { name: "Lưu mục", exact: true }).click();
   await expect(form).toHaveCount(0);
   await expect(card.getByRole("button", { name: "Cập nhật nội dung AI", exact: true })).toBeVisible();
-  await expect(card.locator("details")).toHaveCount(0);
+  await expect(card.locator(".chunk-source-disclosure")).toHaveCount(0);
   await card.getByRole("button", { name: "Cập nhật nội dung AI", exact: true }).click();
   await expect(card).toContainText("Đã chuẩn bị 3 phần");
   const history = await (await page.request.get(`/api/backend/documents/${id}/chunks/${old.chunks[0].id}`)).json();
@@ -67,8 +72,9 @@ test("tree edits invalidate prepared content while old chunk snapshots remain re
     block_id: b.id, parse_run_id: null, source_fingerprint: b.source_fingerprint, expected_revision: b.correction_revision,
     corrected_text: "Chương I. Nguồn mới", corrected_block_type: "heading",
   } })).ok()).toBe(true);
+  await card.getByText("Nội dung dùng để tạo AI", { exact: true }).click();
   await card.getByText("Phần 1 · Trang 1", { exact: true }).click();
-  await card.locator("details").first().getByRole("button", { name: "Nguồn 1 · Trang 1", exact: true }).click();
+  await card.locator(".chunk-source-disclosure > div > details").first().getByRole("button", { name: "Nguồn 1 · Trang 1", exact: true }).click();
   await expect(card).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Dựng lại từ nguồn mới", exact: true })).toBeVisible();
 });

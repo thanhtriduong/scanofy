@@ -1,7 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openInspector } from "./reader-helpers";
 
 async function openTree(page: Page, id: string) {
   await page.goto(`/documents/${id}`);
+  await openInspector(page);
   const panel = page.getByRole("region", { name: "Cây nội dung", exact: true });
   const build = panel.getByRole("button", { name: "Dựng cây nội dung", exact: true });
   await expect(build).toBeVisible();
@@ -84,6 +86,7 @@ test("mobile flat tree works and API failure can retry without losing the origin
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/documents/viewer-tree-flat/tree", route => route.fulfill({ status: 503, json: { detail: "Chưa kết nối được cây nội dung." } }));
   await page.goto("/documents/viewer-tree-flat");
+  await openInspector(page);
   const panel = page.getByRole("region", { name: "Cây nội dung", exact: true });
   await expect(panel.getByRole("alert")).toContainText("Chưa kết nối");
   await expect(page.locator('img[alt="Bản gốc Nội dung ảnh.png"]')).toBeVisible();
@@ -99,6 +102,7 @@ test("mobile flat tree works and API failure can retry without losing the origin
     return box.top >= 64 && box.bottom <= window.innerHeight;
   })).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await openInspector(page);
   await panel.scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("hierarchy-mobile.png"), fullPage: true });
 });
@@ -108,6 +112,7 @@ test("source change before build returns conflict, refreshes, and waits for anot
   let builds = 0;
   page.on("request", request => { if (request.method() === "POST" && request.url().endsWith(`/documents/${id}/tree/build`)) builds++; });
   await page.goto(`/documents/${id}`);
+  await openInspector(page);
   const panel = page.getByRole("region", { name: "Cây nội dung", exact: true });
   const button = panel.getByRole("button", { name: "Dựng cây nội dung", exact: true });
   await expect(button).toBeVisible();

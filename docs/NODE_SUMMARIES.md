@@ -6,6 +6,10 @@ sử. Đã thử API thật ngày 09/12/2026: khóa được nhận, GET models 
 Kiểm thử chức năng dùng HTTP provider giả lập, không phải chứng cứ về chất lượng
 tóm tắt trên giáo trình.
 
+Update batch tuần 6–7: tóm tắt đã có export Markdown/JSON; xem
+[NODE_LEARNING](NODE_LEARNING.md). Lượt thử thật mới vẫn 429; người dùng chọn tạm
+giữ kiểm chứng API thật chờ. Không đánh dấu gate chất lượng model thật đã xong.
+
 ## Cấu hình và sử dụng
 
 Adapter đầu tiên dùng OpenAI **Responses API** với Structured Outputs. Endpoint

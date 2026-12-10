@@ -1,87 +1,56 @@
-import {
-  BookOpen,
-  GraduationCap,
-  Library,
-  Search,
-  Settings,
-} from "lucide-react";
+"use client";
 
-const navigation = [
-  { label: "Thư viện", icon: Library, active: true, available: true },
-  { label: "Tri thức", icon: BookOpen, active: false, available: false },
-  { label: "Học tập", icon: GraduationCap, active: false, available: false },
-];
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { Library, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
+import "./shell.css";
+
+function subscribeTheme(callback: () => void) {
+  window.addEventListener("scanofy-theme", callback);
+  return () => window.removeEventListener("scanofy-theme", callback);
+}
+function themeSnapshot() { return document.documentElement.dataset.theme === "dark"; }
 
 export function AppSidebar() {
-  return (
-    <aside className="hidden h-screen flex-col border-r border-border bg-surface lg:sticky lg:top-0 lg:flex">
-      <div className="flex h-16 items-center gap-3 border-b border-border px-5">
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
-          S
-        </span>
-        <div>
-          <p className="text-sm font-semibold">Scanofy</p>
-          <p className="text-xs text-muted-foreground">Learning workspace</p>
-        </div>
-      </div>
-
-      <div className="p-3">
-        <button
-          type="button"
-          disabled
-          aria-label="Tìm kiếm — sắp có"
-          className="flex h-9 w-full cursor-not-allowed items-center gap-2 scanofy-control border border-border bg-surface-raised px-3 text-sm text-muted-foreground opacity-70"
-        >
-          <Search className="h-4 w-4" aria-hidden="true" />
-          Tìm kiếm
-          <span className="ml-auto text-xs text-muted-foreground">⌘ K</span>
-        </button>
-      </div>
-
-      <nav aria-label="Điều hướng chính" className="space-y-1 px-3">
-        {navigation.map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.label}
-              type="button"
-              disabled={!item.available}
-              aria-current={item.active ? "page" : undefined}
-              className={`flex h-9 w-full items-center gap-3 scanofy-control px-3 text-sm font-medium transition-colors ${
-                item.active
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-55"
-              }`}
-            >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              {item.label}
-              {!item.available && (
-                <span className="ml-auto text-xs font-normal">Sắp có</span>
-              )}
-            </button>
-          );
-        })}
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const dark = useSyncExternalStore(subscribeTheme, themeSnapshot, () => false);
+  function toggleTheme() {
+    document.documentElement.dataset.theme = dark ? "light" : "dark";
+    window.dispatchEvent(new Event("scanofy-theme"));
+  }
+  function closeNavigation() { dialog.current?.close(); }
+  function navigation() {
+    return <>
+      <nav aria-label="Điều hướng chính" className="shell-navigation">
+        <Link href="/" aria-label="Thư viện" aria-current={pathname === "/" ? "page" : undefined} onClick={closeNavigation}>
+          <Library size={16} aria-hidden="true" /><span>Thư viện</span>
+        </Link>
       </nav>
-
-      <div className="mt-6 px-6">
-        <p className="text-xs font-medium text-muted-foreground">Không gian làm việc</p>
-        <div className="mt-3 flex items-center gap-3 text-sm text-foreground">
-          <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
-          Tài liệu của tôi
-        </div>
-      </div>
-
-      <div className="mt-auto border-t border-border p-3">
-        <button
-          type="button"
-          disabled
-          aria-label="Cài đặt — sắp có"
-          className="flex h-9 w-full cursor-not-allowed items-center gap-3 scanofy-control px-3 text-sm text-muted-foreground opacity-70"
-        >
-          <Settings className="h-4 w-4" aria-hidden="true" />
-          Cài đặt
+      <div className="shell-future"><p>Không gian làm việc</p><span>Tài liệu và nguồn của bạn</span></div>
+      <div className="shell-bottom">
+        <button type="button" onClick={toggleTheme} aria-label={dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"} aria-pressed={dark}>
+          {dark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}<span>{dark ? "Giao diện sáng" : "Giao diện tối"}</span>
         </button>
+        <details className="shell-roadmap"><summary>Sắp có</summary><p>Tri thức · Luyện tập · Cài đặt</p></details>
       </div>
+    </>;
+  }
+  return <>
+    <aside className="app-sidebar" data-collapsed={collapsed} aria-label="Điều hướng workspace">
+      <div className="shell-brand"><Link href="/" aria-label="Scanofy — Thư viện"><span className="shell-logo">S</span><span className="shell-brand-label">Scanofy<small>Document intelligence</small></span></Link></div>
+      <button type="button" className="shell-collapse" aria-expanded={!collapsed} aria-label={collapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"} onClick={() => setCollapsed(value => !value)}>
+        {collapsed ? <PanelLeftOpen size={16} aria-hidden="true" /> : <PanelLeftClose size={16} aria-hidden="true" />}<span>Thu gọn</span>
+      </button>
+      {navigation()}
+
     </aside>
-  );
+    <div className="shell-mobile-bar"><Link href="/" className="shell-mobile-brand">Scanofy</Link><button type="button" ref={trigger} aria-label="Mở điều hướng workspace" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}><Menu size={18} aria-hidden="true" /></button></div>
+    <dialog ref={dialog} className="shell-dialog" aria-labelledby="shell-dialog-title" onClose={() => trigger.current?.focus()} onClick={event => { if (event.target === event.currentTarget) closeNavigation(); }}>
+      <div className="shell-dialog-body"><div className="shell-dialog-heading"><h2 id="shell-dialog-title">Không gian Scanofy</h2><button type="button" autoFocus aria-label="Đóng điều hướng workspace" onClick={closeNavigation}><X size={18} aria-hidden="true" /></button></div>{navigation()}</div>
+    </dialog>
+  </>;
 }

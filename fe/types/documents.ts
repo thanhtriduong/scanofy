@@ -220,3 +220,14 @@ export type NodeSummaries = {
   document_id: string; node_id: string; source_fingerprint: string; tree_fingerprint: string;
   configured: boolean; status: "not_built" | "ready" | "stale" | "empty"; summaries: NodeSummary[];
 };
+
+export type LearningKind = "translation" | "multiple_choice" | "essay" | "explanation" | "flashcards";
+export type LearningFeature = Omit<NodeSummary, "points"> & {
+  kind: LearningKind; target_language: "en" | "vi"; item_count: number;
+  items: { prompt: string; answer: string; options: string[]; correct_option: number | null }[];
+  points: NodeSummary["points"];
+};
+export type NodeLearning = {
+  document_id: string; node_id: string; source_fingerprint: string; tree_fingerprint: string;
+  configured: boolean; features: LearningFeature[];
+};

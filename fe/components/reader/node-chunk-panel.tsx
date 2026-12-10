@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { ApiError, buildNodeChunks, getNodeChunks } from "@/lib/api";
 import { NodeSummaryPanel } from "@/components/reader/node-summary-panel";
+import { NodeLearningPanel } from "@/components/reader/node-learning-panel";
+import { NodeExportActions } from "@/components/reader/node-export-actions";
 import type { DocumentTree, DocumentTreeNode, NodeChunkSet } from "@/types/documents";
 
 export function NodeChunkPanel({ tree, node, onSource, onReload }: {
@@ -40,7 +42,7 @@ export function NodeChunkPanel({ tree, node, onSource, onReload }: {
         : "Chưa chuẩn bị được nội dung. Hãy thử lại.");
     } finally { setBusy(false); }
   }
-  return <section aria-label="Nội dung cho AI" className="mt-3 rounded-lg border border-border bg-surface p-3">
+  return <section aria-label="Nội dung cho AI" className="node-ai-section mt-4 border-t border-border pt-4">
     <h3 className="text-sm font-semibold">Nội dung cho AI</h3>
     <p className="mt-1 break-words text-sm">{node.title}</p>
     {!result && !error && <p role="status" className="mt-2 text-xs text-muted-foreground">Đang kiểm tra nội dung đã chuẩn bị…</p>}
@@ -56,21 +58,24 @@ export function NodeChunkPanel({ tree, node, onSource, onReload }: {
     {result?.status === "ready" && <>
       <p role="status" className="mt-2 text-xs text-muted-foreground">Đã chuẩn bị {result.chunks.length} phần nội dung có nguồn.</p>
       <p className="mt-1 text-xs text-muted-foreground">Đây là nội dung nguồn, chưa phải kết quả AI sinh ra.</p>
-      <div className="mt-3 max-h-80 space-y-2 overflow-y-auto">
-        {result.chunks.map((chunk, index) => <details key={chunk.id} className="rounded-md border border-border bg-background p-2">
+      <details className="chunk-source-disclosure mt-3"><summary className="cursor-pointer text-sm">Nội dung dùng để tạo AI</summary><div className="mt-3 space-y-2">
+        {result.chunks.map((chunk, index) => <details key={chunk.id} className="border-b border-border py-2">
           <summary className="cursor-pointer text-sm">Phần {index+1} · Trang {chunk.page_start}{chunk.page_end !== chunk.page_start ? `–${chunk.page_end}` : ""}</summary>
           <p className="mt-2 text-xs font-medium text-muted-foreground">{chunk.section_title}</p>
           <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">{chunk.text}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {Array.from(new Map(chunk.references.map((ref) => [ref.block_id, ref])).values()).map((ref, i) =>
               <button key={ref.block_id} type="button" onClick={() => onSource(ref.block_id)}
-                className="rounded-md border border-border px-2 py-1 text-xs text-primary hover:bg-surface">Nguồn {i+1} · Trang {ref.page_number}</button>)}
+                className="reader-citation px-1 py-1 text-sm text-info hover:underline">Nguồn {i+1} · Trang {ref.page_number}</button>)}
           </div>
         </details>)}
       </div>
+      </details>
       {!!result.empty_block_count && <p className="mt-2 text-xs text-muted-foreground">{result.empty_block_count} block không có chữ chưa được đưa vào nội dung AI.</p>}
       <NodeSummaryPanel key={result.set_id} chunks={result} onSource={onSource} onReload={onReload} />
+      <NodeLearningPanel key={`learning:${result.set_id}`} chunks={result} onSource={onSource} onReload={onReload} />
     </>}
+    {result && <details className="mt-4 border-t border-border pt-3"><summary className="cursor-pointer text-sm text-muted-foreground">Xuất nội dung nguồn của mục</summary><NodeExportActions chunks={result} /></details>}
     {error && <div className="mt-3"><p role="alert" className="text-sm text-danger">{error}</p>
       <button type="button" onClick={() => void onReload()} className="mt-2 text-sm text-primary underline">Tải lại cây</button></div>}
   </section>;

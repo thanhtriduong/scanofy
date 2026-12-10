@@ -65,9 +65,9 @@ export function LibraryWorkspace() {
   );
 
   return (
-    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+    <div className="application-shell min-h-screen bg-background">
       <AppSidebar />
-      <main className="min-w-0 px-4 py-8 sm:px-8">
+      <main id="main-content" tabIndex={-1} className="min-w-0 px-4 py-8 sm:px-8">
         <div className="mx-auto max-w-6xl">
           <header className="flex flex-wrap items-center justify-between gap-4">
             <div><h1 className="text-2xl font-medium">Thư viện tài liệu</h1><p className="mt-2 text-sm text-muted-foreground">Mở tài liệu để tiếp tục đọc, khám phá và học.</p></div>

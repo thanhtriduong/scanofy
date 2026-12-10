@@ -1,0 +1,26 @@
+{
+  "errors": [],
+  "checks": [
+    {
+      "name": "proposal-light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "fontLoaded": true,
+      "swatches": 6
+    },
+    {
+      "name": "proposal-dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "fontLoaded": true,
+      "swatches": 6
+    },
+    {
+      "name": "proposal-mobile",
+      "width": 390,
+      "scrollWidth": 390,
+      "fontLoaded": true,
+      "swatches": 6
+    }
+  ]
+}

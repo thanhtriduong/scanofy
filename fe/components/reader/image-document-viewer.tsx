@@ -26,7 +26,7 @@ export function ImageDocumentViewer({ fileUrl, filename, blocks, selectedBlockId
         </button>
       </div>
       {failedUrl === fileUrl && <p role="alert">Không thể tải ảnh gốc. Hãy thử mở file gốc.</p>}
-      <div className="relative mx-auto w-fit max-w-full bg-background shadow-sm" data-image-surface>
+      <div className="relative mx-auto w-fit max-w-full bg-white text-black [color-scheme:light] shadow-[var(--shadow-document)]" data-image-surface>
         {/* Original document images retain browser EXIF orientation, matching OCR rasterization. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={fileUrl} alt={`Bản gốc ${filename}`}

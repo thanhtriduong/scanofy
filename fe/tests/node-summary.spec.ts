@@ -1,9 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openInspector } from "./reader-helpers";
 
 async function prepare(page: Page, id: string) {
   await page.goto(`/documents/${id}`);
+  await openInspector(page);
   await page.getByRole("button", { name: "Dựng cây nội dung", exact: true }).click();
   await page.getByRole("navigation", { name: "Cây nội dung", exact: true }).getByRole("button", { name: /Giáo trình cây.pdf Trang/ }).click();
+  await page.locator('section[aria-label="Nội dung cho AI"]').waitFor({ state: "attached" });
+  await openInspector(page);
   await page.getByRole("button", { name: "Chuẩn bị nội dung AI", exact: true }).click();
   return page.getByRole("region", { name: "Tóm tắt mục", exact: true });
 }

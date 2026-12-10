@@ -1,18 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import {
   BookOpen,
   Check,
   Clipboard,
   FileSearch,
-  Languages,
   ListTree,
-  MessageCircleQuestion,
-  Sparkles,
   X,
 } from "lucide-react";
 
+import { InspectorFrame, type InspectorHandle } from "@/components/reader/inspector-frame";
+import "./reader-workspace.css";
 import { BlockEditor, type SaveCorrection } from "@/components/reader/block-editor";
 import { DocumentTreePanel } from "@/components/reader/document-tree-panel";
 import { formatBlockType } from "@/components/reader/block-types";
@@ -44,6 +43,14 @@ export function DocumentContextPanel({
   onNavigate,
   onClearSelection,
 }: DocumentContextPanelProps) {
+  const frame = useRef<InspectorHandle>(null);
+  const revealBlock = (block: DocumentPreviewBlock) => { onNavigate(block); if (hasGeometry(block)) frame.current?.revealSource(); };
+  const revealTree = (detail: TreeNodeDetail, blockId?: string) => {
+    onNavigateTree(detail, blockId);
+    const target = blockId ? detail.source_blocks.find(block => block.id === blockId)
+      : detail.source_blocks.find(block => detail.node.block_ids.includes(block.id)) ?? detail.source_blocks[0];
+    if (target && hasGeometry(target)) frame.current?.revealSource();
+  };
   const outline = useMemo(
     () =>
       blocks.filter((block) =>
@@ -53,22 +60,22 @@ export function DocumentContextPanel({
   );
 
   return (
-    <aside className="border-t border-border bg-background xl:border-l xl:border-t-0">
+    <InspectorFrame ref={frame}>
       <DocumentTreePanel preview={preview} selectedBlockId={selectedBlock?.id ?? null}
-        onNavigate={onNavigateTree} onRefreshPreview={onRefreshPreview}>
+        onNavigate={revealTree} onRefreshPreview={onRefreshPreview}>
         {(treeReady) => <>
       <section aria-label={`Nội dung trang ${pageNumber}`} className="border-b border-border p-3">
         <h2 className="mb-2 text-sm font-semibold">Nội dung trang {pageNumber}</h2>
-        <div className="max-h-72 space-y-2 overflow-y-auto">
+        <div className="reader-page-blocks space-y-1">
           {blocks.filter((block) => block.page_number === pageNumber)
             .sort((a, b) => (a.reading_order ?? Number.MAX_SAFE_INTEGER) - (b.reading_order ?? Number.MAX_SAFE_INTEGER))
             .map((block) => (
-              <button key={block.id} type="button" onClick={() => onNavigate(block)}
+              <button key={block.id} type="button" onClick={() => revealBlock(block)}
                 aria-pressed={selectedBlock?.id === block.id}
-                className={`w-full rounded-lg border px-3 py-2 text-left text-sm hover:bg-surface ${selectedBlock?.id === block.id ? "border-primary bg-info-soft" : "border-border"}`}>
+                className={`reader-block-row w-full rounded-sm border-l-2 px-3 py-2 text-left text-sm hover:bg-surface ${selectedBlock?.id === block.id ? "border-primary bg-info-soft" : "border-transparent"}`}>
                 <span className="line-clamp-3 whitespace-pre-wrap">{block.text || "Block không chứa văn bản"}</span>
                 <span className="mt-1 block text-xs text-muted-foreground">{formatBlockType(block.block_type)}{!hasGeometry(block) ? " · Chưa có vị trí trên trang" : ""}</span>
-                {(block.needs_review || !!block.review_reasons?.length) && <span className="mt-1 block text-xs text-amber-700">Cần kiểm tra</span>}
+                {(block.needs_review || !!block.review_reasons?.length) && <span className="mt-1 block text-xs text-warning">Cần kiểm tra</span>}
               </button>
             ))}
           {!blocks.some((block) => block.page_number === pageNumber) && <p className="text-sm text-muted-foreground">Không có block phù hợp trên trang này.</p>}
@@ -83,11 +90,11 @@ export function DocumentContextPanel({
           onClose={onClearSelection}
         />
       ) : !treeReady ? (
-        <OutlinePanel outline={outline} blocks={blocks} sourceEngine={sourceEngine} onNavigate={onNavigate} />
+        <OutlinePanel outline={outline} blocks={blocks} sourceEngine={sourceEngine} onNavigate={revealBlock} />
       ) : null}
         </>}
       </DocumentTreePanel>
-    </aside>
+    </InspectorFrame>
   );
 }
 
@@ -197,7 +204,7 @@ function SelectedBlockPanel({
   }
 
   return (
-    <div className="flex max-h-[calc(100vh-4rem)] flex-col">
+    <div className="selected-source flex flex-col">
       <div className="flex items-start justify-between gap-3 border-b border-border p-4">
         <div>
           <div className="flex items-center gap-2 text-sm font-semibold">
@@ -218,9 +225,9 @@ function SelectedBlockPanel({
         </button>
       </div>
 
-      <div className="overflow-y-auto p-4">
-        <div className="rounded-lg border border-primary/20 bg-info-soft p-4">
-          <p className="whitespace-pre-wrap text-base leading-7 text-foreground">
+      <div className="p-4">
+        <div className="source-excerpt border-l-2 border-primary pl-4">
+          <p className="whitespace-pre-wrap break-words text-base leading-7 text-foreground">
             {block.text || "Block này không chứa nội dung chữ."}
           </p>
         </div>
@@ -251,45 +258,20 @@ function SelectedBlockPanel({
           {copied ? "Đã sao chép" : "Sao chép nội dung"}
         </button>
 
-        <div className="mt-6">
-          <p className="text-xs font-medium text-muted-foreground">Hành động học tập</p>
-          <div className="mt-2 grid gap-2">
-            <DeferredAction icon={Sparkles} label="Giải thích đoạn này" />
-            <DeferredAction icon={Languages} label="Dịch nội dung" />
-            <DeferredAction icon={MessageCircleQuestion} label="Tạo câu hỏi" />
-          </div>
-          <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            Các hành động AI sẽ được nối ở batch Learning; nguồn trang và block đã sẵn sàng.
-          </p>
-        </div>
+        <p className="mt-5 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">
+          Để tóm tắt, dịch, giải thích hoặc tạo câu hỏi, chọn một mục trong cây rồi mở phần AI.
+        </p>
 
-        <dl className="mt-6 space-y-2 rounded-lg border border-border p-3 text-xs">
+        <details className="mt-4 border-t border-border pt-3">
+          <summary className="cursor-pointer text-sm text-muted-foreground">Thông tin trích xuất</summary>
+        <dl className="mt-3 space-y-2 text-xs">
           <MetadataRow label="Engine" value={formatEngine(block.source_engine ?? sourceEngine)} />
           <MetadataRow label="Reading order" value={block.reading_order?.toString() ?? "—"} />
           <MetadataRow label="Tọa độ" value={block.coordinate_system ?? "Không có"} />
         </dl>
+        </details>
       </div>
     </div>
-  );
-}
-
-function DeferredAction({
-  icon: Icon,
-  label,
-}: {
-  icon: typeof Sparkles;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      disabled
-      title="Sẽ có trong batch Learning"
-      className="flex h-10 cursor-not-allowed items-center gap-3 scanofy-control border border-border px-3 text-sm text-muted-foreground opacity-60"
-    >
-      <Icon className="h-4 w-4" aria-hidden="true" />
-      {label}
-    </button>
   );
 }
 
@@ -332,7 +314,7 @@ function ReviewNotice({ block }: { block: DocumentPreviewBlock }) {
   const reasons = [...new Set(block.review_reasons ?? [])];
   if (!block.needs_review && reasons.length === 0 && hasGeometry(block)) return null;
   return (
-    <section aria-label="Lý do cần kiểm tra" className="mt-3 rounded-lg border border-amber-500/40 bg-amber-50 p-3 text-sm text-amber-900">
+    <section aria-label="Lý do cần kiểm tra" className="mt-3 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-warning">
       <h3 className="font-medium">Cần kiểm tra với bản gốc</h3>
       <ul className="mt-2 list-disc space-y-1 pl-4">
         {!hasGeometry(block) && !reasons.includes("geometry_missing") && <li>{labels.geometry_missing}</li>}

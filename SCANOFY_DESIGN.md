@@ -1,5 +1,11 @@
 # Scanofy Design System — v0.2
 
+Implementation update: Foundation và Application Shell hiện theo
+[Master](design-system/scanofy/MASTER.md) và
+[execution report](design-system/scanofy/QA_REPORT.md). Các giá trị v0.2 bên dưới
+là lịch sử; không dùng để ghi đè tokens đã triển khai. Reader/Inspector redesign
+đang chờ review batch hiện tại.
+
 ## Visual update — 2026-11-25
 
 Applies to Library, Document Reader and future Knowledge/Learning interfaces. Landing page sections are out of scope.

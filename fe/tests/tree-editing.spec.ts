@@ -1,7 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openInspector } from "./reader-helpers";
 
 async function build(page: Page, id: string) {
   await page.goto(`/documents/${id}`);
+  await openInspector(page);
   const panel = page.getByRole("region", { name: "Cây nội dung", exact: true });
   await panel.getByRole("button", { name: "Dựng cây nội dung", exact: true }).click();
   await expect(panel.getByRole("navigation", { name: "Cây nội dung", exact: true })).toBeVisible();

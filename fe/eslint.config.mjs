@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     ".next-viewer-test/**",
     "test-results/**",
     "playwright-report/**",
+    ".agents/**", // Local third-party skill tooling, not application source.
     "out/**",
     "build/**",
     "next-env.d.ts",

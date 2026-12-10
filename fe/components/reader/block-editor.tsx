@@ -48,7 +48,7 @@ export function BlockEditor({ block, onSave }: { block: DocumentPreviewBlock; on
             </select>
           </label>
           <div className="flex gap-2">
-            <button type="submit" className="scanofy-control bg-primary px-3 py-2 text-sm text-white">{saving ? "Đang lưu…" : "Lưu thay đổi"}</button>
+            <button type="submit" className="scanofy-control bg-primary px-3 py-2 text-sm text-primary-foreground">{saving ? "Đang lưu…" : "Lưu thay đổi"}</button>
             <button type="button" onClick={() => setEditing(false)} className="scanofy-control border border-border px-3 py-2 text-sm">Hủy sửa</button>
           </div>
         </fieldset>

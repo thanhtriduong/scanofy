@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Host_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const hostGrotesk = Host_Grotesk({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-host-grotesk",
+const inter = localFont({
+  src: "./fonts/Inter-variable.ttf",
+  weight: "100 900",
+  variable: "--font-inter",
   display: "swap",
 });
 
@@ -19,8 +20,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={`${hostGrotesk.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="vi" className={`${inter.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col"><a className="skip-link" href="#main-content">Tới nội dung chính</a>{children}</body>
     </html>
   );
 }

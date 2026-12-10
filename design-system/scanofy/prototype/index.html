@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scanofy — Workspace interaction prototype</title><link rel="stylesheet" href="workspace.css"></head>
+<body>
+<a class="skip" href="#main">Tới vùng làm việc</a>
+<div class="prototype-note">Interaction prototype · Dữ liệu mẫu · Không gọi API/OCR · Thay đổi chỉ ở bản thử <button id="help">Hướng dẫn (?)</button><button id="reset">Đặt lại</button></div>
+<header class="app-header"><button id="library-home" class="brand">Scanofy<span>Document intelligence workspace</span></button><div class="header-actions"><button id="command">Tìm tài liệu / Lệnh <kbd>Ctrl K</kbd></button><button id="upload">Thêm tài liệu</button></div></header>
+<div class="tab-strip"><button id="toggle-left" aria-label="Đóng hoặc mở danh sách tài liệu" aria-expanded="true">Tài liệu</button><div id="tabs" role="tablist" aria-label="Các tài liệu đang mở"></div><button id="focus-mode" aria-pressed="false">Tập trung</button><button id="toggle-right" aria-label="Đóng hoặc mở Inspector" aria-expanded="true">Inspector</button></div>
+<div id="workspace">
+ <aside id="library-panel" aria-label="Tài liệu trong workspace"><div class="panel-heading"><h2>Tài liệu</h2><button id="close-library">Đóng</button></div><button id="quick-home">Thư viện</button><div id="side-docs"></div><button id="panel-size">Kích thước panel</button><p class="hint">Đổi tab giữ vị trí đọc. Ghim để bảo vệ tab khỏi đóng nhầm.</p></aside>
+ <div id="left-split" class="split" role="separator" tabindex="0" aria-label="Đổi chiều rộng danh sách tài liệu" aria-orientation="vertical" aria-valuemin="192" aria-valuemax="320" aria-valuenow="232"></div>
+ <main id="main" tabindex="-1"></main>
+ <div id="right-split" class="split" role="separator" tabindex="0" aria-label="Đổi chiều rộng Inspector" aria-orientation="vertical" aria-valuemin="280" aria-valuemax="440" aria-valuenow="360"></div>
+ <aside id="inspector" aria-label="Inspector"><div class="panel-heading"><h2>Inspector</h2><button id="close-inspector" aria-label="Đóng Inspector">Đóng</button></div><div id="inspector-body"></div></aside>
+</div>
+<div id="floating" class="floating" hidden aria-label="Hành động với đoạn đã chọn"><button data-action="edit">Sửa đoạn</button><button data-action="copy">Sao chép</button><button data-action="details">Chi tiết</button></div>
+<dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-header"><h2 id="dialog-title"></h2><button id="dialog-close" aria-label="Đóng hộp thoại">Đóng</button></div><div id="dialog-body"></div></dialog>
+<div id="live" role="status" aria-live="polite" aria-atomic="true"></div>
+<script defer src="workspace.js"></script></body></html>

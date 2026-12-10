@@ -234,11 +234,11 @@ export function PdfDocumentViewer({
   const pages = Array.from({ length: pageCount }, (_, index) => index + 1);
 
   return (
-    <div className="flex h-[calc(100vh-10.5rem)] min-h-[560px] flex-col overflow-hidden rounded-lg border border-border bg-background">
+    <div className="reader-pdf flex min-h-0 flex-col overflow-hidden rounded-sm border border-border bg-background">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-3 py-2">
         <div className="flex items-center gap-2">
           <button ref={thumbnailToggleRef} type="button" aria-label="Danh sách trang" disabled={!pdf} aria-expanded={showThumbnails} aria-controls="pdf-thumbnails" onClick={() => setShowThumbnails((current) => !current)} className={`scanofy-control inline-flex h-9 items-center gap-2 border px-3 text-sm font-medium disabled:opacity-40 ${showThumbnails ? "border-primary/30 bg-info-soft text-primary" : "border-border hover:bg-surface"}`}>
-            <PanelLeft className="h-4 w-4" aria-hidden="true" /> Các trang
+            <PanelLeft className="h-4 w-4" aria-hidden="true" />
           </button>
           <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">{pageNumber} / {pageCount || "—"}</span>
         </div>
@@ -448,7 +448,7 @@ function PdfPage({
 
   return (
     <div
-      className="relative h-fit w-fit bg-background shadow-sm"
+      className="relative h-fit w-fit bg-white text-black [color-scheme:light] shadow-[var(--shadow-document)]"
       data-overlay-active={overlayNearViewport}
       aria-label={`Trang ${pageNumber} của ${filename}`}
     >

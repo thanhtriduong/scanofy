@@ -5,6 +5,10 @@ công bố, kèm cây trong reader và điều hướng nguồn. Không cần ch
 chờ hoàn tất benchmark tuần 5. Đã chỉnh được tên/cha/cấp trong reader; đánh giá
 accuracy hierarchy và AI workspace còn ở bước tiếp theo.
 
+Update tuần 6–7: đã có [metric hierarchy offline](HIERARCHY_EVALUATION.md) và
+[tác vụ AI theo node](NODE_LEARNING.md). Chưa có kết luận accuracy GT thật;
+gate model thật giữ chờ do quota theo lựa chọn người dùng.
+
 ## Cách dựng cây
 
 `hierarchy-v1` dùng block trong cùng preview của reader, áp dụng correction
@@ -81,8 +85,8 @@ API build theo yêu cầu, chưa tự chèn vào background OCR pipeline.
 
 ## Cây trong reader
 
-Mở tài liệu đã xử lý, tìm **Cây nội dung** trong panel bên phải (mobile ở dưới
-bản gốc), bấm **Dựng cây nội dung**. Cây đã lưu được tải lại khi mở tài liệu,
+Mở tài liệu đã xử lý, tìm **Cây nội dung** trong panel bên phải (mobile mở
+**Mục lục & nguồn**), bấm **Dựng cây nội dung**. Cây đã lưu được tải lại khi mở tài liệu,
 không tự POST/build khi xem trang. Root mở sẵn; các nhánh khác có nút mở/thu gọn
 riêng với trạng thái aria-expanded. Tên node là nút đi tới nguồn, không gộp với
 nút mở nhánh. Cây vẫn hiện khi đang xem/sửa một block.

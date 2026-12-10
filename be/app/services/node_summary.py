@@ -33,7 +33,7 @@ def sources_for(chunks, limit):
     return sources
 
 
-def resolve_points(draft, chunks):
+def resolve_points(draft, chunks, *, point_type=SavedPoint):
     indexed = {chunk.id:chunk for chunk in chunks.chunks}
     points = []
     for point in draft.points:
@@ -48,13 +48,13 @@ def resolve_points(draft, chunks):
                 raise ValueError("Trích dẫn không khớp nguyên văn nguồn. Chưa lưu kết quả.")
             citations.append(SummaryCitation(**ref.model_dump(), chunk_id=chunk.id, quote=evidence.quote,
                 quote_block_start=ref.block_start+start, quote_block_end=ref.block_start+start+len(evidence.quote)))
-        points.append(SavedPoint(text=point.text, citations=citations))
+        points.append(point_type(text=point.text, citations=citations))
     return points
 
 
-def snapshot(db, row):
-    data = SummarySnapshot.model_validate(row.content)
-    if (row.feature_type != "summary" or data.document_id != row.document_id
+def snapshot(db, row, *, snapshot_type=SummarySnapshot, feature_type="summary"):
+    data = snapshot_type.model_validate(row.content)
+    if (row.feature_type != feature_type or data.document_id != row.document_id
         or row.node_id is not None and row.node_id != data.node_id or row.source_chunk_ids != data.source_chunk_ids
         or len(set(data.source_chunk_ids)) != len(data.source_chunk_ids)):
         raise ValueError("Summary snapshot identity is invalid.")

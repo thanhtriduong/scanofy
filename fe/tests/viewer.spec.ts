@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import path from "node:path";
+import { openInspector } from "./reader-helpers";
 import geometry from "./fixtures/geometry.json";
 import type { DocumentPreviewBlock } from "../types/documents";
 
@@ -69,6 +70,7 @@ for (const file of ["geometry.pdf", "geometry.png"]) {
         coordinate_system: "normalized_0_1" as const, reading_order: 0, span_type: "text" }] };
     await page.setViewportSize({ width: 1500, height: 1100 });
     await open(page, file, [paragraph, heading, { ...block("table", 1, [0.02, 0.02, 0.1, 0.1]), block_type: "table", reading_order: 2 }], image ? 1 : 4);
+    await page.getByText("Hiển thị nâng cao", { exact: true }).click();
     const debug = page.getByRole("checkbox", { name: "Span (debug)", exact: true });
     await expect(debug).not.toBeChecked();
     await expect(page.locator("[data-span-block-id]")).toHaveCount(0);
@@ -140,6 +142,7 @@ test("PDF native rotations and CropBox align at zoom/resize/DPR; blocks follow s
   await page.setViewportSize({ width: 900, height: 900 });
   await page.locator('[data-page-number="2"]').evaluate(element => element.scrollIntoView({ block: "start", behavior: "instant" }));
   await aligned(page, "pdf-2");
+  await openInspector(page);
   const list = page.getByRole("region", { name: "Nội dung trang 2", exact: true });
   await list.getByRole("button", { name: /Nội dung no-box/ }).click();
   await expect(page.getByRole("region", { name: "Lý do cần kiểm tra" })).toContainText("Chưa có tọa độ");
@@ -163,6 +166,7 @@ for (const [file, box] of Object.entries(geometry.images)) {
     await expect(page.getByRole("button", { name: "Vùng block", exact: true })).toHaveAttribute("aria-pressed", "false");
     await page.setViewportSize({ width: 390, height: 844 });
     await aligned(page, "image", true);
+    await openInspector(page);
     await page.getByRole("region", { name: "Nội dung trang 1", exact: true })
       .getByRole("button", { name: /Nội dung missing/ }).click();
     await expect(page.getByRole("region", { name: "Lý do cần kiểm tra" })).toContainText("Chưa có tọa độ");
@@ -179,6 +183,7 @@ test("PDF overlays unmount away from viewport and outline still navigates to unl
   await open(page, "geometry.pdf", blocks, 4);
   await aligned(page, "lazy-1");
   await expect(page.locator('[data-block-id="lazy-4"]')).toHaveCount(0);
+  await page.getByText("Hiển thị nâng cao", { exact: true }).click();
   await page.getByRole("checkbox", { name: "Span (debug)", exact: true }).check();
   await expect(page.locator('[data-span-block-id="lazy-4"]')).toHaveCount(0);
   await page.getByRole("navigation", { name: "Mục lục tài liệu" }).getByRole("button", { name: /Nội dung lazy-4/ }).click();

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { ApiError, buildNodeSummary, getNodeSummaries } from "@/lib/api";
+import { NodeExportActions } from "@/components/reader/node-export-actions";
 import type { NodeChunkSet, NodeSummaries, NodeSummary } from "@/types/documents";
 
 export function NodeSummaryPanel({ chunks, onSource, onReload }: {
@@ -42,15 +43,19 @@ export function NodeSummaryPanel({ chunks, onSource, onReload }: {
   const history = result?.summaries.filter(summary => !summary.is_current) ?? [];
   function renderSummary(summary: NodeSummary, old = false) {
     return <div key={summary.id} className="mt-3 space-y-3">
-      <p className="break-words text-xs text-muted-foreground">{old ? "Phiên bản nguồn/cây cũ · " : ""}{summary.response_model} · {new Date(summary.created_at).toLocaleString("vi-VN")}</p>
-      <ul className="space-y-3">{summary.points.map((point, index) => <li key={index} className="rounded-md border border-border bg-background p-2">
-        <p className="whitespace-pre-wrap break-words text-sm leading-6">{point.text}</p>
+      {old && <p className="text-xs text-muted-foreground">Phiên bản nguồn/cây cũ</p>}
+      <ul className="space-y-3">{summary.points.map((point, index) => <li key={index} className="border-b border-border py-3">
+        <p className="whitespace-pre-wrap break-words text-base leading-[27px]">{point.text}</p>
         <div className="mt-2 space-y-2">{point.citations.map((cite, i) => <div key={i}>
-          <blockquote className="break-words border-l-2 border-border pl-2 text-xs leading-5 text-muted-foreground">{cite.quote}</blockquote>
+          <blockquote className="break-words border-l-2 border-border pl-2 text-sm leading-[22px] text-muted-foreground">{cite.quote}</blockquote>
           {old ? <span className="text-xs text-muted-foreground">Nguồn cũ · Trang {cite.page_number}</span> :
-            <button type="button" onClick={() => onSource(cite.block_id)} className="mt-1 rounded border border-border px-2 py-1 text-xs text-primary hover:bg-surface">Xem nguồn {i+1} · Trang {cite.page_number}</button>}
+            <button type="button" onClick={() => onSource(cite.block_id)} className="reader-citation mt-1 px-1 py-1 text-sm text-info hover:underline">Xem nguồn {i+1} · Trang {cite.page_number}</button>}
         </div>)}</div>
       </li>)}</ul>
+      <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Thông tin phiên bản</summary>
+        <p className="mt-2 break-words">{summary.response_model} · {new Date(summary.created_at).toLocaleString("vi-VN")}</p>
+      </details>
+      <NodeExportActions summary={summary} />
     </div>;
   }
   return <section aria-label="Tóm tắt mục" className="mt-4 border-t border-border pt-3">
@@ -59,7 +64,7 @@ export function NodeSummaryPanel({ chunks, onSource, onReload }: {
     {result && !result.configured && <p className="mt-2 text-xs leading-5 text-muted-foreground">Chưa cấu hình API tóm tắt. Thiết lập dịch vụ AI trước khi sử dụng.</p>}
     {result?.configured && !current && <>
       <p className="mt-2 text-xs leading-5 text-muted-foreground">Nội dung mục này sẽ được gửi tới API đã cấu hình để tạo tóm tắt. Lượt gọi có thể tính phí.</p>
-      <button type="button" disabled={busy} onClick={() => void generate()} className="scanofy-control mt-2 inline-flex min-h-9 items-center gap-2 bg-primary px-3 text-sm text-primary-foreground disabled:opacity-50">
+      <button type="button" disabled={busy} onClick={() => void generate()} className="scanofy-control mt-2 inline-flex min-h-9 items-center gap-2 border border-border px-3 text-sm hover:bg-surface disabled:opacity-50">
         {busy && <LoaderCircle aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />}{busy ? "Đang tóm tắt…" : "Tóm tắt mục này"}
       </button>
     </>}

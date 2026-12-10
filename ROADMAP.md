@@ -29,6 +29,12 @@ Tài liệu đầu vào
 
 ## 2. Quyết định kỹ thuật đã thống nhất
 
+- Ngày 09/12/2026, batch hoàn thiện tuần 6–7: triển khai metric hierarchy và đủ tác
+  vụ AI theo node bằng API bổ sung, giữ OCR pipeline/data contracts hiện có.
+  API thật vẫn HTTP 429 trên đoạn tổng hợp 404 ký tự; người dùng chọn tạm giữ gate
+  model thật ở trạng thái chờ. Không gọi lại API trả phí trong batch này và không
+  coi provider fixture là bằng chứng chất lượng AI thật.
+
 - Ngày 09/12/2026: chuyển ưu tiên xây sản phẩm sang **Hierarchy Builder tuần 6**,
   sau đó AI workspace tuần 7. GT/benchmark tuần 5 vẫn chưa hoàn tất và tiếp tục
   song song; không chờ chốt toàn bộ serializer/benchmark để bắt đầu cây v1.
@@ -94,7 +100,8 @@ Tài liệu đầu vào
 - [x] Đã có backend unit/API tests và script kiểm tra toàn dự án.
 - [x] Có PDF.js viewer cuộn liên tục, block overlay và mục lục heading.
 - [x] Hierarchy tree cha–con đã có, điều hướng và chỉnh sửa trong reader;
-  metric đánh giá còn mở, xem `docs/HIERARCHY_BUILDER.md`.
+  có metric offline source-bound; xem `docs/HIERARCHY_BUILDER.md` và
+  `docs/HIERARCHY_EVALUATION.md`. Accuracy trên GT thật chưa được công bố.
 - [x] Có evaluation harness CER/WER, manifest/GT theo trang, coverage/common cohort
   và runner adapter thật tuần tự; xem `docs/OCR_EVALUATION.md`.
 - [ ] Chưa có pilot 20–50 trang thật với ground truth được kiểm duyệt.
@@ -394,7 +401,11 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
   cả nhánh, giữ node/block IDs, tính lại page range/order. Token/revision chống
   ghi đè, giữ draft khi conflict; source mới không tự xóa cây đã chỉnh.
   Migration `202612090002` đã áp dụng; 413 backend/19 Playwright tests, lint/build qua.
-- [ ] Xây metric đánh giá hierarchy.
+- [x] Xây metric hierarchy offline theo source anchors: heading/parent-edge/
+  block-ancestor/order PRF, coverage/duplicate, type/depth/page range và exact
+  structure; CLI hash input, từ chối khác snapshot/cycle/invalid tree.
+  8 tests và fixture cố ý sai parent đã qua; chưa thay đánh giá GT thật độc lập.
+  Xem `docs/HIERARCHY_EVALUATION.md`.
 
 **Definition of Done:** tài liệu mẫu có cây điều hướng được và mọi node truy ngược
 được về block/trang gốc.
@@ -405,21 +416,34 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
 
 - [x] Chunking theo node và giữ source block IDs. Có phiên bản nguồn/cây,
   offset/citation và thẻ chuẩn bị nội dung trong reader; xem `docs/NODE_CHUNKING.md`.
-- [ ] Tóm tắt node: luồng API/reader, trích nguồn, cache và lịch sử đã triển khai;
-  452 backend tests qua ở batch triển khai; kiểm tra khóa/model thật đã qua GET
-  models, nhưng lượt sinh tóm tắt trả HTTP 429, smoke thành công còn mở.
-  Xem `docs/NODE_SUMMARIES.md`.
-- [ ] Dịch node.
-- [ ] Sinh câu hỏi trắc nghiệm.
-- [ ] Sinh câu hỏi tự luận.
-- [ ] Giải thích nội dung và công thức.
-- [ ] Flashcards nếu phù hợp.
-- [ ] Mọi kết quả hiển thị block/page nguồn.
-- [ ] Lưu generated feature và lịch sử.
-- [ ] Xuất nội dung đã chọn.
+- [x] Triển khai tóm tắt node: API/reader, trích nguồn, cache/lịch sử và export.
+  Giữ contract v1; kiểm chứng model thật còn chờ HTTP 429, xem bên dưới.
+- [x] Dịch node sang Anh/Việt, giữ dẫn nguồn phủ toàn bộ input fragments;
+  không cắt ngầm mục dài/quá 8 fragment. Chọn mục con khi vượt giới hạn.
+- [x] Sinh 1–8 câu trắc nghiệm, bốn lựa chọn khác nhau, đáp án/giải thích có nguồn.
+- [x] Sinh 1–8 câu tự luận với gợi ý đáp án/tiêu chí trong kết quả.
+- [x] Giải thích nội dung và công thức có trong nguồn; giữ text/ký hiệu, không
+  tự sửa công thức OCR không rõ hoặc thêm kiến thức ngoài phạm vi.
+- [x] Flashcards 1–8 thẻ; mở mặt sau trong reader, chưa có lịch sử làm bài/SRS.
+- [x] Mọi kết quả có quote/block/page và offset source; citation cũ không được
+  dùng để điều hướng bản nguồn hiện tại. Mobile đóng drawer để về đúng nguồn.
+- [x] Lưu generated feature/cache theo kind/options/model/source/tree; giữ
+  history qua edit/rebuild, revalidate sau provider trước khi publish.
+- [x] Xuất nguồn node hoặc kết quả/tóm tắt được chọn thành Markdown/JSON có
+  provenance; stale token trả 409, bản lịch sử có cảnh báo nguồn cũ.
+- [ ] **Gate model thật:** API 429 còn chặn; người dùng đã chọn tạm giữ chờ.
+  Chưa nghiệm thu chất lượng tóm tắt/câu hỏi/giải thích/dịch bằng model thật.
+
+Các mục đã tick là phần triển khai/kiểm chứng chức năng bằng provider fixture;
+không đánh dấu gate model thật hoặc accuracy đã hoàn tất. Chi tiết:
+`docs/NODE_LEARNING.md`, `docs/WEEK6_7_VERIFICATION.md`.
 
 **Definition of Done:** chọn một node và chạy được ít nhất tóm tắt, câu hỏi và giải
 thích với trích dẫn nguồn.
+
+Luồng DoD đã qua browser/API fixture; sign-off model thật của tuần 7 vẫn giữ chờ
+theo lựa chọn người dùng. Tuần 6 đã đóng phần chức năng/công cụ metric; benchmark
+hierarchy thật và pilot OCR tuần 5 không được suy thành hoàn tất.
 
 ## Tuần 8 - Đánh giá, hoàn thiện và demo
 
@@ -466,9 +490,8 @@ Adapter hiện gọi CLI, không tự cấu hình model root.
 
 Rà soát **09/12/2026**: mốc smoke CPU và checklist chức năng viewer tuần 4 đã đạt.
 Tuần 5 đã có scoring policy v1, GT v7 tám trang smoke và diagnostic trên GT v2
-năm trang. Theo quyết định mới, **ưu tiên hiện tại là tóm tắt theo node tuần 7**;
-backend/API, tree viewer và chỉnh cấu trúc cây đã có. Metric cây còn mở, tiếp tục
-song song. Hoàn thiện GT/metric 12 trang còn lại
+năm trang. Batch tuần 6–7 đã có metric cây và đủ tác vụ AI/source/history/export;
+**gate API model thật giữ chờ do HTTP 429 theo lựa chọn người dùng**. Hoàn thiện GT/metric 12 trang còn lại
 và review độc lập tiếp tục song song trước benchmark chính thức. Academicpaper
 18 và slide 35 đã bổ sung từng
 phần, vẫn pending do chữ nhỏ/mốc ngày nhòe. Đã có metric bảng prototype và reference
@@ -530,15 +553,15 @@ payload budget và partial diagnostics v1 đã triển khai, xem `docs/VISION_TR
    dùng confidence các engine như cùng một thang chất lượng, không tạo điểm/bbox giả.
    Đo PaddleOCR deskew off/on trước khi quyết định bật mặc định. Vietnamese
    post-correction tiếp tục ở tuần 5 sau khi có baseline và dữ liệu sửa tách riêng.
-5. [ ] **Hierarchy Builder v1 — chức năng đã có, còn metric đánh giá.** Backend
-   dựng/lưu cây, API/source binding, tree viewer và sửa parent/level/title đã có;
-   413 backend/19 Playwright tests qua. Metric cây tiếp tục song song.
+5. [x] **Hierarchy Builder v1 và công cụ metric tuần 6.** Backend dựng/lưu cây,
+   API/source binding, tree viewer, sửa parent/level/title và metric offline đã có.
+   Xem `docs/HIERARCHY_EVALUATION.md`; chưa có kết luận accuracy trên GT thật.
    Với OCR chưa có heading/cấp đáng tin cậy, dùng quy tắc có giới hạn hoặc giữ
    cây phẳng kèm cảnh báo. Xem `docs/HIERARCHY_BUILDER.md`.
-6. [ ] **AI workspace theo node — ưu tiên hiện tại.** Đã có chunking và luồng tóm tắt
-   theo phiên bản nguồn/cây; API đã cấu hình nhưng HTTP 429 chặn smoke thật,
-   rồi sinh câu hỏi và giải thích có nguồn;
-   tiếp đến dịch/xuất. Giữ kết quả cũ khi cây/source thay đổi.
+6. [ ] **AI workspace tuần 7 — chức năng đã xong, model thật chờ.** Chunking,
+   summary/dịch/trắc nghiệm/tự luận/giải thích/flashcards, source/history và export
+   đã triển khai/test. API 429 vẫn chặn smoke thật; người dùng đã cho giữ chờ,
+   không tiếp tục gọi trả phí. Xem `docs/WEEK6_7_VERIFICATION.md`.
 
 Chandra Q4 đã có model thật; pilot viết tay và tiền xử lý ảnh còn thiếu ở tuần 3.
 Ưu tiên tiền xử lý theo lỗi đo được trên pilot; mọi phép deskew/perspective phải
@@ -559,6 +582,14 @@ production; với demo CPU cần ưu tiên giới hạn concurrency và quan sá
 ## 8. Nhật ký tiến độ
 
 ### Tuần hiện tại
+
+- Batch hoàn thiện tuần 6–7 ngày 09/12/2026: metric hierarchy source-anchored có
+  CLI/fixture/tests; thêm năm tác vụ học theo node, lưu/cache/history, source
+  validation và Markdown/JSON export cho nguồn/kết quả/summary. Giữ pipeline OCR,
+  không thêm dependency hoặc migration; dùng DB/provider fixture riêng. Browser
+  regression38/38, lint/typecheck/build Webpack qua. Xem
+  `docs/WEEK6_7_VERIFICATION.md`. Lượt API thật 404 ký tự vẫn 429, không lưu; người
+  dùng chọn giữ gate thật chờ. Không coi tuần 5 GT hoặc quality AI đã nghiệm thu.
 
 - Kiểm tra khóa tóm tắt ngày 09/12/2026: nhận `OPENAI_API_KEY` có sẵn cho endpoint
   OpenAI chính thức, bật local và chọn `gpt-4.1-mini`. GET models 200/có model;

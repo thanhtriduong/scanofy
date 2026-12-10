@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, ArrowLeft, FileText, LoaderCircle } from "lucide-react";
 
 import { DocumentContextPanel } from "@/components/reader/document-context-panel";
+import { InspectorFrame } from "@/components/reader/inspector-frame";
 import { ProcessingTools } from "@/components/reader/processing-tools";
 import { PdfDocumentViewer } from "@/components/reader/pdf-document-viewer";
 import { ImageDocumentViewer } from "@/components/reader/image-document-viewer";
@@ -174,10 +175,10 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
   }
 
   return (
-    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+    <div className="application-shell reader-shell min-h-screen bg-background">
       <AppSidebar />
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:px-6">
+        <header className="workspace-header sticky top-0 z-30 flex min-h-14 flex-wrap items-center gap-3 border-b border-border bg-background px-4 py-3 sm:px-6">
           <Link
             href="/"
             aria-label="Quay lại thư viện"
@@ -186,9 +187,9 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold" title={preview.document.filename}>
+            <h1 className="truncate text-sm font-semibold" title={preview.document.filename}>
               {preview.document.filename}
-            </p>
+            </h1>
             <p className="text-xs text-muted-foreground">Thư viện / Trình đọc</p>
           </div>
           <ModeSwitcher />
@@ -200,8 +201,8 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
           setProcessingError(null);
           setSelectedBlockId(null);
         }} />
-        <main className="grid min-h-[calc(100vh-4rem)] xl:grid-cols-[minmax(0,1fr)_380px]">
-          <section className="min-w-0 bg-surface p-3 sm:p-5" aria-label="Tài liệu gốc">
+        <main id="main-content" tabIndex={-1} className="reader-layout">
+          <section className="reader-source min-w-0 bg-surface p-3 sm:p-5" aria-label="Tài liệu gốc">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -256,12 +257,12 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
             sourceEngine={preview.source_engine}
             onNavigate={navigateToBlock}
             onClearSelection={() => setSelectedBlockId(null)}
-          /> : <aside className="border-l border-border p-6" aria-live="polite">
+          /> : <InspectorFrame ref={null} navigation={false} label="Trạng thái phân tích"><aside className="p-6" aria-live="polite">
             <h2 className="text-lg font-medium">{preview.document.status === "failed" ? "Phân tích chưa thành công" : preview.document.status === "awaiting_ocr" ? "Đang chờ nhận dạng nội dung" : "Đang chuẩn bị cấu trúc tài liệu"}</h2>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">File gốc đã được lưu. Bạn có thể đọc ngay; mục lục và vùng nội dung sẽ xuất hiện khi phân tích hoàn tất.</p>
             {preview.document.status === "failed" ? <button type="button" onClick={() => void retry()} disabled={retrying} className="scanofy-control mt-5 h-10 bg-primary px-5 text-sm text-primary-foreground disabled:opacity-50">{retrying ? "Đang gửi yêu cầu…" : "Thử phân tích lại"}</button> : preview.document.status !== "awaiting_ocr" && <div aria-hidden="true" className="mt-6 space-y-4"><div className="h-4 w-4/5 animate-pulse rounded bg-muted" /><div className="h-4 w-3/5 animate-pulse rounded bg-muted" /><div className="h-4 w-4/5 animate-pulse rounded bg-muted" /></div>}
             {processingError && <details className="mt-5 text-xs text-muted-foreground"><summary>Thông tin xử lý nâng cao</summary><p className="mt-2 break-words">{processingError}</p></details>}
-          </aside>}
+          </aside></InspectorFrame>}
         </main>
       </div>
     </div>
@@ -269,38 +270,23 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
 }
 
 function ModeSwitcher() {
-  return (
-    <div
-      className="order-last flex w-full items-center rounded-full bg-muted p-1 sm:order-none sm:w-auto"
-      aria-label="Chế độ tài liệu"
-    >
-      <span className="flex h-8 flex-1 items-center justify-center rounded-full bg-background px-4 text-sm font-medium sm:flex-none">
-        Đọc
-      </span>
-      <span className="flex h-8 flex-1 cursor-not-allowed items-center justify-center px-4 text-sm text-muted-foreground sm:flex-none">
-        Tri thức
-      </span>
-      <span className="flex h-8 flex-1 cursor-not-allowed items-center justify-center px-4 text-sm text-muted-foreground sm:flex-none">
-        Luyện tập
-      </span>
-    </div>
-  );
+  return <span className="shell-reading-mode text-xs text-muted-foreground">Đọc tài liệu</span>;
 }
 
 function ReaderLoading() {
   return (
-    <div className="grid min-h-screen place-items-center bg-surface">
+    <main id="main-content" tabIndex={-1} className="grid min-h-screen place-items-center bg-surface">
       <div className="text-center">
         <LoaderCircle className="mx-auto h-6 w-6 animate-spin text-primary" aria-hidden="true" />
         <p className="mt-3 text-sm font-medium">Đang chuẩn bị trình đọc</p>
       </div>
-    </div>
+    </main>
   );
 }
 
 function ReaderError({ message }: { message: string }) {
   return (
-    <div className="grid min-h-screen place-items-center bg-surface p-6">
+    <main id="main-content" tabIndex={-1} className="grid min-h-screen place-items-center bg-surface p-6">
       <div className="max-w-md rounded-lg border border-danger/20 bg-background p-6 text-center">
         <AlertCircle className="mx-auto h-6 w-6 text-danger" aria-hidden="true" />
         <h1 className="mt-3 text-lg font-semibold">Không thể mở tài liệu</h1>
@@ -312,6 +298,6 @@ function ReaderError({ message }: { message: string }) {
           Về thư viện
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

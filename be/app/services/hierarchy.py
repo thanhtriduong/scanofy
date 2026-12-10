@@ -138,11 +138,13 @@ def tree_fingerprint(nodes):
 def has_dependents(db, document_id):
     from app.services.node_chunks import is_managed_chunk
     from app.services.node_summary import is_managed_summary
+    from app.services.node_learning import is_managed_learning
     chunks = db.scalars(select(Chunk).join(DocumentTreeNode, Chunk.node_id == DocumentTreeNode.id)
                        .where(DocumentTreeNode.document_id == document_id)).all()
     features = db.scalars(select(GeneratedFeature).join(DocumentTreeNode, GeneratedFeature.node_id == DocumentTreeNode.id)
         .where(DocumentTreeNode.document_id == document_id)).all()
-    return any(not is_managed_chunk(row) for row in chunks) or any(not is_managed_summary(db, row) for row in features)
+    return any(not is_managed_chunk(row) for row in chunks) or any(
+        not (is_managed_summary(db, row) or is_managed_learning(db, row)) for row in features)
 
 
 def persist_tree(db: Session, preview, discard_manual_edits=False):
