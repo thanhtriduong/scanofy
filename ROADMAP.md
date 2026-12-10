@@ -29,6 +29,12 @@ Tài liệu đầu vào
 
 ## 2. Quyết định kỹ thuật đã thống nhất
 
+- Ngày 10/12/2026: theo yêu cầu người dùng, chuyển cấu hình sinh nội dung sang
+  Groq `openai/gpt-oss-120b`; giữ Responses adapter/OCR/API contracts. Sáu tác vụ
+  smoke thật 200 trên 404 ký tự tổng hợp, cache/citation/history/export qua,
+  6 provider calls và 0 OpenAI calls. Chưa nghiệm thu chất lượng trên tài liệu
+  thật; tự luận/giải thích còn thêm ý ngoài nguồn. Xem `docs/GROQ_API_VERIFICATION_20261210.md`.
+
 - Ngày 09/12/2026, batch hoàn thiện tuần 6–7: triển khai metric hierarchy và đủ tác
   vụ AI theo node bằng API bổ sung, giữ OCR pipeline/data contracts hiện có.
   API thật vẫn HTTP 429 trên đoạn tổng hợp 404 ký tự; người dùng chọn tạm giữ gate
@@ -417,7 +423,7 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
 - [x] Chunking theo node và giữ source block IDs. Có phiên bản nguồn/cây,
   offset/citation và thẻ chuẩn bị nội dung trong reader; xem `docs/NODE_CHUNKING.md`.
 - [x] Triển khai tóm tắt node: API/reader, trích nguồn, cache/lịch sử và export.
-  Giữ contract v1; kiểm chứng model thật còn chờ HTTP 429, xem bên dưới.
+  Giữ contract v1; Groq smoke thật 200, quality review vẫn mở, xem bên dưới.
 - [x] Dịch node sang Anh/Việt, giữ dẫn nguồn phủ toàn bộ input fragments;
   không cắt ngầm mục dài/quá 8 fragment. Chọn mục con khi vượt giới hạn.
 - [x] Sinh 1–8 câu trắc nghiệm, bốn lựa chọn khác nhau, đáp án/giải thích có nguồn.
@@ -431,8 +437,11 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
   history qua edit/rebuild, revalidate sau provider trước khi publish.
 - [x] Xuất nguồn node hoặc kết quả/tóm tắt được chọn thành Markdown/JSON có
   provenance; stale token trả 409, bản lịch sử có cảnh báo nguồn cũ.
-- [ ] **Gate model thật:** API 429 còn chặn; người dùng đã chọn tạm giữ chờ.
-  Chưa nghiệm thu chất lượng tóm tắt/câu hỏi/giải thích/dịch bằng model thật.
+- [x] Smoke kỹ thuật provider thật: Groq trả 200 cho 6 tác vụ; lưu/cache/quote/
+  history/export qua trên dữ liệu tổng hợp, không thay thế nghiệm thu tài liệu thật.
+- [ ] **Quality gate model thật:** chưa nghiệm thu nội dung trên tài liệu OCR thật.
+  Cần cải thiện Q-GROQ-001/002 (tự luận/giải thích thêm ý ngoài nguồn), review độc
+  lập, thử nguồn công thức và rubric. Xem `docs/GROQ_API_VERIFICATION_20261210.md`.
 
 Các mục đã tick là phần triển khai/kiểm chứng chức năng bằng provider fixture;
 không đánh dấu gate model thật hoặc accuracy đã hoàn tất. Chi tiết:
@@ -503,7 +512,8 @@ Adapter hiện gọi CLI, không tự cấu hình model root.
 Rà soát **09/12/2026**: mốc smoke CPU và checklist chức năng viewer tuần 4 đã đạt.
 Tuần 5 đã có scoring policy v1, GT v7 tám trang smoke và diagnostic trên GT v2
 năm trang. Batch tuần 6–7 đã có metric cây và đủ tác vụ AI/source/history/export;
-**gate API model thật giữ chờ do HTTP 429 theo lựa chọn người dùng**. Hoàn thiện GT/metric 12 trang còn lại
+**Cập nhật 10/12: Groq smoke kỹ thuật đã qua, quality nội dung vẫn chờ review**.
+OpenAI 429 trước đó không được gọi lại. Hoàn thiện GT/metric 12 trang còn lại
 và review độc lập tiếp tục song song trước benchmark chính thức. Academicpaper
 18 và slide 35 đã bổ sung từng
 phần, vẫn pending do chữ nhỏ/mốc ngày nhòe. Đã có metric bảng prototype và reference
@@ -570,10 +580,11 @@ payload budget và partial diagnostics v1 đã triển khai, xem `docs/VISION_TR
    Xem `docs/HIERARCHY_EVALUATION.md`; chưa có kết luận accuracy trên GT thật.
    Với OCR chưa có heading/cấp đáng tin cậy, dùng quy tắc có giới hạn hoặc giữ
    cây phẳng kèm cảnh báo. Xem `docs/HIERARCHY_BUILDER.md`.
-6. [ ] **AI workspace tuần 7 — chức năng đã xong, model thật chờ.** Chunking,
+6. [ ] **AI workspace tuần 7 — chức năng đã xong, quality model thật chờ.** Chunking,
    summary/dịch/trắc nghiệm/tự luận/giải thích/flashcards, source/history và export
-   đã triển khai/test. API 429 vẫn chặn smoke thật; người dùng đã cho giữ chờ,
-   không tiếp tục gọi trả phí. Xem `docs/WEEK6_7_VERIFICATION.md`.
+   đã triển khai/test. Groq smoke thật 6 tác vụ trả 200; cần siết độ bám nguồn và
+   rubric rồi review tài liệu thật. OpenAI vẫn chờ, không gọi lại. Xem
+   `docs/GROQ_API_VERIFICATION_20261210.md`.
 
 Chandra Q4 đã có model thật; pilot viết tay và tiền xử lý ảnh còn thiếu ở tuần 3.
 Ưu tiên tiền xử lý theo lỗi đo được trên pilot; mọi phép deskew/perspective phải
@@ -594,6 +605,13 @@ production; với demo CPU cần ưu tiên giới hạn concurrency và quan sá
 ## 8. Nhật ký tiến độ
 
 ### Tuần hiện tại
+
+- Groq ngày 10/12/2026: người dùng thêm key và cho kiểm thử; phát hiện tên model
+  OpenAI cũ trong hai khai báo local, đồng bộ sang `openai/gpt-oss-120b`. GET models
+  200, sáu POST Responses thật 200 trên nội dung tổng hợp 404 ký tự; cache, quote,
+  lưu/reload, exports và history stale qua. Không sửa source, dependency hoặc DB
+  người dùng, không gọi OpenAI. Quality Q-GROQ-001/002 còn mở; U21–U26 tài liệu
+  thật chờ review, chưa biến smoke tổng hợp thành nghiệm thu. Xem báo cáo Groq.
 
 - Recovery ngày 10/12/2026: đóng D-RECOVERY-001 bằng job lock từ trước CPU wait,
   startup/periodic sweep, dispatch grace và terminal/duplicate guard. Retest run 02

@@ -102,6 +102,12 @@ ghi kết quả lên tài liệu người dùng trong batch kiểm thử.
 
 ## Xác minh
 
+**Cập nhật 10/12/2026:** Groq `openai/gpt-oss-120b` qua Responses API đã smoke
+thật 200, lưu/cache/citations PASS. Cả 5 tác vụ học tập cũng 200; nội dung tự
+luận/giải thích còn thêm ý ngoài nguồn nên chưa đóng quality gate. Xem
+[Groq verification](GROQ_API_VERIFICATION_20261210.md). Không gọi lại OpenAI;
+HTTP 429 ngày 09/12 bên dưới là lịch sử của provider OpenAI.
+
 452 backend tests qua, gồm 24 case mới kiểm tra transport/schema/refusal/incomplete,
 quote/source scope, Unicode offsets dựa trên chunk, cache, budget, request stale,
 thay nguồn/cây lúc API đang chạy, lock, lịch sử sau edit/rebuild, corruption và rollback.

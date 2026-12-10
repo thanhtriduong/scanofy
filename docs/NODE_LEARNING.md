@@ -26,6 +26,12 @@ workspace tabs/persistence/global undo hoặc context actions cho một block ri
 
 ## Cấu hình và trạng thái model thật
 
+**Cập nhật 10/12/2026:** người dùng đã cho thử Groq thật; dịch/trắc nghiệm/tự
+luận/giải thích/flashcards đều trả 200 và qua cache/history/export. Quota OpenAI
+không được thử lại. Quality gate vẫn mở vì tự luận/giải thích thêm ý ngoài nguồn;
+xem [GROQ_API_VERIFICATION_20261210.md](GROQ_API_VERIFICATION_20261210.md).
+Đoạn 429 phía dưới ghi trạng thái lịch sử trước khi chuyển sang Groq.
+
 Dùng lại `SUMMARY_ENABLED`, `SUMMARY_BASE_URL`, `SUMMARY_MODEL`, `SUMMARY_API_KEY`
 và fallback khóa OpenAI chính thức đã có; xem [NODE_SUMMARIES](NODE_SUMMARIES.md).
 Chưa cấu hình: vẫn đọc/xuất dữ liệu cũ, không hiện nút generation. API key chỉ ở
