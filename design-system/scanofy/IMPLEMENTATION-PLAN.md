@@ -1,5 +1,17 @@
 # Interaction Stage và kế hoạch triển khai hợp nhất
 
+## Review bố cục workspace — 10/12/2026
+
+- [x] Đối chiếu feedback “mọi tính năng trong panel phải” với nesting thực tế.
+- [x] Đề xuất Explorer / Workbench / source companion / Inspector theo ngữ cảnh.
+- [x] Prototype v2 thao tác thật, 14/14 browser checks; không API/OCR hoặc app change.
+- [ ] Review hướng phân vùng trước khi tích hợp single-document workbench (A).
+- [ ] Sau A ổn định mới review multi-document host (B) và contextual layer (C).
+
+Xem [đề xuất](WORKSPACE-RESTRUCTURE.md) và [prototype](prototype/workspace-v2/index.html).
+Đây là review candidate, không ghi đè page override hay mở rộng production scope
+ngầm. Phần triển khai đã duyệt trước đây tiếp tục được ghi bên dưới.
+
 09/12/2026 · **Production scope đã duyệt: Foundation, Application Shell và Document Reader & Inspector.**
 
 Scope tiếp theo do người dùng yêu cầu hoàn thiện roadmap tuần 6–7: metric hierarchy

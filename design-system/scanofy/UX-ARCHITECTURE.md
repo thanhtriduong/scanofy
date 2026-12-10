@@ -1,5 +1,11 @@
 # UX Architecture — Document Intelligence Workspace
 
+**Review update 10/12/2026:** người dùng phản hồi panel phải quá tải, chưa thể
+hiện workspace. Candidate chuyển cây sang Explorer, task/kết quả ra workbench,
+Inspector chỉ giữ context: [WORKSPACE-RESTRUCTURE](WORKSPACE-RESTRUCTURE.md) và
+[prototype v2](prototype/workspace-v2/index.html). Chưa thay source app hoặc các
+production contracts bên dưới.
+
 DRAFT · 09/12/2026 · Prototype độc lập; không thêm state layer vào app hiện tại.
 
 Production snapshot 09/12/2026: `InspectorFrame` là adapter presentation cho

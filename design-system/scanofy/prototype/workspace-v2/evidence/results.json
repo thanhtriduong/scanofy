@@ -1,0 +1,81 @@
+{
+  "results": [
+    {
+      "name": "Source first; controls in workbench; inspector closed",
+      "pass": true
+    },
+    {
+      "name": "Select scope → create → result is center and source is alongside",
+      "pass": true
+    },
+    {
+      "name": "Citation keeps result; selects exact source; inspector only has metadata",
+      "pass": true
+    },
+    {
+      "name": "Document switching restores object and scope, result remains in tree",
+      "pass": true
+    },
+    {
+      "name": "Pin, close and reopen tabs",
+      "pass": true
+    },
+    {
+      "name": "Cancel task does not create; repeated generation opens same result",
+      "pass": true
+    },
+    {
+      "name": "Dismiss while prototype is preparing cancels its pending result",
+      "pass": true
+    },
+    {
+      "name": "Keyboard command palette, Escape restoration, reserved keys",
+      "pass": true
+    },
+    {
+      "name": "Drag section has click alternative; no generation on selection",
+      "pass": true
+    },
+    {
+      "name": "Mobile: result and source are primary views; drawer closes and restores focus",
+      "pass": true
+    },
+    {
+      "name": "Light/dark, 320/390/768/1100/1440 and short viewport do not overflow",
+      "pass": true
+    },
+    {
+      "name": "Focus mode exits with Escape and source result selection survives",
+      "pass": true
+    },
+    {
+      "name": "Export is explicitly a prototype file",
+      "pass": true
+    },
+    {
+      "name": "Corrupt storage falls back safely; no business API requests or JS errors",
+      "pass": true
+    }
+  ],
+  "passed": 14,
+  "total": 14,
+  "jsErrors": [],
+  "network": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8767/prototype/workspace-v2/"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8767/prototype/workspace-v2/workspace.css"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8767/prototype/workspace-v2/workspace.js"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8767/assets/Inter-variable.ttf"
+    }
+  ]
+}

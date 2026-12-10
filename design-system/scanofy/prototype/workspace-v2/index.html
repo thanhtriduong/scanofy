@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scanofy — Workspace v2</title><link rel="stylesheet" href="workspace.css"></head>
+<body>
+<a class="skip" href="#workbench">Tới vùng làm việc</a>
+<header class="topbar"><a class="brand" href="./index.html"><b>S</b>Scanofy</a><span class="workspace-name">Không gian tài liệu</span><span class="prototype-label">Bản thử tương tác · dữ liệu mẫu</span><div class="top-actions"><button id="commands" aria-label="Tìm thao tác">Tìm thao tác <kbd>Ctrl K</kbd></button><button id="theme" aria-label="Đổi giao diện sáng tối">Sáng / tối</button></div></header>
+<nav class="document-tabs" aria-label="Tài liệu đang mở"><button id="show-explorer" aria-label="Mở cây tài liệu">☰</button><div id="tabs" role="tablist" aria-label="Tài liệu đang mở"></div><button id="add-document" aria-label="Mở tài liệu mẫu">+</button></nav>
+<div class="workspace">
+<dialog id="explorer" aria-label="Điều hướng tài liệu"><header class="panel-heading"><strong>Khám phá</strong><button class="mobile-close" data-close="explorer" aria-label="Đóng cây tài liệu">×</button></header><div id="explorer-content"></div><footer class="explorer-footer">Tài liệu → Mục → Kết quả</footer></dialog>
+<main id="workbench" tabindex="-1">
+<header class="location"><div><div id="breadcrumb" class="meta"></div><h1 id="scope-title" tabindex="-1"></h1></div><div class="view-actions"><button id="focus" aria-pressed="false">Tập trung</button><button id="inspect" aria-expanded="false">Chi tiết</button></div></header>
+<div class="context-actions" aria-label="Thao tác trên mục đang chọn"><span id="scope-meta" class="meta"></span><div class="task-actions"><button data-task="summary">Tóm tắt</button><button data-task="essay">Tạo câu hỏi</button><button data-task="explanation">Giải thích</button><button id="more-tasks">Tác vụ khác</button></div></div>
+<div class="object-bar"><div id="object-navigation"></div><div><button id="compare" aria-pressed="false">Đối chiếu nguồn</button></div></div>
+<div id="stage"></div>
+</main>
+<dialog id="inspector" aria-label="Chi tiết vùng chọn"><header class="panel-heading"><strong>Chi tiết vùng chọn</strong><button data-close="inspector" aria-label="Đóng chi tiết">×</button></header><div id="inspector-content"></div></dialog>
+</div>
+<div id="announcement" role="status" aria-live="polite" class="status-line">Chọn một mục, rồi tạo kết quả để thử cách làm việc mới.</div>
+<dialog id="task-dialog" aria-labelledby="task-title"><form id="task-form"><header class="panel-heading"><h2 id="task-title">Làm việc với mục</h2><button type="button" data-close="task-dialog" aria-label="Đóng tác vụ">×</button></header><div class="dialog-body"><p id="task-scope"></p><label>Tác vụ<select id="task-kind"><option value="summary">Tóm tắt</option><option value="essay">Câu hỏi tự luận</option><option value="multiple_choice">Câu hỏi trắc nghiệm</option><option value="explanation">Giải thích nội dung</option><option value="translation">Dịch sang tiếng Anh</option><option value="flashcards">Flashcards</option></select></label><p class="meta">Bản thử dùng kết quả mẫu, không gọi API hoặc OCR.</p></div><footer class="dialog-footer"><button type="button" data-close="task-dialog">Hủy</button><button id="create-result" class="primary" type="submit">Tạo bản mẫu</button></footer></form></dialog>
+<dialog id="command-dialog" aria-labelledby="command-title"><header class="panel-heading"><h2 id="command-title">Tìm thao tác</h2><button data-close="command-dialog" aria-label="Đóng tìm thao tác">×</button></header><div class="dialog-body"><label>Tìm theo tên thao tác<input id="command-query" type="search" placeholder="Tóm tắt, xem nguồn, tập trung…"></label><div id="command-results"></div></div></dialog>
+<script src="workspace.js"></script>
+</body></html>
