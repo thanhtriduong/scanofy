@@ -451,8 +451,13 @@ hierarchy thật và pilot OCR tuần 5 không được suy thành hoàn tất.
 
 - [x] Chuẩn bị checkpoint Git và kịch bản nghiệm thu thực tế: `5399a1b`,
   5 file từ 4 trang nguồn thật, 28 ca kiểm thử, templates/evidence local.
-  Chỉ chuẩn bị/preflight; UAT ứng dụng chưa chạy. Native PDF còn thiếu,
-  API thật giữ chờ. Xem `docs/REAL_DOCUMENT_ACCEPTANCE.md`.
+  Pack ban đầu chỉ chuẩn bị/preflight; API thật giữ chờ.
+  Xem `docs/REAL_DOCUMENT_ACCEPTANCE.md`.
+- [x] Chạy nghiệm thu agent-assisted trên tài liệu thật, môi trường riêng:
+  bổ sung native PDF 12 trang; PaddleOCR/MinerU thật, 21 PASS / 1 FAIL / 6 BLOCKED.
+  Không có request generation. Xem `docs/REAL_DOCUMENT_ACCEPTANCE_RUN_20261210.md`.
+- [ ] Sửa và retest **D-RECOVERY-001 (Major)**: restart lúc OCR khiến job bị kẹt
+  processing/running, retry 409; giữ published snapshot nhưng thiếu recovery.
 
 - [ ] Mở rộng benchmark hướng tới 500-1.000 trang.
 - [ ] Hoàn thiện báo cáo CER/WER giữa ba engine chính.
@@ -587,6 +592,14 @@ production; với demo CPU cần ưu tiên giới hạn concurrency và quan sá
 ## 8. Nhật ký tiến độ
 
 ### Tuần hiện tại
+
+- Nghiệm thu thật ngày 10/12/2026, sau bước chuẩn bị: sáu input UAT copy, gồm
+  native PDF 12 trang tìm thấy trong storage local; không sửa nguồn/DB người dùng.
+  PaddleOCR và MinerU chạy thật; 21 PASS, 1 FAIL Major, 6 BLOCKED API theo yêu cầu.
+  Reader/Inspector/correction/tree/export/chunks đã qua các ca trong scope;
+  restart làm job kẹt (D-RECOVERY-001), snapshot OCR cũ còn nguyên. Chưa chấp nhận
+  tổng thể hoặc đóng tuần 8; ưu tiên recovery rồi retest, GT/user review vẫn chờ.
+  Xem `docs/REAL_DOCUMENT_ACCEPTANCE_RUN_20261210.md` và CSV kết quả kèm theo.
 
 - Ngày 10/12/2026: chốt checkpoint `5399a1b` cho UI và tuần 6–7, không push.
   Chuẩn bị pack MDPBench real-page offline, kiểm hash/profile và nguồn không đổi;
