@@ -6,8 +6,8 @@ import { PanelRight, PanelRightClose, X } from "lucide-react";
 export type InspectorHandle = { revealSource: () => void };
 
 /** One persistent subtree; changing viewport never reparents or remounts editors. */
-export function InspectorFrame({ children, ref, navigation = true, label = "Mục lục & nguồn" }: {
-  children: ReactNode; ref: Ref<InspectorHandle>; navigation?: boolean; label?: string;
+export function InspectorFrame({ children, ref, navigation = true, label = "Mục lục & nguồn", suspended = false }: {
+  children: ReactNode; ref: Ref<InspectorHandle>; navigation?: boolean; label?: string; suspended?: boolean;
 }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -34,6 +34,7 @@ export function InspectorFrame({ children, ref, navigation = true, label = "Mụ
     const layout = panel?.closest<HTMLElement>(".reader-layout");
     if (!panel || !layout) return;
     const update = () => {
+      if (suspended) { returnFocus.current = false; panel.close(); return; }
       const next = window.innerWidth >= 1280 && layout.clientWidth >= 920;
       layout.dataset.inspectorWide = String(next);
       if (next !== wide.current || !panel.open && next && !collapsedRef.current) {
@@ -58,7 +59,7 @@ export function InspectorFrame({ children, ref, navigation = true, label = "Mụ
     layout.parentElement?.addEventListener("toggle", update, true);
     update();
     return () => { observer.disconnect(); window.removeEventListener("resize", update); chrome?.removeEventListener("toggle", update, true); };
-  }, []);
+  }, [suspended]);
   function section(selector: string) {
     const target = dialog.current?.querySelector<HTMLElement>(selector);
     if (target) { target.scrollIntoView({ block: "start", behavior: "auto" }); setNotice(""); }

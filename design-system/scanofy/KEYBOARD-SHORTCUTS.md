@@ -1,5 +1,26 @@
 # Keyboard, pointer và focus contract
 
+## Đã triển khai cho Canvas — 11/12/2026
+
+Scope chỉ trong canvas, ngoài input/select/textarea/dialog và khi không có IME.
+
+| Phím | Hành vi | Alternative |
+| --- | --- | --- |
+| Enter trên khối | Đọc đầy đủ, dialog native | Mở đầy đủ |
+| Shift+F10 | Mở thao tác đối tượng | Nút ··· / chuột phải |
+| ←/→/↑/↓ trên khối | Dịch16 đơn vị; Shift64 | Kéo header hoặc nhập X/Y |
+| Mũi tên khi focus nền | Pan50px | Kéo nền / công cụ bàn tay |
+| Space+kéo, Alt+cuộn | Pan; zoom quanh con trỏ | Bàn tay; nút ±/100% |
+| Shift+1 / Shift+2 | Vừa toàn bộ / vùng chọn | Nút vừa khung / vừa vùng chọn |
+| Delete / Backspace | Dỡ placement đã chọn, giữ domain object | Dỡ / Dỡ khỏi canvas |
+| Mod+Z / Mod+Shift+Z | Undo/redo bố cục trong phiên | Nút hoàn tác/làm lại |
+| Escape | Hủy gesture, đóng thao tác/dialog | Nút đóng |
+
+Shift/Ctrl/Cmd+bấm header chọn nhiều; chọn2 khối để nối/bỏ liên quan. Không bắt
+Ctrl/Cmd+wheel, Ctrl/Cmd+F/W/T, Alt+Left/Right hoặc text undo. Dialog dùng modal
+native; đóng/quay từ nguồn trả focus về khối hoặc canvas nếu khối đã dỡ.
+Đây không phải phê duyệt các shortcut global còn ở proposal bên dưới.
+
 DRAFT · 09/12/2026 · Đây là mapping **Scanofy đề xuất**, không phải phím đã có
 trong frontend hiện tại hoặc bản sao shortcut của Heptabase.
 

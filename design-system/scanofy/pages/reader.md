@@ -1,5 +1,22 @@
 # Reader — Overrides
 
+## Production override — Canvas, 11/12/2026
+
+Người dùng đã duyệt tích hợp canvas trong route `/documents/[id]`. Bổ sung chế độ
+**Trình đọc / Canvas** vào header. Canvas có catalog trái, bàn làm việc giữa và
+source companion chỉ mở khi yêu cầu. Dưới1200px, source thay canvas và có nút quay
+lại; dưới768px, catalog là disclosure. Không có renderer PDF thứ hai.
+
+Card chỉ dùng cho placement có thể di chuyển của đoạn trích/kết quả đã lưu.
+Kế thừa semantic tokens, Inter, Lucide, neutral/link blue và radius4–6. Đường nét
+đứt biểu thị citation nguồn; nét liền là liên quan thủ công, không phải chứng cứ.
+Tạo AI giữ trong Trình đọc bằng flow hiện có; kết quả có nút **Đưa lên canvas**.
+Inspector/tree/editor không remount khi đổi view. Lưu metadata cục bộ, không lưu
+raw OCR/AI; nguồn/cây cũ không mở nhầm vào phiên bản mới.
+
+Override này bổ sung Canvas, không tuyên bố đã hoàn thành toàn bộ workbench v2,
+multi-document tabs hoặc command palette. [Nghiệm thu](../CANVAS-INTEGRATION-QA.md).
+
 Route `/documents/[id]` · DRAFT · kế thừa [Master](../MASTER.md).
 
 Production update 09/12/2026: batch Reader/Inspector đã được duyệt; tiến độ và

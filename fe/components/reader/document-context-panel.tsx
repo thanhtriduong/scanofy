@@ -19,6 +19,7 @@ import { hasGeometry } from "@/components/reader/block-region";
 import type { DocumentPreviewBlock, DocumentPreviewResponse, TreeNodeDetail } from "@/types/documents";
 
 type DocumentContextPanelProps = {
+  suspended?: boolean;
   preview: DocumentPreviewResponse;
   onRefreshPreview: () => Promise<void>;
   onNavigateTree: (detail: TreeNodeDetail, blockId?: string) => void;
@@ -32,6 +33,7 @@ type DocumentContextPanelProps = {
 };
 
 export function DocumentContextPanel({
+  suspended = false,
   preview,
   onRefreshPreview,
   onNavigateTree,
@@ -60,7 +62,7 @@ export function DocumentContextPanel({
   );
 
   return (
-    <InspectorFrame ref={frame}>
+    <InspectorFrame ref={frame} suspended={suspended}>
       <DocumentTreePanel preview={preview} selectedBlockId={selectedBlock?.id ?? null}
         onNavigate={revealTree} onRefreshPreview={onRefreshPreview}>
         {(treeReady) => <>

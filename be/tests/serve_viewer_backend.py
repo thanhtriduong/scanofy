@@ -94,7 +94,8 @@ def main():
                      "viewer-chunks-ui", "viewer-chunks-stale", "viewer-summary-ui", "viewer-summary-stale",
                      "viewer-summary-error", "viewer-summary-mobile", "viewer-summary-unconfigured",
                      "viewer-learning-ui", "viewer-learning-mobile", "viewer-learning-history", "viewer-learning-error",
-                     "viewer-learning-policy"):
+                     "viewer-learning-policy", "viewer-canvas-ui", "viewer-canvas-ai", "viewer-canvas-mobile",
+                     "viewer-canvas-draft", "viewer-canvas-stale"):
             tree_doc = Document(id=name, filename="Giáo trình cây.pdf", file_type="pdf", storage_url=str(pdf), status="parsed")
             db.add(tree_doc)
             db.flush()

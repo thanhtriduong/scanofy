@@ -1,0 +1,12 @@
+{
+  "stats": {
+    "startTime": "2026-12-10T18:05:56.174Z",
+    "duration": 25856.541,
+    "expected": 5,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "themeTransition": "settled; screenshot animations disabled",
+  "sourceGuard": "fresh preview checked before excerpt reveal; stale remote output blocked"
+}

@@ -1,15 +1,35 @@
 # Interaction Stage và kế hoạch triển khai hợp nhất
 
+## Production Canvas — được duyệt 11/12/2026
+
+Người dùng yêu cầu tích hợp canvas vào frontend thật, giữ OCR pipeline và API.
+Phạm vi này thay thế giới hạn prototype-only trong các ghi chú lịch sử bên dưới.
+
+- [x] Canvas trong route Reader hiện có; catalog đoạn OCR và kết quả AI đã lưu.
+- [x] Đưa kết quả Summary/Learning lên canvas, kéo thả/click thêm đoạn trích,
+  đọc đầy đủ, chọn nhiều, pan/zoom/fit, thu gọn, di chuyển bằng phím/tọa độ.
+- [x] Source companion dùng lại một PDF renderer; giữ source guards và bản nháp.
+- [x] Đường nguồn tự động khác đường liên quan thủ công; bỏ placement không xóa nguồn.
+- [x] Undo/redo bố cục trong phiên; lưu metadata theo user/document/source snapshot.
+- [x] Light/dark, mobile có nút thêm thay drag, mở nguồn thay canvas trên màn hẹp.
+- [x] 44/44 regression browser; smoke chỉ đọc 3 tài liệu thật Vintern/PaddleOCR/MinerU.
+- [x] Lint, typecheck và production Webpack build PASS; [nghiệm thu và ảnh](CANVAS-INTEGRATION-QA.md).
+
+Không thêm dependency, route hay endpoint; production backend, contracts và OCR
+không đổi. Tạo AI tiếp tục dùng owners/callbacks hiện có trong Trình đọc. Chưa có
+multi-document board/tabs, note editor, AI từ nhóm block tùy ý hoặc đồng bộ bố cục
+qua backend. Không đưa bộ sinh kết quả mẫu của prototype vào ứng dụng.
+
 ## Canvas prototype được yêu cầu — 11/12/2026
 
 - [x] Prototype riêng: kéo đoạn trích/kết quả AI, pan/zoom, chọn nhiều, nguồn đúng
   document/snapshot/page/block, nguồn độc lập với placement, manual link riêng.
 - [x] Lối bấm/keyboard cho drag, context menu, undo/redo bố cục, source dock mobile,
   metadata persistence có registry version; 22/22 browser checks, không API/OCR.
-- [ ] Người dùng thử [canvas](prototype/canvas/index.html) rồi review scope tích hợp.
+- [x] Người dùng duyệt tích hợp canvas vào frontend; scope production ghi ở trên.
 
-Chỉ chấp thuận làm prototype, không tự chuyển sang production canvas hoặc sửa
-business/state/routes. [Chi tiết và giới hạn](prototype/canvas/README.md).
+Ở thời điểm tạo prototype chưa có phê duyệt production. Phê duyệt mới ghi ở trên;
+[prototype và dữ liệu mẫu](prototype/canvas/README.md) vẫn được giữ riêng.
 
 ## Review bố cục workspace — 10/12/2026
 

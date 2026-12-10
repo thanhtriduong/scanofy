@@ -1,5 +1,11 @@
 # Scanofy — Design System Master
 
+**Implementation register 11/12/2026:** Foundation, Shell, Reader/Inspector và
+Canvas theo từng tài liệu đã được người dùng duyệt triển khai. Các chữ DRAFT/chưa
+áp dụng trong proposal gốc dưới đây là trạng thái lịch sử09/12. Trạng thái hiện
+hành theo [Implementation Plan](IMPLEMENTATION-PLAN.md) và override từng trang;
+[Reader/Canvas](pages/reader.md) bổ sung chế độ canvas, không đổi tokens cơ sở.
+
 Version: 1.0 proposal · 09/12/2026 · **DRAFT — chờ người dùng duyệt**.
 
 Tài liệu này là đặc tả đề xuất, chưa được áp dụng vào ứng dụng. Không tự sửa

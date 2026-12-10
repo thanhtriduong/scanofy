@@ -18,6 +18,7 @@ import { PageThumbnail } from "@/components/reader/page-thumbnail";
 import { BlockRegion, SpanRegions, hasGeometry } from "@/components/reader/block-region";
 
 type PdfDocumentViewerProps = {
+  active?: boolean;
   fileUrl: string;
   filename: string;
   pageNumber: number;
@@ -31,6 +32,7 @@ type PdfDocumentViewerProps = {
 };
 
 export function PdfDocumentViewer({
+  active: isActive = true,
   fileUrl,
   filename,
   pageNumber,
@@ -116,7 +118,7 @@ export function PdfDocumentViewer({
 
     async function fitPages() {
       const firstPage = await currentPdf.getPage(1);
-      if (disposed) return;
+      if (disposed || !isActive || viewer.clientWidth === 0) return;
       const baseViewport = firstPage.getViewport({ scale: 1 });
       const horizontalPadding = window.innerWidth < 640 ? 32 : 64;
       const fittedZoom = Math.min(
@@ -135,7 +137,7 @@ export function PdfDocumentViewer({
       disposed = true;
       resizeObserver.disconnect();
     };
-  }, [fitToWidth, pdf]);
+  }, [isActive, fitToWidth, pdf]);
 
   useEffect(() => {
     const viewer = viewerRef.current;
@@ -144,7 +146,7 @@ export function PdfDocumentViewer({
     let frame = 0;
     function updateVisiblePage() {
       frame = 0;
-      if (!viewer) return;
+      if (!viewer || !isActive || viewer.clientWidth === 0 || viewer.clientHeight === 0) return;
       const bounds = viewer.getBoundingClientRect();
       const center = bounds.top + viewer.clientHeight / 2;
       let active = visiblePageRef.current;
@@ -173,16 +175,18 @@ export function PdfDocumentViewer({
       if (!frame) frame = requestAnimationFrame(updateVisiblePage);
     }
     function finishNavigation() {
-      navigationTargetRef.current = null;
       schedule();
     }
+    function beginManualNavigation() { navigationTargetRef.current = null; schedule(); }
     // Scroll measures current bounds, avoiding stale intersection ratios after zoom.
-    // A manual gesture or scrollend releases a smooth-navigation target.
+    // Only manual navigation releases a pending target. Resize can emit scrollend
+    // before the requested source has reached the newly visible viewport.
     viewer.addEventListener("scroll", schedule, { passive: true });
     viewer.addEventListener("scrollend", finishNavigation);
-    viewer.addEventListener("wheel", finishNavigation, { passive: true });
-    viewer.addEventListener("touchstart", finishNavigation, { passive: true });
-    viewer.addEventListener("pointerdown", finishNavigation, { passive: true });
+    viewer.addEventListener("wheel", beginManualNavigation, { passive: true });
+    viewer.addEventListener("touchstart", beginManualNavigation, { passive: true });
+    viewer.addEventListener("pointerdown", beginManualNavigation, { passive: true });
+    viewer.addEventListener("keydown", beginManualNavigation);
     const observer = new ResizeObserver(schedule);
     observer.observe(viewer);
     for (const element of pageElementsRef.current.values()) observer.observe(element);
@@ -192,22 +196,23 @@ export function PdfDocumentViewer({
       observer.disconnect();
       viewer.removeEventListener("scroll", schedule);
       viewer.removeEventListener("scrollend", finishNavigation);
-      viewer.removeEventListener("wheel", finishNavigation);
-      viewer.removeEventListener("touchstart", finishNavigation);
-      viewer.removeEventListener("pointerdown", finishNavigation);
+      viewer.removeEventListener("wheel", beginManualNavigation);
+      viewer.removeEventListener("touchstart", beginManualNavigation);
+      viewer.removeEventListener("pointerdown", beginManualNavigation);
+      viewer.removeEventListener("keydown", beginManualNavigation);
     };
-  }, [onPageChange, pdf]);
+  }, [isActive, onPageChange, pdf]);
 
   useEffect(() => {
-    if (!pdf || selectedBlockId || pageNumber === visiblePageRef.current) return;
+    if (!isActive || !pdf || selectedBlockId || pageNumber === visiblePageRef.current) return;
     const target = pageElementsRef.current.get(pageNumber);
     if (!target) return;
     navigationTargetRef.current = pageNumber;
     target.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [pageNumber, pdf, selectedBlockId]);
+  }, [isActive, pageNumber, pdf, selectedBlockId]);
 
   useEffect(() => {
-    if (!selectedBlockId || !viewerRef.current) return;
+    if (!isActive || !selectedBlockId || !viewerRef.current) return;
     const viewer = viewerRef.current;
     const block = blocks.find((item) => item.id === selectedBlockId);
     if (!block) return;
@@ -216,19 +221,21 @@ export function PdfDocumentViewer({
     const canvas = source.querySelector("canvas");
     navigationTargetRef.current = block.page_number;
     const scrollToSource = () => {
+      if (!viewer.clientWidth || !viewer.clientHeight) return;
+      navigationTargetRef.current = block.page_number;
       const target = (canvas ?? source).getBoundingClientRect();
       const top = target.top + (hasGeometry(block) ? block.bbox![1] * target.height : 0);
       const container = viewer.getBoundingClientRect();
       viewer.scrollTo({
         top: viewer.scrollTop + top - container.top - viewer.clientHeight / 3,
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        behavior: "auto",
       });
     };
     const observer = new ResizeObserver(scrollToSource);
     scrollToSource();
     observer.observe(canvas ?? source);
     return () => observer.disconnect();
-  }, [blocks, pdf, selectedBlockId]);
+  }, [isActive, blocks, pdf, selectedBlockId]);
 
   const pageCount = pdf?.numPages ?? 0;
   const pages = Array.from({ length: pageCount }, (_, index) => index + 1);

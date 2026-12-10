@@ -1,5 +1,11 @@
 # Workspace v2 — đưa công việc ra vùng trung tâm
 
+**11/12/2026 — scope mới được duyệt:** đã tích hợp Canvas cho từng tài liệu theo
+prototype canvas: kết quả đã lưu ra vùng trung tâm, source companion, placements,
+camera và metadata restore. Tạo AI vẫn theo node trong Trình đọc; đây chưa phải
+toàn bộ workbench A bên dưới. Multi-document host B và palette C vẫn là proposal.
+Xem [scope thực thi và nghiệm thu](CANVAS-INTEGRATION-QA.md).
+
 10/12/2026 · **Đề xuất để review**, chưa sửa source ứng dụng hoặc thay thế page
 override đã duyệt. Căn cứ: phản hồi người dùng về panel phải quá tải.
 

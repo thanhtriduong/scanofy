@@ -1,5 +1,11 @@
 # Interaction Design — Scanofy
 
+**Production update 11/12/2026:** interaction canvas theo tài liệu đã được duyệt
+và tích hợp: catalog/drag/click thêm, multi-selection, move/pan/zoom, full read,
+context actions, source companion, metadata restore, undo/redo bố cục và relation
+thủ công. [Phạm vi, kiểm thử và giới hạn](CANVAS-INTEGRATION-QA.md). Audit/proposals
+09/12 bên dưới được giữ làm lịch sử; không xem mọi proposal là đã triển khai.
+
 09/12/2026 · **DRAFT để review**. Áp dụng cho Document Intelligence Workspace,
 không chuyển thành note-taking/whiteboard app. Chưa áp dụng vào frontend.
 

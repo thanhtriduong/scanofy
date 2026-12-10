@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { ApiError, buildNodeLearning, getNodeLearning } from "@/lib/api";
 import { NodeExportActions } from "@/components/reader/node-export-actions";
+import { CanvasResultAction } from "./canvas-result-action";
 import type { LearningFeature, LearningKind, NodeChunkSet, NodeLearning } from "@/types/documents";
 
 const labels: Record<LearningKind, string> = {
@@ -105,5 +106,6 @@ function FeatureContent({ feature, onSource }: { feature: LearningFeature; onSou
     </li>)}</ol>
     <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer">Thông tin kết quả</summary><p className="mt-2 break-words">{feature.response_model} · {new Date(feature.created_at).toLocaleString("vi-VN")}</p></details>
     <NodeExportActions feature={feature} />
+    <CanvasResultAction result={feature} />
   </div>;
 }

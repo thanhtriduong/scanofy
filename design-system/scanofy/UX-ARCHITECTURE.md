@@ -1,5 +1,15 @@
 # UX Architecture — Document Intelligence Workspace
 
+**Production update 11/12/2026:** Canvas đã được duyệt và tích hợp cho từng tài
+liệu trong route Reader. `DocumentCanvas` sở hữu presentation state (placements,
+camera, relation, session undo); `CanvasPlacementContext` chỉ chuyển kết quả đã
+lưu từ các AI owners hiện có. `DocumentReader` tiếp tục sở hữu preview, page,
+selection, correction và source validation; source companion dùng renderer đang
+có. GET tree/summaries/learning hydrate refs đã lưu, không build/generate ngầm.
+Persistence có version + source snapshot, key user/document, chỉ lưu ID/ref và
+bố cục. Không có backend board schema. Các proposal tabs/palette/multi-document
+bên dưới vẫn chưa triển khai. Xem [nghiệm thu](CANVAS-INTEGRATION-QA.md).
+
 **Canvas review update 11/12/2026:** prototype riêng theo yêu cầu người dùng:
 [canvas model và invariants](prototype/canvas/README.md). Placement lưu ref +
 tọa độ; nội dung/nguồn ở registry bất biến có version. Result source refs độc lập

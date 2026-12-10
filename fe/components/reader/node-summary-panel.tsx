@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { ApiError, buildNodeSummary, getNodeSummaries } from "@/lib/api";
 import { NodeExportActions } from "@/components/reader/node-export-actions";
+import { CanvasResultAction } from "./canvas-result-action";
 import type { NodeChunkSet, NodeSummaries, NodeSummary } from "@/types/documents";
 
 export function NodeSummaryPanel({ chunks, onSource, onReload }: {
@@ -56,6 +57,7 @@ export function NodeSummaryPanel({ chunks, onSource, onReload }: {
         <p className="mt-2 break-words">{summary.response_model} · {new Date(summary.created_at).toLocaleString("vi-VN")}</p>
       </details>
       <NodeExportActions summary={summary} />
+      <CanvasResultAction result={summary} />
     </div>;
   }
   return <section aria-label="Tóm tắt mục" className="mt-4 border-t border-border pt-3">
