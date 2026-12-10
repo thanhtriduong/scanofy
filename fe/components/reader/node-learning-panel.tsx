@@ -40,14 +40,14 @@ export function NodeLearningPanel({ chunks, onSource, onReload }: {
       const feature = await buildNodeLearning(chunks, kind, language, count);
       if (!mounted.current) return;
       if (feature.document_id !== id || feature.node_id !== nodeId || feature.source_fingerprint !== source
-        || feature.tree_fingerprint !== tree || feature.chunk_set_id !== chunks.set_id || !feature.is_current || feature.kind !== kind)
+        || feature.tree_fingerprint !== tree || feature.chunk_set_id !== chunks.set_id || !feature.is_current || feature.is_policy_current === false || feature.kind !== kind)
         throw new ApiError("Nguồn hoặc cây đã thay đổi. Hãy tải lại trước khi dùng kết quả.", 409);
       setResult(current => current ? { ...current, features: [feature, ...current.features.filter(item => item.id !== feature.id)] } : current);
     } catch (reason) { if (mounted.current) setError(reason instanceof Error ? reason.message : "Chưa nhận được kết quả AI."); }
     finally { if (mounted.current) setBusy(false); }
   }
   const features = result?.features.filter(feature => feature.kind === kind) ?? [];
-  const matching = features.filter(feature => feature.is_current && (kind !== "translation" || feature.target_language === language)
+  const matching = features.filter(feature => feature.is_current && feature.is_policy_current !== false && (kind !== "translation" || feature.target_language === language)
     && (!["multiple_choice", "essay", "flashcards"].includes(kind) || feature.item_count === count));
   const current = matching[0];
   const history = features.filter(feature => feature.id !== current?.id);
@@ -76,7 +76,7 @@ export function NodeLearningPanel({ chunks, onSource, onReload }: {
     {current && <FeatureContent key={current.id} feature={current} onSource={onSource} />}
     {!!history.length && <details className="mt-4"><summary className="cursor-pointer text-sm text-muted-foreground">Lịch sử tác vụ ({history.length})</summary>
       {history.map(feature => <div key={feature.id} className="mt-4 border-t border-border pt-3">
-        <p className="text-xs text-muted-foreground">{feature.is_current ? "Cùng nguồn · tùy chọn khác" : "Phiên bản nguồn/cây cũ"}{feature.kind === "translation" ? ` · ${feature.target_language === "en" ? "Tiếng Anh" : "Tiếng Việt"}` : ""} · {feature.items.length} mục</p>
+        <p className="text-xs text-muted-foreground">{!feature.is_current ? "Phiên bản nguồn/cây cũ" : feature.is_policy_current === false ? "Cùng nguồn · yêu cầu tạo đã cập nhật" : "Cùng nguồn · tùy chọn khác"}{feature.kind === "translation" ? ` · ${feature.target_language === "en" ? "Tiếng Anh" : "Tiếng Việt"}` : ""} · {feature.items.length} mục</p>
         <FeatureContent feature={feature} onSource={onSource} />
       </div>)}
     </details>}

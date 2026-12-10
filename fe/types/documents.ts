@@ -224,6 +224,7 @@ export type NodeSummaries = {
 export type LearningKind = "translation" | "multiple_choice" | "essay" | "explanation" | "flashcards";
 export type LearningFeature = Omit<NodeSummary, "points"> & {
   kind: LearningKind; target_language: "en" | "vi"; item_count: number;
+  is_policy_current?: boolean;
   items: { prompt: string; answer: string; options: string[]; correct_option: number | null }[];
   points: NodeSummary["points"];
 };

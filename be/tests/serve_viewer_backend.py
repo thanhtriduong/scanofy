@@ -51,11 +51,18 @@ def main():
             mcq = instruction.startswith("Sinh đúng") and "trắc nghiệm" in instruction.split(".")[0]
             count = re.match(r"Sinh đúng (\d+)", instruction)
             refs = sources if translation else [source] * (int(count.group(1)) if count else 1)
+            answer = "Bản dịch có nguồn." if translation else "Giải thích và đáp án dựa trên nội dung nguồn."
             draft = {"items": [dict(prompt=f"Nội dung học tập {i+1}",
-                answer="Bản dịch có nguồn." if translation else "Giải thích và đáp án dựa trên nội dung nguồn.",
+                answer=answer,
                 options=["Phương án một", "Phương án hai", "Phương án ba", "Phương án bốn"] if mcq else [],
                 correct_option=1 if mcq else None,
                 evidence=[dict(chunk_id=ref["chunk_id"], block_id=ref["block_id"], quote=ref["text"][:100])]) for i, ref in enumerate(refs)]}
+            if instruction.startswith("Sinh đúng") and "tự luận" in instruction.split(".")[0]:
+                draft = {'items':[dict(prompt=item['prompt'],suggested_answer='Giải thích và đáp án dựa trên nội dung nguồn.',
+                    grading_criteria=['Nêu đúng nội dung nguồn.'],source_limits=['scope_only'],evidence=item['evidence']) for item in draft['items']]}
+            elif instruction.startswith("Giải thích"):
+                draft = {'items':[dict(prompt=item['prompt'],source_explanation='Giải thích và đáp án dựa trên nội dung nguồn.',
+                    formula_and_symbols='Nguồn chưa nêu.',source_limits=['no_formula'],evidence=item['evidence']) for item in draft['items'][:1]]}
         return httpx.Response(200, json={"id":"fixture-response", "model":"fixture-text-model", "status":"completed",
             "output":[{"type":"message", "role":"assistant", "status":"completed", "content":[{
                 "type":"output_text", "text":json.dumps(draft)}]}], "usage":{"input_tokens":120,"output_tokens":60}})
@@ -86,7 +93,8 @@ def main():
                      "viewer-tree-edit", "viewer-tree-edit-conflict", "viewer-tree-edit-source",
                      "viewer-chunks-ui", "viewer-chunks-stale", "viewer-summary-ui", "viewer-summary-stale",
                      "viewer-summary-error", "viewer-summary-mobile", "viewer-summary-unconfigured",
-                     "viewer-learning-ui", "viewer-learning-mobile", "viewer-learning-history", "viewer-learning-error"):
+                     "viewer-learning-ui", "viewer-learning-mobile", "viewer-learning-history", "viewer-learning-error",
+                     "viewer-learning-policy"):
             tree_doc = Document(id=name, filename="Giáo trình cây.pdf", file_type="pdf", storage_url=str(pdf), status="parsed")
             db.add(tree_doc)
             db.flush()

@@ -1,5 +1,13 @@
 # Interactive AI Workspace v1 — tuần 7
 
+**Cập nhật bám nguồn 10/12/2026:** essay/explanation dùng prompt/schema grounded-v4.
+Provider trả các phần riêng (rubric bắt buộc, giới hạn enum); backend ghép lại
+answer theo contract cũ. Metadata `is_policy_current` tách khỏi trạng thái nguồn,
+Reader giữ bản cũ trong lịch sử và cho tạo mới chủ động. Không đổi cache ba task
+còn lại hoặc tự chạy lại API. Xem
+[GROUNDED_LEARNING_VERIFICATION_20261210.md](GROUNDED_LEARNING_VERIFICATION_20261210.md).
+Các ca thật qua kỹ thuật; còn một suy diễn cần review, chưa đóng quality gate.
+
 Đã triển khai dịch, trắc nghiệm, tự luận, giải thích nội dung/công thức và flashcards
 trên node, cùng lưu/cache/lịch sử, dẫn nguồn và export. Tóm tắt v1 vẫn giữ endpoint
 và dữ liệu cũ. Không đổi OCR/router/normalizer hoặc thêm dependency/migration.

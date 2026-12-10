@@ -440,8 +440,10 @@ và đọc qua danh sách. Chưa thay benchmark OCR tuần 5 hoặc user testing
 - [x] Smoke kỹ thuật provider thật: Groq trả 200 cho 6 tác vụ; lưu/cache/quote/
   history/export qua trên dữ liệu tổng hợp, không thay thế nghiệm thu tài liệu thật.
 - [ ] **Quality gate model thật:** chưa nghiệm thu nội dung trên tài liệu OCR thật.
-  Cần cải thiện Q-GROQ-001/002 (tự luận/giải thích thêm ý ngoài nguồn), review độc
-  lập, thử nguồn công thức và rubric. Xem `docs/GROQ_API_VERIFICATION_20261210.md`.
+  Q-GROQ-001/002 đã cải thiện bằng prompt/schema grounded-v4, rubric và giới hạn
+  enum; 5/5 ca Groq tổng hợp qua kỹ thuật. Q-GROUND-003 còn suy diễn nhân quả chưa
+  được nguồn nêu trực tiếp; cần review độc lập/node thật, chưa đóng quality gate.
+  Xem `docs/GROUNDED_LEARNING_VERIFICATION_20261210.md`.
 
 Các mục đã tick là phần triển khai/kiểm chứng chức năng bằng provider fixture;
 không đánh dấu gate model thật hoặc accuracy đã hoàn tất. Chi tiết:
@@ -605,6 +607,14 @@ production; với demo CPU cần ưu tiên giới hạn concurrency và quan sá
 ## 8. Nhật ký tiến độ
 
 ### Tuần hiện tại
+
+- Bám nguồn ngày 10/12/2026: tự luận/giải thích dùng grounded-v4, draft JSON riêng
+  bắt buộc đáp án/rubric/giới hạn enum, ghép về answer v1; không sửa OCR/schema DB.
+  Cache revision chỉ hai task, bản cũ đọc/export/mở nguồn được; Reader cho tạo mới
+  khi yêu cầu thay đổi mà không tự gọi API. 508 backend/39 browser tests, lint/typecheck/build
+  qua; 5/5 ca Groq bản cuối kỹ thuật PASS. Batch gồm cả lần format reject/429 được
+  giữ lại; Q-GROUND-003 về suy diễn vẫn mở, chưa nghiệm thu nội dung trên tài liệu
+  thật. Xem `docs/GROUNDED_LEARNING_VERIFICATION_20261210.md`.
 
 - Groq ngày 10/12/2026: người dùng thêm key và cho kiểm thử; phát hiện tên model
   OpenAI cũ trong hai khai báo local, đồng bộ sang `openai/gpt-oss-120b`. GET models

@@ -1,6 +1,9 @@
 # Kiểm thử Groq API thật — 10/12/2026
 
 **Kết nối và integration: PASS cả 6 tác vụ. Chất lượng nội dung: chưa nghiệm thu.**
+Lượt chỉnh tự luận/giải thích sau đó xem
+[grounded learning verification](GROUNDED_LEARNING_VERIFICATION_20261210.md):
+prompt/schema v4, guard rubric/giới hạn và cache mới; quality từng claim vẫn mở.
 Người dùng đã thêm key Groq và cho phép kiểm thử lại. Không gọi OpenAI, không
 gửi tài liệu người dùng hoặc ghi database ứng dụng.
 

@@ -80,6 +80,34 @@ test("learning history after tree edits remains labelled and cannot navigate sta
   await expect(panel.getByRole("button", { name: /Mở nguồn/ })).toHaveCount(1);
 });
 
+test("updated generation requirements retain source-valid history and allow explicit generation", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1500, height: 1100 });
+  const panel = await prepare(page, "viewer-learning-policy");
+  await panel.getByRole("button", { name: "Tạo kết quả", exact: true }).click();
+  await expect(panel).toContainText("Đã lưu kết quả");
+  let posts = 0;
+  page.on("request", request => { if (request.method() === "POST" && request.url().endsWith("/learning/build")) posts++; });
+  // Exercise the additive API metadata. Backend tests separately verify the
+  // old/new policy IDs, genuine cache miss and preservation of both snapshots.
+  await page.route("**/tree/nodes/*/learning", async route => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.features = body.features.map((feature: Record<string, unknown>) => ({ ...feature, is_policy_current: false }));
+    await route.fulfill({ response, json: body });
+  });
+  await page.reload();
+  await page.getByRole("navigation", { name: "Cây nội dung", exact: true }).getByRole("button", { name: /Giáo trình cây.pdf Trang/ }).click();
+  await expect(panel.getByRole("button", { name: "Tạo kết quả", exact: true })).toBeVisible();
+  await panel.getByText("Lịch sử tác vụ (1)", { exact: true }).click();
+  await expect(panel).toContainText("Cùng nguồn · yêu cầu tạo đã cập nhật");
+  await expect(panel.getByRole("button", { name: /Mở nguồn/ })).toHaveCount(1);
+  expect(posts).toBe(0);
+  await page.screenshot({ path: testInfo.outputPath("updated-policy-history.png"), fullPage: true, animations: "disabled" });
+  await panel.getByRole("button", { name: "Tạo kết quả", exact: true }).click();
+  await expect(panel).toContainText("Đã lưu kết quả");
+  expect(posts).toBe(1);
+});
+
 test("mobile learning keeps the panel stable and returns from citations; provider errors never become success", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const panel = await prepare(page, "viewer-learning-mobile");

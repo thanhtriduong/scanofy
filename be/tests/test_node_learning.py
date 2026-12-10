@@ -16,13 +16,20 @@ def provider(calls, kind, mode=None):
         payload = json.loads(req.content)
         calls.append(payload)
         sources = json.loads(payload["input"])["sources"]
-        refs = sources if kind == "translation" else [sources[-1]] * 3
+        refs = sources if kind == "translation" else [sources[-1]] * (1 if kind == "explanation" else 3)
         items = []
         for i, source in enumerate(refs):
-            item = dict(prompt=f"Câu hỏi {i+1}", answer="Nội dung được giải thích từ nguồn.",
+            answer = "Nội dung được giải thích từ nguồn."
+            item = dict(prompt=f"Câu hỏi {i+1}", answer=answer,
                 options=["Một", "Hai", "Ba", "Bốn"] if kind == "multiple_choice" else [],
                 correct_option=1 if kind == "multiple_choice" else None,
                 evidence=[dict(chunk_id=source["chunk_id"], block_id=source["block_id"], quote=source["text"][:100])])
+            if kind == "essay":
+                item = dict(prompt=item['prompt'],suggested_answer='Nội dung được giải thích từ nguồn.',
+                    grading_criteria=['Nêu đúng nội dung nguồn.'],source_limits=['scope_only'],evidence=item['evidence'])
+            elif kind == "explanation":
+                item = dict(prompt=item['prompt'],source_explanation='Nội dung được giải thích từ nguồn.',
+                    formula_and_symbols='Nguồn chưa nêu công thức.',source_limits=['no_formula'],evidence=item['evidence'])
             items.append(item)
         if mode == "quote": items[0]["evidence"][0]["quote"] = "Nguồn bịa không tồn tại"
         if mode == "foreign": items[0]["evidence"][0]["block_id"] = "other-document"
@@ -192,3 +199,86 @@ async def test_translation_retains_single_symbol_source_and_rejects_partial_cove
     data = await client.post(base + "/learning/build", json=payload)
     assert data.status_code == 200, data.text
     assert any(cite["quote"] == "x" for point in data.json()["points"] for cite in point["citations"])
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("kind,field,value", [
+    ("essay", "grading_criteria", None),
+    ("essay", "grading_criteria", []),
+    ("essay", "grading_criteria", ["   "]),
+    ("essay", "suggested_answer", "   "),
+    ("explanation", "source_explanation", "   "),
+    ("explanation", "source_limits", "   "),
+    ("explanation", "source_limits", ["ví dụ công thức từ kiến thức ngoài nguồn"]),
+    ("explanation", "formula_and_symbols", None),
+])
+async def test_missing_rubric_or_limits_is_not_published(client, db_session, monkeypatch, kind, field, value):
+    calls = []
+    fake = provider(calls, kind)
+    def invalid(request):
+        body = fake(request).json()
+        draft = json.loads(body["output"][0]["content"][0]["text"])
+        if kind == 'explanation':
+            draft['items'] = draft['items'][:1]
+        for item in draft["items"]:
+            if value is None:
+                item.pop(field)
+            else:
+                item[field] = value
+        return response(draft)
+    configure(monkeypatch, invalid)
+    *_, base, chunks, payload = await prepared(client, db_session)
+    result = await client.post(base+"/learning/build", json={**payload,"kind":kind})
+    assert result.status_code == 502 and "Chưa lưu" in result.text
+    assert len(calls) == 1  # No automatic paid retry.
+    assert not db_session.scalars(select(GeneratedFeature)).all()
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_prompt_revision_changes_only_essay_explanation_cache(monkeypatch, kind):
+    from app.schemas.node_learning import LearningBuildRequest
+    from app.services.node_chunks import digest
+    from app.services import node_learning
+    settings = configure(monkeypatch)
+    request = LearningBuildRequest(kind=kind, expected_source_fingerprint="a"*64,
+        expected_tree_fingerprint="b"*64, expected_chunk_set_id="c")
+    legacy = digest(json.dumps(["node-learning-v1",kind,request.target_language,request.item_count,
+        settings.summary_base_url.rstrip('/'),settings.summary_model,settings.summary_max_output_tokens]))
+    current = node_learning.policy(settings, request)
+    assert (current != legacy) == (kind in {"essay","explanation"})
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("kind", ["essay", "explanation"])
+async def test_legacy_policy_preserves_history_and_source_but_does_not_reuse_old_cache(client, db_session, monkeypatch, kind):
+    from uuid import uuid5, NAMESPACE_URL
+    from app.schemas.node_learning import LearningBuildRequest
+    from app.services.node_chunks import digest
+    calls = []
+    settings = configure(monkeypatch, provider(calls, kind))
+    doc, tree, node, base, chunks, payload = await prepared(client, db_session)
+    request = {**payload,"kind":kind}
+    old = (await client.post(base+'/learning/build',json=request)).json()
+    row = db_session.get(GeneratedFeature,old['id'])
+    options = LearningBuildRequest(**request)
+    legacy = digest(json.dumps(["node-learning-v1",kind,options.target_language,options.item_count,
+        settings.summary_base_url.rstrip('/'),settings.summary_model,settings.summary_max_output_tokens]))
+    content = json.loads(json.dumps(row.content))
+    content['policy_fingerprint'] = legacy
+    for item,point in zip(content['items'],content['points']):
+        item['answer'] = point['text'] = 'Kết quả cũ vẫn được đọc và xuất.'
+    row.id = str(uuid5(NAMESPACE_URL,chunks['set_id']+legacy)); old_id = row.id
+    row.content = content; db_session.commit()
+    legacy_read = await client.get(f'/documents/{doc.id}/learning/{old_id}')
+    assert legacy_read.status_code == 200
+    assert legacy_read.json()['is_current'] and not legacy_read.json()['is_policy_current']
+    assert legacy_read.json()['items'][0]['answer'] == content['items'][0]['answer']
+    assert (await client.get(f'/documents/{doc.id}/learning/{old_id}/export')).status_code == 200
+    current = await client.post(base+'/learning/build',json=request)
+    assert current.status_code == 200 and current.json()['id'] != old_id
+    assert current.json()['is_current'] and current.json()['is_policy_current']
+    assert len(calls) == 2
+    assert (await client.post(base+'/learning/build',json=request)).json() == current.json()
+    assert len(calls) == 2
+    history = (await client.get(base+'/learning')).json()['features']
+    assert len(history) == 2 and len(db_session.scalars(select(GeneratedFeature)).all()) == 2

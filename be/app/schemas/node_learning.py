@@ -59,6 +59,51 @@ class LearningDraft(BaseModel):
         return self.items
 
 
+class GroundedText(BaseModel):
+    """Provider-only schema; flattened into the existing LearningDraft before save."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    prompt: str = Field(min_length=1, max_length=1600)
+    source_limits: list[Literal[
+        "scope_only", "no_formula", "unclear_formula", "undefined_symbols",
+        "missing_units", "missing_assumptions", "missing_derivation", "unspecified_relationship",
+    ]] = Field(min_length=1, max_length=8)
+    evidence: list[LearningEvidence] = Field(min_length=1, max_length=4)
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def reject_blank_text(cls, value):
+        if isinstance(value, str) and not value.strip():
+            raise ValueError("Nội dung không được để trống.")
+        return value
+
+
+class EssayItemDraft(GroundedText):
+    suggested_answer: str = Field(min_length=1, max_length=2400)
+    grading_criteria: list[str] = Field(min_length=1, max_length=8)
+
+    @field_validator("grading_criteria")
+    @classmethod
+    def valid_criteria(cls, values):
+        if any(not value.strip() or len(value) > 600 for value in values):
+            raise ValueError("Tiêu chí chấm phải cụ thể và không để trống.")
+        return values
+
+
+class ExplanationItemDraft(GroundedText):
+    source_explanation: str = Field(min_length=1, max_length=2400)
+    formula_and_symbols: str = Field(min_length=1, max_length=2400)
+
+
+class EssayDraft(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    items: list[EssayItemDraft] = Field(min_length=1, max_length=8)
+
+
+class ExplanationDraft(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    items: list[ExplanationItemDraft] = Field(min_length=1, max_length=1)
+
+
 class LearningPoint(SavedPoint):
     text: str = Field(min_length=1, max_length=6000)
 
@@ -76,6 +121,8 @@ class LearningRead(LearningSnapshot):
     id: str
     created_at: str
     is_current: bool
+    # Source currency is independent of prompt/model policy currency.
+    is_policy_current: bool = True
 
 
 class NodeLearning(BaseModel):
