@@ -1,0 +1,29 @@
+case_id,area,input_aliases,scenario,expected,impact_if_failed,initial_status,initial_blocker
+U01,Preflight,R01|R02|R03|R04|R05,Verify pack and isolated application environment,Hashes match manifest; separate UAT database and storage; SUMMARY_ENABLED=false,BLOCKER,NOT_RUN,
+U02,Library,R01,Upload one real document from file picker,One document opens in Reader and Library shows its correct state,MAJOR,NOT_RUN,
+U03,Upload,R02,Drop one photo and inspect selected processing options,File is accepted; chosen engine/hint retained; no silent option change,MAJOR,NOT_RUN,
+U04,Processing,R01|R03,Follow queued/processing/ready or actionable error,No false ready state; original remains accessible; unavailable engine is explicit,MAJOR,NOT_RUN,
+U05,Library,R01|R02,Search filter refresh and reopen a document,Correct document identity and status; no duplicate upload or wrong document,MAJOR,NOT_RUN,
+U06,Reader,R05,Scroll and choose thumbnails across three pages,Current page and page-block list follow the visible page; correct source navigation,MAJOR,NOT_RUN,
+U07,Geometry,R02|R03|R04,Select source blocks and compare displayed region to original,Correct page/block and geometry when available; missing bbox is explicit; no invented highlight,BLOCKER,NOT_RUN,
+U08,Reader,R03|R04,Read table/formula OCR next to the original,Original is legible; text mismatch recorded as OCR defect; UI does not imply verified accuracy,MAJOR,NOT_RUN,
+U09,Reader,R05,Zoom fit-width resize and revisit a previously offscreen source,Selection and source alignment remain correct after render/scroll,MAJOR,NOT_RUN,
+U10,Inspector,R05,Resize collapse reopen and switch desktop/mobile with unsaved draft,Draft survives layout changes; one Inspector subtree; no hidden save or generation,BLOCKER,NOT_RUN,
+U11,Accessibility,R02,Use keyboard to open drawer navigate controls and close via Escape,Focus remains usable and returns to trigger/source; controls have names; no background interaction,MAJOR,NOT_RUN,
+U12,Responsive,R01|R02,Check light/dark at widths390/768/1440 and short height568,No document overflow hiding actions; source colors preserved; selection readable,MAJOR,NOT_RUN,
+U13,Hierarchy,R05,Build reload expand collapse and navigate a real document tree,Every selected node points to its own source; flat tree allowed when headings are unknown,BLOCKER,NOT_RUN,
+U14,Hierarchy,R05,Rename and reparent a branch then reload,Labels/parent/depth persist and source block IDs remain unchanged,BLOCKER,NOT_RUN,
+U15,Correction,R01,Edit text/type then reload inspect raw and restore it,Correction persists separately; original OCR remains retrievable; geometry is unchanged,BLOCKER,NOT_RUN,
+U16,Conflict,R01,Open same UAT document in two tabs and save competing edits,Old revision is rejected; stale tab keeps draft; no silent overwrite,BLOCKER,NOT_RUN,
+U17,StaleSource,R05,Change a source after building or manually editing the tree,Old tree/output is labelled stale; rebuilding manual edits needs explicit action; no wrong source,BLOCKER,NOT_RUN,
+U18,Export,R05,Export selected node Markdown and JSON then force stale token on UAT copy,Correct node content and block/page provenance; stale request fails; error is not downloaded as success,BLOCKER,NOT_RUN,
+U19,AIHold,R01|R05,Prepare chunks change task options and reload while AI remains disabled,No model call; chunks retain source identity; generation is unavailable with clear configuration state,BLOCKER,NOT_RUN,
+U20,NativePDF,R06,Verify native text-layer profiling routing and Reader on a digital PDF,Useful text layer measured and expected route explained; native PDF pipeline behaves correctly,MAJOR,BLOCKED,B-NATIVE-INPUT
+U21,AIReal,R01,Generate summary and independently review each claim and citation,Faithful summary; exact cited block/page; quality decision recorded separately,BLOCKER,BLOCKED,B-API-429
+U22,AIReal,R01,Generate MCQ and essay questions and review answers and evidence,Requested count; unambiguous MCQ answer; useful rubric; citations actually support answers,MAJOR,BLOCKED,B-API-429
+U23,AIReal,R04,Generate explanation and inspect formula symbols assumptions and evidence,No invented formula repair or unsupported reasoning; limitations explicit,MAJOR,BLOCKED,B-API-429
+U24,AIReal,R01,Translate an eligible small node and compare the full original,No omitted fragment or meaning; language correct; untranslated source quotes retained,MAJOR,BLOCKED,B-API-429
+U25,AIReal,R01,Generate flip and review flashcards,Each card tests one source-supported concept and has a correct concise back,MAJOR,BLOCKED,B-API-429
+U26,AIHistory,R05,Reuse saved real AI result then change tree/source and inspect history and export,No new call on reload; stale result retained and labelled; stale citation cannot open current source,BLOCKER,BLOCKED,B-API-429
+U27,Recovery,R01,Use UAT duplicate to inspect parse failure retry and restart behavior,Error and retry actionable; published source preserved; interrupted job has recovery path or is recorded FAIL with a defect,MAJOR,NOT_RUN,
+U28,Delete,R01,On a disposable UAT duplicate cancel deletion then explicitly delete,Cancel keeps all data; confirmed deletion removes only the selected UAT document and derived work,BLOCKER,NOT_RUN,

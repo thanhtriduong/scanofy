@@ -449,6 +449,11 @@ hierarchy thật và pilot OCR tuần 5 không được suy thành hoàn tất.
 
 **Mục tiêu:** tạo phiên bản có thể báo cáo và bảo vệ.
 
+- [x] Chuẩn bị checkpoint Git và kịch bản nghiệm thu thực tế: `5399a1b`,
+  5 file từ 4 trang nguồn thật, 28 ca kiểm thử, templates/evidence local.
+  Chỉ chuẩn bị/preflight; UAT ứng dụng chưa chạy. Native PDF còn thiếu,
+  API thật giữ chờ. Xem `docs/REAL_DOCUMENT_ACCEPTANCE.md`.
+
 - [ ] Mở rộng benchmark hướng tới 500-1.000 trang.
 - [ ] Hoàn thiện báo cáo CER/WER giữa ba engine chính.
 - [ ] Báo cáo riêng cho chữ viết tay có Chandra.
@@ -582,6 +587,12 @@ production; với demo CPU cần ưu tiên giới hạn concurrency và quan sá
 ## 8. Nhật ký tiến độ
 
 ### Tuần hiện tại
+
+- Ngày 10/12/2026: chốt checkpoint `5399a1b` cho UI và tuần 6–7, không push.
+  Chuẩn bị pack MDPBench real-page offline, kiểm hash/profile và nguồn không đổi;
+  không gọi OCR/model hoặc ghi DB. 28 ca bắt đầu ở 21 NOT_RUN/7 BLOCKED;
+  R06 native PDF còn thiếu, gate AI thật giữ chờ theo người dùng. Đây chưa phải
+  user testing đã PASS hoặc hoàn tất tuần 8. Xem `docs/REAL_DOCUMENT_ACCEPTANCE.md`.
 
 - Batch hoàn thiện tuần 6–7 ngày 09/12/2026: metric hierarchy source-anchored có
   CLI/fixture/tests; thêm năm tác vụ học theo node, lưu/cache/history, source
