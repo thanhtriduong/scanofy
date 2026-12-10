@@ -3,6 +3,11 @@
 10/12/2026 · **Đề xuất để review**, chưa sửa source ứng dụng hoặc thay thế page
 override đã duyệt. Căn cứ: phản hồi người dùng về panel phải quá tải.
 
+**Bổ sung 11/12/2026:** người dùng đã yêu cầu canvas prototype để thử trước.
+[Canvas có liên kết nguồn](prototype/canvas/README.md) hiện có kéo đoạn/kết quả,
+pan/zoom, chọn nhiều, nguồn đúng trang/block, undo và restore bố cục; 22/22 ca
+Playwright qua. Đây vẫn là prototype độc lập, chưa duyệt triển khai canvas vào app.
+
 ## Vấn đề thực tế
 
 Scanofy hiện có nhiều tính năng, nhưng tổ chức không gian vẫn là Reader với cột

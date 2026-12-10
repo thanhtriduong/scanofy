@@ -1,5 +1,16 @@
 # Interaction Stage và kế hoạch triển khai hợp nhất
 
+## Canvas prototype được yêu cầu — 11/12/2026
+
+- [x] Prototype riêng: kéo đoạn trích/kết quả AI, pan/zoom, chọn nhiều, nguồn đúng
+  document/snapshot/page/block, nguồn độc lập với placement, manual link riêng.
+- [x] Lối bấm/keyboard cho drag, context menu, undo/redo bố cục, source dock mobile,
+  metadata persistence có registry version; 22/22 browser checks, không API/OCR.
+- [ ] Người dùng thử [canvas](prototype/canvas/index.html) rồi review scope tích hợp.
+
+Chỉ chấp thuận làm prototype, không tự chuyển sang production canvas hoặc sửa
+business/state/routes. [Chi tiết và giới hạn](prototype/canvas/README.md).
+
 ## Review bố cục workspace — 10/12/2026
 
 - [x] Đối chiếu feedback “mọi tính năng trong panel phải” với nesting thực tế.

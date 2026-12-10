@@ -1,0 +1,117 @@
+{
+  "results": [
+    {
+      "name": "Initial board: excerpt/result objects and provenance edges",
+      "pass": true
+    },
+    {
+      "name": "Native catalog drag places excerpt at world-correct drop location",
+      "pass": true
+    },
+    {
+      "name": "Drag AI result retains each citation and correct second page",
+      "pass": true
+    },
+    {
+      "name": "Drag selected original paragraph from source dock into canvas",
+      "pass": true
+    },
+    {
+      "name": "Pointer-anchored zoom and moving a card divide distance by zoom",
+      "pass": true
+    },
+    {
+      "name": "Provenance curve follows rendered source edge after card movement",
+      "pass": true
+    },
+    {
+      "name": "Changing source focus never rewrites origin identity; cross-document source exact",
+      "pass": true
+    },
+    {
+      "name": "Result source remains valid after excerpt placements removed; Undo restores them",
+      "pass": true
+    },
+    {
+      "name": "Multi-select movement, Undo and Redo preserve relative arrangement",
+      "pass": true
+    },
+    {
+      "name": "Escape cancels an actual pointer drag without committing new geometry",
+      "pass": true
+    },
+    {
+      "name": "Reset cancellation and Undo reset never reuse an existing placement ID",
+      "pass": true
+    },
+    {
+      "name": "Keyboard move and menu coordinate alternative keep source intact",
+      "pass": true
+    },
+    {
+      "name": "New mock result uses only selected refs; existing result is not duplicated",
+      "pass": true
+    },
+    {
+      "name": "Manual relation is distinct from source edges; cancel and Undo work",
+      "pass": true
+    },
+    {
+      "name": "Pan moves camera, not objects; browser shortcut defaults preserved",
+      "pass": true
+    },
+    {
+      "name": "Open/fold/read and source from detail retain actual snapshot reference",
+      "pass": true
+    },
+    {
+      "name": "Persistence contains layout/ref metadata only, not source text; transient panels stay closed",
+      "pass": true
+    },
+    {
+      "name": "Mobile tap alternatives, full source view, close restoration and touch pan",
+      "pass": true
+    },
+    {
+      "name": "Responsive themes and fit remain within viewport",
+      "pass": true
+    },
+    {
+      "name": "Source dock transitions desktop/mobile without losing its document/page/block",
+      "pass": true
+    },
+    {
+      "name": "Storage refusal stays usable and stale registry is never rebound to new sources",
+      "pass": true
+    },
+    {
+      "name": "Invalid drop/storage is rejected; no JS errors or business API calls",
+      "pass": true
+    }
+  ],
+  "passed": 22,
+  "total": 22,
+  "pageErrors": [],
+  "network": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8767/prototype/canvas/"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8767/prototype/canvas/canvas.css"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8767/prototype/canvas/data.js"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8767/prototype/canvas/canvas.js"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8767/assets/Inter-variable.ttf"
+    }
+  ]
+}

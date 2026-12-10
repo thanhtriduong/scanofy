@@ -1,5 +1,11 @@
 # UX Architecture — Document Intelligence Workspace
 
+**Canvas review update 11/12/2026:** prototype riêng theo yêu cầu người dùng:
+[canvas model và invariants](prototype/canvas/README.md). Placement lưu ref +
+tọa độ; nội dung/nguồn ở registry bất biến có version. Result source refs độc lập
+với việc đoạn trích còn được đặt trên canvas hay không. Manual relation khác với
+provenance edge. Không phải schema/state architecture đã triển khai trong app.
+
 **Review update 10/12/2026:** người dùng phản hồi panel phải quá tải, chưa thể
 hiện workspace. Candidate chuyển cây sang Explorer, task/kết quả ra workbench,
 Inspector chỉ giữ context: [WORKSPACE-RESTRUCTURE](WORKSPACE-RESTRUCTURE.md) và
