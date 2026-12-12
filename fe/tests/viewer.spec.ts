@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import path from "node:path";
-import { openInspector } from "./reader-helpers";
+import { openAiPanel, openOutline } from "./reader-helpers";
 import geometry from "./fixtures/geometry.json";
 import type { DocumentPreviewBlock } from "../types/documents";
 
@@ -70,7 +70,8 @@ for (const file of ["geometry.pdf", "geometry.png"]) {
         coordinate_system: "normalized_0_1" as const, reading_order: 0, span_type: "text" }] };
     await page.setViewportSize({ width: 1500, height: 1100 });
     await open(page, file, [paragraph, heading, { ...block("table", 1, [0.02, 0.02, 0.1, 0.1]), block_type: "table", reading_order: 2 }], image ? 1 : 4);
-    await page.getByText("Hiển thị nâng cao", { exact: true }).click();
+    await page.getByText("Hiển thị vùng nội dung", { exact: true }).click();
+  await page.getByText("Hiển thị nâng cao", { exact: true }).click();
     const debug = page.getByRole("checkbox", { name: "Span (debug)", exact: true });
     await expect(debug).not.toBeChecked();
     await expect(page.locator("[data-span-block-id]")).toHaveCount(0);
@@ -107,6 +108,7 @@ for (const file of ["geometry.pdf", "geometry.png"]) {
     await page.setViewportSize({ width: 600, height: 1000 });
     await aligned(page, "paragraph", image, true);
     await page.screenshot({ path: testInfo.outputPath("span-debug.png"), fullPage: true });
+    await openOutline(page);
     await debug.uncheck();
     await expect(page.locator("[data-span-block-id]")).toHaveCount(0);
     await expect(page.locator("[data-block-id]")).toHaveCount(2);
@@ -128,7 +130,7 @@ test("PDF native rotations and CropBox align at zoom/resize/DPR; blocks follow s
   await page.getByRole("button", { name: "Đóng chi tiết block" }).click();
   for (let i = 1; i <= 4; i++) {
     await page.locator(`[data-page-number="${i}"]`).evaluate(element => element.scrollIntoView({ block: "start", behavior: "instant" }));
-    await expect(page.getByRole("heading", { name: `Nội dung trang ${i}`, exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: `Nội dung trang ${i}`, exact: true })).toBeVisible();
     await aligned(page, `pdf-${i}`);
     await page.getByRole("button", { name: "Phóng to", exact: true }).click();
     await aligned(page, `pdf-${i}`);
@@ -142,14 +144,14 @@ test("PDF native rotations and CropBox align at zoom/resize/DPR; blocks follow s
   await page.setViewportSize({ width: 900, height: 900 });
   await page.locator('[data-page-number="2"]').evaluate(element => element.scrollIntoView({ block: "start", behavior: "instant" }));
   await aligned(page, "pdf-2");
-  await openInspector(page);
+  await openOutline(page);
   const list = page.getByRole("region", { name: "Nội dung trang 2", exact: true });
   await list.getByRole("button", { name: /Nội dung no-box/ }).click();
   await expect(page.getByRole("region", { name: "Lý do cần kiểm tra" })).toContainText("Chưa có tọa độ");
   await expect(page.locator('[data-block-id="no-box"]')).toHaveCount(0);
   await page.setViewportSize({ width: 1500, height: 1000 });
   await page.locator('[data-page-number="3"]').evaluate(element => element.scrollIntoView({ block: "start", behavior: "instant" }));
-  await expect(page.getByRole("heading", { name: "Nội dung trang 3", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Nội dung trang 3", exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("pdf-viewer.png"), fullPage: true });
   await context.close();
 });
@@ -166,9 +168,10 @@ for (const [file, box] of Object.entries(geometry.images)) {
     await expect(page.getByRole("button", { name: "Vùng block", exact: true })).toHaveAttribute("aria-pressed", "false");
     await page.setViewportSize({ width: 390, height: 844 });
     await aligned(page, "image", true);
-    await openInspector(page);
+    await openOutline(page);
     await page.getByRole("region", { name: "Nội dung trang 1", exact: true })
       .getByRole("button", { name: /Nội dung missing/ }).click();
+    await openAiPanel(page);
     await expect(page.getByRole("region", { name: "Lý do cần kiểm tra" })).toContainText("Chưa có tọa độ");
     await expect(page.locator('[data-block-id="missing"], [data-block-id="invalid"]')).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath("image-viewer-mobile.png"), fullPage: true });
@@ -183,6 +186,7 @@ test("PDF overlays unmount away from viewport and outline still navigates to unl
   await open(page, "geometry.pdf", blocks, 4);
   await aligned(page, "lazy-1");
   await expect(page.locator('[data-block-id="lazy-4"]')).toHaveCount(0);
+  await page.getByText("Hiển thị vùng nội dung", { exact: true }).click();
   await page.getByText("Hiển thị nâng cao", { exact: true }).click();
   await page.getByRole("checkbox", { name: "Span (debug)", exact: true }).check();
   await expect(page.locator('[data-span-block-id="lazy-4"]')).toHaveCount(0);
@@ -190,7 +194,7 @@ test("PDF overlays unmount away from viewport and outline still navigates to unl
   await expect(page.locator('[data-block-id="lazy-4"]')).toBeInViewport();
   await aligned(page, "lazy-4", false, true);
   await page.locator('[data-page-number="1"]').evaluate(element => element.scrollIntoView({ block: "start", behavior: "instant" }));
-  await expect(page.getByRole("heading", { name: "Nội dung trang 1", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Nội dung trang 1", exact: true })).toBeVisible();
   await expect(page.locator('[data-block-id="lazy-4"], [data-span-block-id="lazy-4"]')).toHaveCount(0);
   await expect(page.locator('[data-block-id="lazy-1"]')).toBeVisible();
 });

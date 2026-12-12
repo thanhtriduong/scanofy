@@ -1,33 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, ArrowLeft, BookOpen, FileText, LayoutDashboard, LoaderCircle, Moon, X } from "lucide-react";
+import { useCallback, useMemo, useRef, useState, useEffect } from "react";
+import { AlertCircle, ArrowLeft, BookOpen, ExternalLink, LayoutDashboard, Lightbulb, Languages, ListTree, LoaderCircle, Moon, PanelLeft, PanelRight } from "lucide-react";
 
-import { DocumentContextPanel } from "@/components/reader/document-context-panel";
-import { InspectorFrame } from "@/components/reader/inspector-frame";
+import { DocumentExplorer } from "@/components/reader/document-explorer";
 import { ProcessingTools } from "@/components/reader/processing-tools";
 import { PdfDocumentViewer } from "@/components/reader/pdf-document-viewer";
 import { ImageDocumentViewer } from "@/components/reader/image-document-viewer";
 import { OverlayControls } from "@/components/reader/overlay-controls";
 import { hasGeometry } from "@/components/reader/block-region";
-import { AppSidebar } from "@/components/shell/app-sidebar";
+import { formatEngine } from "@/components/reader/selected-block-card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DocumentCanvas, type CanvasHandle } from "./document-canvas";
-import { CanvasPlacementContext } from "./canvas-result-action";
-import { previewVersion } from "./canvas-model";
-import { blockVersion } from "./canvas-model";
+import { CanvasPlacementContext, type CanvasResult } from "./canvas-result-action";
+import { blockVersion, previewVersion } from "./canvas-model";
+import { WorkspacePanel, type PanelHandle } from "./workspace-panel";
+import { AiDock, type TaskRequest } from "./ai-dock";
+import { resultKey, type TaskKind } from "./ai-results";
+import "./reader-workspace.css";
+import "./workspace.css";
 import { documentStatusLabel } from "@/lib/document-ui";
-import { ApiError, getDocumentFileUrl, getDocumentPreview, getDocumentStatus, retryDocument, saveBlockCorrection } from "@/lib/api";
-import type {
-  DocumentPreviewBlock,
-  DocumentPreviewResponse,
-  TreeNodeDetail,
-} from "@/types/documents";
+import { ApiError, getDocumentFileUrl, getDocumentPreview, getDocumentStatus, getTreeNode, retryDocument, saveBlockCorrection } from "@/lib/api";
+import type { DocumentPreviewBlock, DocumentPreviewResponse, DocumentTree, DocumentTreeNode, TreeNodeDetail } from "@/types/documents";
 
 type DocumentReaderProps = {
   documentId: string;
 };
+
+/** Deepest tree node whose own source contains the block: the AI scope for a paragraph. */
+function nodeForBlock(tree: DocumentTree | null, blockId: string | null) {
+  if (!tree || !blockId) return null;
+  let found: DocumentTreeNode | null = null;
+  for (const node of tree.nodes) if (node.block_ids.includes(blockId) && (!found || node.level > found.level)) found = node;
+  return found;
+}
+
+/** A node's own source plus everything nested under it, in tree order. */
+function sectionBlocks(tree: DocumentTree | null, nodeId: string) {
+  if (!tree) return [];
+  const ids: string[] = [];
+  const walk = (id: string) => {
+    const node = tree.nodes.find((item) => item.id === id);
+    if (!node) return;
+    ids.push(...node.block_ids);
+    tree.nodes.filter((item) => item.parent_id === id).sort((x, y) => x.order_index - y.order_index).forEach((child) => walk(child.id));
+  };
+  walk(nodeId);
+  return [...new Set(ids)];
+}
 
 export function DocumentReader({ documentId }: DocumentReaderProps) {
   const [preview, setPreview] = useState<DocumentPreviewResponse | null>(null);
@@ -40,8 +61,18 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
   const [processingError, setProcessingError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
   const [workspaceView, setWorkspaceView] = useState<"reader" | "canvas">("reader");
-  const [canvasSource, setCanvasSource] = useState(false);
+  const [tree, setTree] = useState<DocumentTree | null>(null);
+  const [scopeNodeId, setScopeNodeId] = useState<string | null>(null);
+  const [resultCounts, setResultCounts] = useState<Record<string, number>>({});
+  const [request, setRequest] = useState<TaskRequest | null>(null);
+  const [directSelection, setDirectSelection] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [leftOpen, setLeftOpen] = useState(false);
+  const [rightOpen, setRightOpen] = useState(false);
   const canvas = useRef<CanvasHandle>(null);
+  const explorer = useRef<PanelHandle>(null);
+  const dock = useRef<PanelHandle>(null);
+  const knownResults = useRef(new Map<string, CanvasResult>());
   const [viewLoaded, setViewLoaded] = useState(false);
   const viewKey = `scanofy.workspace-view.v1:${preview?.document.user_id ?? "local"}:${documentId}`;
   useEffect(() => {
@@ -54,7 +85,6 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
     return()=>{cancelled=true;};
   },[viewKey]);
   useEffect(()=>{if(viewLoaded){try{localStorage.setItem(viewKey,workspaceView);}catch{ /* The canvas reports placement persistence failures. */ }}},[viewLoaded,viewKey,workspaceView]);
-
   useEffect(() => {
     if (!preview || ["parsed", "completed", "failed", "awaiting_ocr"].includes(preview.document.status)) return;
     let cancelled = false;
@@ -168,12 +198,54 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
       window.requestAnimationFrame(() => {
         const image = document.querySelector("[data-image-surface] img");
         if (!image) return;
-        const bounds = image.getBoundingClientRect();
+        const host = image.closest<HTMLElement>(".ws-image-host");
+        if (!host) return;
+        const bounds = image.getBoundingClientRect(), frame = host.getBoundingClientRect();
         const offset = hasGeometry(target) ? (target.bbox![1] + target.bbox![3]) / 2 : 0.5;
-        window.scrollTo({ top: window.scrollY + bounds.top + offset * bounds.height - window.innerHeight / 2,
+        host.scrollTo({ top: host.scrollTop + bounds.top - frame.top + offset * bounds.height - host.clientHeight / 2,
           behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       });
     }
+  }
+
+  const scopeNode = tree?.nodes.find((node) => node.id === scopeNodeId) ?? null;
+  const blockNode = useMemo(() => nodeForBlock(tree, selectedBlockId), [tree, selectedBlockId]);
+  const onTree = useCallback((next: DocumentTree | null) => setTree(next), []);
+  const onResults = useCallback((nodeId: string, results: CanvasResult[]) => {
+    for (const result of results) knownResults.current.set(resultKey(result), result);
+    setResultCounts((counts) => counts[nodeId] === results.length ? counts : { ...counts, [nodeId]: results.length });
+  }, []);
+  const onRequestHandled = useCallback(() => setRequest(null), []);
+
+  async function revealNode(nodeId: string, blockId?: string) {
+    if (!tree) throw new Error("Cây nội dung chưa sẵn sàng.");
+    try {
+      const detail = await getTreeNode(documentId, nodeId);
+      if (detail.source_fingerprint !== tree.source_fingerprint || detail.tree_fingerprint !== tree.tree_fingerprint) throw new ApiError("Tree changed", 409);
+      navigateToTreeSource(detail, blockId);
+    } catch (reason) {
+      // A changed source reloads the preview, so the outline offers to rebuild the tree.
+      if (reason instanceof ApiError && reason.status === 409) await refreshPreview();
+      throw reason;
+    }
+    setWorkspaceView("reader");
+    explorer.current?.closeDrawer(); dock.current?.closeDrawer();
+  }
+
+  function placeBlocks(ids: string[]) {
+    const sources = ids.map((id) => preview?.blocks.find((block) => block.id === id)).filter((block): block is DocumentPreviewBlock => !!block && !!(block.corrected_text ?? block.text)?.trim());
+    if (!sources.length) { setNotice("Mục này chưa có đoạn văn để đặt lên Canvas."); return; }
+    setWorkspaceView("canvas");
+    explorer.current?.closeDrawer(); dock.current?.closeDrawer();
+    canvas.current?.placeBlocks(sources.slice(0, 8));
+    if (sources.length > 8) requestAnimationFrame(() => canvas.current?.notify(`Đã đặt 8/${sources.length} đoạn đầu của mục. Kéo thêm đoạn từ Mục lục nếu cần.`));
+  }
+
+  function quickTask(kind: TaskKind) {
+    if (!blockNode) return;
+    setScopeNodeId(blockNode.id);
+    setRequest({ nodeId: blockNode.id, kind, id: Date.now() });
+    dock.current?.open();
   }
 
   if (error) {
@@ -188,6 +260,7 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
   const isPdf = preview.document.file_type === "pdf";
   const ready = ["parsed", "completed"].includes(preview.document.status);
   const visibleBlocks = ready ? displayBlocks.filter((block) => !hiddenTypes.has(block.block_type)) : [];
+  const canvasView = workspaceView === "canvas" && ready;
 
   function changeHiddenTypes(types: Set<string>) {
     setHiddenTypes(types);
@@ -196,80 +269,71 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
 
   return (
     <CanvasPlacementContext.Provider value={result => {
-      setWorkspaceView("canvas"); setCanvasSource(false); canvas.current?.placeResult(result);
-    }}><div className="application-shell reader-shell min-h-screen bg-background" data-workspace-view={workspaceView === "canvas" && ready ? "canvas" : "reader"}>
-      <AppSidebar />
-      <div className="min-w-0">
-        <header className="workspace-header sticky top-0 z-30 flex min-h-14 flex-wrap items-center gap-3 border-b border-border bg-background px-4 py-3 sm:px-6">
-          <Link
-            href="/"
-            aria-label="Quay lại thư viện"
-            className="reader-back grid h-9 w-9 shrink-0 place-items-center scanofy-control border border-border text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          </Link>
-          <Link href="/" className="canvas-brand" aria-label="Scanofy — Thư viện"><span>S</span>Scanofy</Link>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-sm font-semibold" title={preview.document.filename}>
-              {preview.document.filename}
-            </h1>
-            <p className="text-xs text-muted-foreground"><span className="reader-breadcrumb">Thư viện / Trình đọc</span><span className="reader-status-mobile">{documentStatusLabel(preview.document.status)}</span></p>
-          </div>
-          {ready && <div className="reader-view-switch" role="group" aria-label="Chế độ làm việc">
-            <button type="button" aria-label="Trình đọc" aria-pressed={workspaceView === "reader"} onClick={() => setWorkspaceView("reader")}><BookOpen size={17} className="reader-mode-icon" aria-hidden="true"/><span>Trình đọc</span></button>
-            <button type="button" aria-label="Canvas" aria-pressed={workspaceView === "canvas"} onClick={() => { setWorkspaceView("canvas"); setCanvasSource(false); }}><LayoutDashboard size={17} className="reader-mode-icon" aria-hidden="true"/><span>Canvas</span></button>
-          </div>}
-          <StatusBadge status={preview.document.status} />
-          {workspaceView === "canvas" && ready && <button type="button" className="canvas-theme" aria-label="Đổi giao diện sáng tối" onClick={() => {
+      setWorkspaceView("canvas"); dock.current?.closeDrawer(); canvas.current?.placeResult(result);
+    }}><div className="ws-shell" data-workspace-view={canvasView ? "canvas" : "reader"}>
+      <header className="ws-header">
+        <Link href="/" className="ws-back" aria-label="Quay lại thư viện"><ArrowLeft size={16} aria-hidden="true" /><span>Thư viện</span></Link>
+        <div className="ws-title">
+          <h1 title={preview.document.filename}>{preview.document.filename}</h1>
+          <p>{ready ? `${formatEngine(preview.source_engine)} · ${preview.pages.length} trang` : documentStatusLabel(preview.document.status)}</p>
+        </div>
+        <StatusBadge status={preview.document.status} />
+        {ready && <div className="reader-view-switch" role="group" aria-label="Chế độ làm việc">
+          <button type="button" aria-label="Đọc" aria-pressed={!canvasView} onClick={() => setWorkspaceView("reader")}><BookOpen size={16} aria-hidden="true"/><span>Đọc</span></button>
+          <button type="button" aria-label="Canvas" aria-pressed={canvasView} onClick={() => { setWorkspaceView("canvas"); requestAnimationFrame(() => canvas.current?.focus()); }}><LayoutDashboard size={16} aria-hidden="true"/><span>Canvas</span></button>
+        </div>}
+        <div className="ws-header-tools">
+          <a href={fileUrl} target="_blank" rel="noreferrer" className="ws-icon-button" aria-label="Mở file gốc" title="Mở file gốc"><ExternalLink size={16} aria-hidden="true" /></a>
+          <button type="button" className="ws-icon-button" aria-label="Mục lục" aria-expanded={leftOpen} title="Mục lục" onClick={() => explorer.current?.toggle()}><PanelLeft size={17} aria-hidden="true" /></button>
+          <button type="button" className="ws-icon-button ws-ai-toggle" aria-label="Bảng AI" aria-expanded={rightOpen} title="Bảng AI" onClick={() => dock.current?.toggle()}><PanelRight size={17} aria-hidden="true" /><span>AI</span></button>
+          <button type="button" className="ws-icon-button" aria-label="Đổi giao diện sáng tối" title="Đổi giao diện sáng tối" onClick={() => {
             document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
             window.dispatchEvent(new Event("scanofy-theme"));
-          }}><Moon size={16} aria-hidden="true"/></button>}
-        </header>
+          }}><Moon size={16} aria-hidden="true"/></button>
+        </div>
+      </header>
 
-        <div className="reader-processing-tools"><ProcessingTools document={preview.document} onQueued={() => {
-          setPreview((current) => current ? { ...current, document: { ...current.document, status: "uploaded" } } : current);
-          setProcessingError(null);
-          setSelectedBlockId(null);
-        }} /></div>
-        <main id="main-content" tabIndex={-1} className={`canvas-workspace ${workspaceView === "canvas" && ready ? "is-canvas" : ""}`}>
-        {ready && <DocumentCanvas key={previewVersion(preview)} ref={canvas} preview={preview} snapshot={previewVersion(preview)} active={workspaceView === "canvas"}
-          onReader={() => setWorkspaceView("reader")}
-          onSource={(detail, blockId) => { navigateToTreeSource(detail, blockId); setCanvasSource(true); }}
-          onBlockSource={block => { setHiddenTypes(types => { const next=new Set(types); next.delete(block.corrected_block_type ?? block.block_type); return next; }); setShowGeometry(true); navigateToBlock(block); setCanvasSource(true); }} />}
-        <div className="workspace-reader-host" hidden={workspaceView === "canvas" && ready && !canvasSource}>
-        {workspaceView === "canvas" && ready && <button type="button" aria-label="← Quay lại canvas" className="canvas-source-close" onClick={() => { setCanvasSource(false); canvas.current?.focus(); }}><span><small>Liên kết nguồn</small>Tài liệu gốc</span><X size={18} aria-hidden="true"/></button>}
-        <div tabIndex={-1} className="reader-layout">
-          <section className="reader-source min-w-0 bg-surface p-3 sm:p-5" aria-label="Tài liệu gốc">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
-                Tài liệu gốc
-              </div>
-              <a
-                href={fileUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-sm font-medium text-primary hover:underline"
-              >
-                Mở file gốc
-              </a>
-            </div>
+      <div className="ws-body">
+        <WorkspacePanel ref={explorer} side="left" label="Mục lục" title={<><ListTree size={16} aria-hidden="true" />Mục lục</>} dockFrom={1280} onOpenChange={setLeftOpen}>
+          {ready ? <DocumentExplorer preview={preview} onRefreshPreview={refreshPreview}
+            onNavigateTree={(detail, blockId) => { navigateToTreeSource(detail, blockId); setDirectSelection(false); setScopeNodeId(detail.node.id); explorer.current?.closeDrawer(); }}
+            onTree={onTree} scopeNodeId={scopeNodeId} resultCounts={resultCounts}
+            pageNumber={pageNumber} blocks={visibleBlocks} selectedBlock={selectedBlock} sourceEngine={preview.source_engine}
+            onNavigate={(block) => { navigateToBlock(block); setDirectSelection(true); setWorkspaceView("reader"); explorer.current?.closeDrawer(); }} />
+            : <p className="ws-muted p-4">Mục lục xuất hiện khi phân tích hoàn tất.</p>}
+          {ready && <details className="ws-display-options"><summary>Hiển thị vùng nội dung</summary>
+            <OverlayControls blocks={displayBlocks} hiddenTypes={hiddenTypes} showSpans={showSpans} onHiddenTypesChange={changeHiddenTypes} onShowSpansChange={setShowSpans} />
+          </details>}
+          <div className="reader-processing-tools"><ProcessingTools document={preview.document} onQueued={() => {
+            setPreview((current) => current ? { ...current, document: { ...current.document, status: "uploaded" } } : current);
+            setProcessingError(null);
+            setSelectedBlockId(null);
+          }} /></div>
+          <p className="ws-panel-foot">Kéo một mục sang <strong>bảng AI</strong> để đổi phạm vi, hoặc vào <strong>Canvas</strong> để đặt cạnh kết quả.</p>
+        </WorkspacePanel>
 
-            {ready && selectedBlock && <div className="mb-3 flex items-center justify-between gap-2 border-b border-border pb-2 text-sm" draggable
-              onDragStart={event => { const original=preview.blocks.find(b=>b.id===selectedBlock.id)!; event.dataTransfer.setData("application/x-scanofy-canvas", JSON.stringify({ kind: "block", id: original.id, version: blockVersion(original) })); event.dataTransfer.effectAllowed = "copy"; }}>
-              <span className="truncate">Đoạn đang chọn · Trang {selectedBlock.page_number}</span>
-              <button type="button" className="scanofy-control min-h-10 shrink-0 border border-border px-3 hover:bg-muted" onClick={() => {
-                setWorkspaceView("canvas"); setCanvasSource(false); canvas.current?.placeBlock(selectedBlock);
-              }}>Đưa đoạn lên canvas</button>
+        <main id="main-content" tabIndex={-1} className="ws-center">
+          {ready && <DocumentCanvas key={previewVersion(preview)} ref={canvas} preview={preview} snapshot={previewVersion(preview)} active={canvasView}
+            resolveResult={(key) => knownResults.current.get(key)}
+            resolveNode={(nodeId) => sectionBlocks(tree, nodeId).slice(0, 8)}
+            onSource={(detail, blockId) => { navigateToTreeSource(detail, blockId); setWorkspaceView("reader"); }}
+            onBlockSource={block => { setHiddenTypes(types => { const next=new Set(types); next.delete(block.corrected_block_type ?? block.block_type); return next; }); setShowGeometry(true); navigateToBlock(block); setWorkspaceView("reader"); }} />}
+          <div className="ws-reader" hidden={canvasView}>
+            {ready && selectedBlock && <div className="ws-selection-bar" draggable
+              onDragStart={event => { const original=preview.blocks.find(b=>b.id===selectedBlock.id)!; event.dataTransfer.setData("application/x-scanofy-block", original.id); event.dataTransfer.setData("application/x-scanofy-canvas", JSON.stringify({ kind: "block", id: original.id, version: blockVersion(original) })); event.dataTransfer.effectAllowed = "copy"; }}>
+              <span className="ws-selection-label">Đoạn đang chọn · Trang {selectedBlock.page_number}</span>
+              {blockNode && <>
+                <button type="button" onClick={() => quickTask("explanation")}><Lightbulb size={15} aria-hidden="true" />Giải thích</button>
+                <button type="button" onClick={() => quickTask("translation")}><Languages size={15} aria-hidden="true" />Dịch</button>
+              </>}
+              <button type="button" onClick={() => placeBlocks([selectedBlock.id])}><LayoutDashboard size={15} aria-hidden="true" />Lên Canvas</button>
             </div>}
-
-            {ready && <OverlayControls blocks={displayBlocks} hiddenTypes={hiddenTypes}
-              showSpans={showSpans} onHiddenTypesChange={changeHiddenTypes} onShowSpansChange={setShowSpans} />}
+            {notice && <p role="status" className="ws-center-notice">{notice}<button type="button" onClick={() => setNotice("")} aria-label="Ẩn thông báo">×</button></p>}
 
             {isPdf ? (
               <PdfDocumentViewer
-                active={workspaceView === "reader" || canvasSource}
-                preserveSourceSelection={workspaceView === "canvas" && canvasSource}
+                active={!canvasView}
+                preserveSourceSelection={false}
                 fileUrl={fileUrl}
                 filename={preview.document.filename}
                 pageNumber={pageNumber}
@@ -278,41 +342,37 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
                 showGeometry={showGeometry}
                 showSpans={showSpans}
                 onPageChange={changePage}
-                onSelectBlock={setSelectedBlockId}
+                onSelectBlock={(id) => { setSelectedBlockId(id); setDirectSelection(true); }}
                 onToggleGeometry={() => setShowGeometry((current) => !current)}
               />
             ) : preview.document.file_type === "docx" ? (
-              <div className="rounded-lg border bg-background p-8 text-sm leading-6"><p>File gốc đã sẵn sàng. Định dạng DOCX chưa hỗ trợ đọc trực tiếp trong trình duyệt.</p><a href={fileUrl} className="mt-4 inline-block text-primary underline">Tải file gốc để đọc</a></div>
+              <div className="m-4 rounded-lg border bg-background p-8 text-sm leading-6"><p>File gốc đã sẵn sàng. Định dạng DOCX chưa hỗ trợ đọc trực tiếp trong trình duyệt.</p><a href={fileUrl} className="mt-4 inline-block text-primary underline">Tải file gốc để đọc</a></div>
             ) : (
-              <ImageDocumentViewer key={fileUrl} fileUrl={fileUrl} filename={preview.document.filename}
+              <div className="ws-image-host"><ImageDocumentViewer key={fileUrl} fileUrl={fileUrl} filename={preview.document.filename}
                 blocks={visibleBlocks}
                 selectedBlockId={selectedBlockId} showGeometry={showGeometry}
                 showSpans={showSpans}
-                onSelectBlock={setSelectedBlockId}
-                onToggleGeometry={() => setShowGeometry((current) => !current)} />
+                onSelectBlock={(id) => { setSelectedBlockId(id); setDirectSelection(true); }}
+                onToggleGeometry={() => setShowGeometry((current) => !current)} /></div>
             )}
-          </section>
+          </div>
+        </main>
 
-          {["parsed", "completed"].includes(preview.document.status) ? <DocumentContextPanel
-            suspended={workspaceView === "canvas"}
-            preview={preview}
-            onRefreshPreview={refreshPreview}
-            onNavigateTree={navigateToTreeSource}
-            pageNumber={pageNumber}
-            onSaveCorrection={saveCorrection}
-            blocks={visibleBlocks}
-            selectedBlock={selectedBlock}
-            sourceEngine={preview.source_engine}
-            onNavigate={navigateToBlock}
-            onClearSelection={() => setSelectedBlockId(null)}
-          /> : <InspectorFrame ref={null} navigation={false} label="Trạng thái phân tích"><aside className="p-6" aria-live="polite">
-            <h2 className="text-lg font-medium">{preview.document.status === "failed" ? "Phân tích chưa thành công" : preview.document.status === "awaiting_ocr" ? "Đang chờ nhận dạng nội dung" : "Đang chuẩn bị cấu trúc tài liệu"}</h2>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">File gốc đã được lưu. Bạn có thể đọc ngay; mục lục và vùng nội dung sẽ xuất hiện khi phân tích hoàn tất.</p>
-            {preview.document.status === "failed" ? <button type="button" onClick={() => void retry()} disabled={retrying} className="scanofy-control mt-5 h-10 bg-primary px-5 text-sm text-primary-foreground disabled:opacity-50">{retrying ? "Đang gửi yêu cầu…" : "Thử phân tích lại"}</button> : preview.document.status !== "awaiting_ocr" && <div aria-hidden="true" className="mt-6 space-y-4"><div className="h-4 w-4/5 animate-pulse rounded bg-muted" /><div className="h-4 w-3/5 animate-pulse rounded bg-muted" /><div className="h-4 w-4/5 animate-pulse rounded bg-muted" /></div>}
+        <WorkspacePanel ref={dock} side="right" label="Bảng AI" title="AI theo phạm vi" dockFrom={900} onOpenChange={setRightOpen}>
+          {ready ? <AiDock selectedOpen={directSelection} tree={tree} node={scopeNode} sourceCount={scopeNode ? sectionBlocks(tree, scopeNode.id).length : 0} selectedBlock={selectedBlock} blockNode={blockNode} sourceEngine={preview.source_engine}
+            onSaveCorrection={saveCorrection} onClearSelection={() => setSelectedBlockId(null)}
+            onChooseNode={(nodeId) => { setScopeNodeId(nodeId); dock.current?.open(); }}
+            onDropBlock={(blockId) => { const block = displayBlocks.find((item) => item.id === blockId); if (!block) return; navigateToBlock(block); setDirectSelection(true); const owner = nodeForBlock(tree, blockId); if (owner) setScopeNodeId(owner.id); }}
+            onRevealSource={revealNode} onPlaceNode={(node) => placeBlocks(sectionBlocks(tree, node.id))}
+            onOpenExplorer={() => explorer.current?.open()} onReloadTree={refreshPreview}
+            onResults={onResults} request={request} onRequestHandled={onRequestHandled} />
+          : <section className="ws-status" aria-live="polite" aria-label="Trạng thái phân tích">
+            <h3>{preview.document.status === "failed" ? "Phân tích chưa thành công" : preview.document.status === "awaiting_ocr" ? "Đang chờ nhận dạng nội dung" : "Đang chuẩn bị cấu trúc tài liệu"}</h3>
+            <p>File gốc đã được lưu. Bạn có thể đọc ngay; mục lục và AI sẽ xuất hiện khi phân tích hoàn tất.</p>
+            {preview.document.status === "failed" ? <button type="button" onClick={() => void retry()} disabled={retrying} className="scanofy-control mt-5 h-10 bg-primary px-5 text-sm text-primary-foreground disabled:opacity-50">{retrying ? "Đang gửi yêu cầu…" : "Thử phân tích lại"}</button> : preview.document.status !== "awaiting_ocr" && <div aria-hidden="true" className="mt-6 space-y-4"><div className="h-4 w-4/5 animate-pulse rounded bg-muted" /><div className="h-4 w-3/5 animate-pulse rounded bg-muted" /></div>}
             {processingError && <details className="mt-5 text-xs text-muted-foreground"><summary>Thông tin xử lý nâng cao</summary><p className="mt-2 break-words">{processingError}</p></details>}
-          </aside></InspectorFrame>}
-        </div>
-        </div></main>
+          </section>}
+        </WorkspacePanel>
       </div>
     </div></CanvasPlacementContext.Provider>
   );

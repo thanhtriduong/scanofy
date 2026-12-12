@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, FileText, ListTree, LoaderCircle, RefreshCw, Pencil } from "lucide-react";
+import { ChevronDown, ChevronRight, ListTree, LoaderCircle, RefreshCw, Pencil, Search } from "lucide-react";
 
 import { ApiError, buildDocumentTree, getDocumentTree, getTreeNode, updateTreeNode } from "@/lib/api";
 import { TreeNodeEditor } from "@/components/reader/tree-node-editor";
-import { NodeChunkPanel } from "@/components/reader/node-chunk-panel";
 import type { DocumentPreviewResponse, DocumentTree, DocumentTreeNode, TreeNodeDetail, TreeNodeUpdate } from "@/types/documents";
 
 type Props = {
@@ -13,6 +12,10 @@ type Props = {
   selectedBlockId: string | null;
   onNavigate: (detail: TreeNodeDetail, blockId?: string) => void;
   onRefreshPreview: () => Promise<void>;
+  /** Reports the tree that matches the current source, or null while none is usable. */
+  onTree: (tree: DocumentTree | null) => void;
+  scopeNodeId: string | null;
+  resultCounts: Record<string, number>;
   children: (ready: boolean) => ReactNode;
 };
 type Result = { preview: DocumentPreviewResponse; revision: number; tree: DocumentTree | null; error: string | null };
@@ -27,7 +30,7 @@ function message(reason: unknown) {
   return reason instanceof Error ? reason.message : "Chưa thể tải cây nội dung. Hãy thử lại.";
 }
 
-export function DocumentTreePanel({ preview, selectedBlockId, onNavigate, onRefreshPreview, children }: Props) {
+export function DocumentTreePanel({ preview, selectedBlockId, onNavigate, onRefreshPreview, onTree, scopeNodeId, resultCounts, children }: Props) {
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const [action, setAction] = useState<{ preview: DocumentPreviewResponse } | null>(null);
@@ -35,7 +38,7 @@ export function DocumentTreePanel({ preview, selectedBlockId, onNavigate, onRefr
   const [opening, setOpening] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ preview: DocumentPreviewResponse; tree: DocumentTree; node: DocumentTreeNode } | null>(null);
   const [lastEdited, setLastEdited] = useState<string | null>(null);
-  const [chosenNodeId, setChosenNodeId] = useState<string | null>(null);
+  const [filter, setFilter] = useState("");
   const generation = useRef(0);
   const navigation = useRef<AbortController | null>(null);
   const id = preview.document.id;
@@ -44,7 +47,8 @@ export function DocumentTreePanel({ preview, selectedBlockId, onNavigate, onRefr
   const ready = tree?.status === "ready" && tree.source_output_id === (preview.parse_run_id ?? null);
   const building = action?.preview === preview;
   const activeEditing = editing?.preview === preview ? editing : null;
-  const chosenNode = ready ? tree?.nodes.find((node) => node.id === chosenNodeId) : null;
+  const usable = ready && tree ? tree : null;
+  useEffect(() => { onTree(usable); }, [usable, onTree]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -98,7 +102,6 @@ export function DocumentTreePanel({ preview, selectedBlockId, onNavigate, onRefr
       if (detail.source_fingerprint !== tree.source_fingerprint) throw new ApiError("Source changed", 409);
       if (detail.tree_fingerprint !== tree.tree_fingerprint) throw new ApiError("Tree changed", 409);
       onNavigate(detail, blockId);
-      setChosenNodeId(node.id);
     } catch (reason) {
       if (!controller.signal.aborted && token === generation.current) {
         setNotice(message(reason));
@@ -127,9 +130,9 @@ export function DocumentTreePanel({ preview, selectedBlockId, onNavigate, onRefr
   }
 
   return <>
-    <section aria-label="Cây nội dung" className="border-b border-border p-3">
+    <section aria-label="Cây nội dung" className="ws-tree-section">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold"><ListTree className="h-4 w-4 text-primary" aria-hidden="true" />Cây nội dung</h2>
+        <h3 className="flex items-center gap-2 text-sm font-semibold"><ListTree className="h-4 w-4 text-primary" aria-hidden="true" />Cây nội dung</h3>
         {ready && <button type="button" aria-label="Tải lại cây nội dung" disabled={!!activeEditing}
           onClick={() => { setNotice(null); setRevision((r) => r+1); }}
           className="grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-surface disabled:opacity-40">
@@ -150,7 +153,10 @@ export function DocumentTreePanel({ preview, selectedBlockId, onNavigate, onRefr
       </div>}
       {ready && tree && <>
         <p className="mb-2 mt-1 text-xs text-muted-foreground">{tree.heading_count} mục · {tree.block_count} block nguồn</p>
-        <TreeList key={tree.tree_fingerprint ?? `${tree.source_fingerprint}:${tree.builder_version}`} tree={tree}
+        <label className="ws-filter"><span className="sr-only">Lọc mục</span><Search size={15} aria-hidden="true" />
+          <input type="search" value={filter} onChange={event => setFilter(event.target.value)} placeholder="Lọc mục" /></label>
+        <TreeList key={tree.tree_fingerprint ?? `${tree.source_fingerprint}:${tree.builder_version}`} tree={tree} filter={filter}
+          scopeNodeId={scopeNodeId} resultCounts={resultCounts}
           focusNodeId={lastEdited} editing={!!activeEditing} selectedBlockId={selectedBlockId} opening={opening}
           onEdit={(node) => { setEditing({ preview, tree, node }); setNotice(null); }} onNavigate={(node) => void navigate(node)} />
         {tree.has_manual_edits && <p className="mt-2 text-xs text-muted-foreground">Đã chỉnh cây · Lần {tree.tree_revision}</p>}
@@ -159,17 +165,18 @@ export function DocumentTreePanel({ preview, selectedBlockId, onNavigate, onRefr
       </>}
       {activeEditing && <TreeNodeEditor key={`${activeEditing.node.id}:${activeEditing.tree.tree_fingerprint}`}
         tree={activeEditing.tree} node={activeEditing.node} onSave={saveNode} onCancel={() => setEditing(null)} onReload={reloadAfterEdit} errorMessage={message} />}
-      {!activeEditing && ready && tree && chosenNode && <NodeChunkPanel key={`${tree.tree_fingerprint}:${chosenNode.id}`}
-        tree={tree} node={chosenNode} onSource={(blockId) => void navigate(chosenNode, blockId)} onReload={reloadAfterEdit} />}
       {notice && <p role="alert" className="mt-3 text-sm text-danger">{notice}</p>}
     </section>
     {children(!!ready)}
   </>;
 }
 
-function TreeList({ tree, selectedBlockId, opening, onNavigate, onEdit, focusNodeId, editing }: {
+const fold = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLocaleLowerCase("vi");
+
+function TreeList({ tree, selectedBlockId, opening, onNavigate, onEdit, focusNodeId, editing, filter, scopeNodeId, resultCounts }: {
   tree: DocumentTree; selectedBlockId: string | null; opening: string | null; onNavigate: (node: DocumentTreeNode) => void;
   onEdit: (node: DocumentTreeNode) => void; focusNodeId: string | null; editing: boolean;
+  filter: string; scopeNodeId: string | null; resultCounts: Record<string, number>;
 }) {
   const [expanded, setExpanded] = useState(() => {
     const initial = new Set(tree.root_id ? [tree.root_id] : []);
@@ -184,30 +191,50 @@ function TreeList({ tree, selectedBlockId, opening, onNavigate, onEdit, focusNod
     list.push(node);
     children.set(node.parent_id, list);
   }
-  function row(node: DocumentTreeNode): ReactNode {
+  // A filter keeps every match and the ancestors that lead to it, expanded.
+  const query = fold(filter.trim());
+  const shown = new Set<string>();
+  if (query) {
+    const indexed = new Map(tree.nodes.map((node) => [node.id, node]));
+    for (const node of tree.nodes) if (fold(node.title).includes(query)) {
+      let current: DocumentTreeNode | undefined = node;
+      while (current && !shown.has(current.id)) { shown.add(current.id); current = current.parent_id ? indexed.get(current.parent_id) : undefined; }
+    }
+  }
+  function row(node: DocumentTreeNode, depth: number): ReactNode {
+    if (query && !shown.has(node.id)) return null;
     const nested = children.get(node.id) ?? [];
-    const open = expanded.has(node.id);
-    const selected = !!selectedBlockId && node.block_ids.includes(selectedBlockId);
-    const pages = node.page_start === null ? "" : `Trang ${node.page_start}${node.page_end !== node.page_start ? `–${node.page_end}` : ""}`;
+    const open = query ? true : expanded.has(node.id);
+    const scoped = node.id === scopeNodeId;
+    const selected = scoped || (!!selectedBlockId && node.block_ids.includes(selectedBlockId));
+    const count = resultCounts[node.id] ?? 0;
+    const pages = node.page_start === null ? "" : `${node.page_start}${node.page_end !== node.page_start ? `–${node.page_end}` : ""}`;
+    // Depth drives weight and tone: chapters read first, sections next, source blocks recede.
+    const tier = node.node_type === "block" ? "block" : depth <= 1 ? "1" : depth === 2 ? "2" : "3";
     return <li key={node.id}>
-      <div className={`flex items-start gap-1 rounded-md ${selected ? "bg-info-soft text-primary" : "hover:bg-surface"}`}>
+      <div className="ws-tree-row" data-tier={tier} data-selected={selected || undefined}>
         {nested.length ? <button type="button" aria-expanded={open} aria-label={`${open ? "Thu gọn" : "Mở rộng"} ${node.title}`}
           onClick={() => setExpanded((current) => { const next = new Set(current); if (next.has(node.id)) next.delete(node.id); else next.add(node.id); return next; })}
-          className="mt-1 grid h-8 w-7 shrink-0 place-items-center rounded-md hover:bg-muted">
-          {open ? <ChevronDown className="h-4 w-4" aria-hidden="true" /> : <ChevronRight className="h-4 w-4" aria-hidden="true" />}
-        </button> : <FileText className="ml-1 mt-3 h-3.5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-        <button type="button" onClick={() => onNavigate(node)} aria-current={selected ? "location" : undefined} aria-busy={opening === node.id}
-          className="min-w-0 flex-1 rounded-md px-1 py-2 text-left focus-visible:outline-2 focus-visible:outline-primary">
-          <span className={`line-clamp-2 break-words text-sm ${node.node_type === "block" ? "font-normal" : "font-medium"}`}>{node.title}</span>
-          <span className="mt-0.5 block text-xs text-muted-foreground">{opening === node.id ? "Đang mở nguồn…" : pages}</span>
+          className="ws-tree-toggle">
+          {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
+        </button> : <span className="ws-tree-leaf" aria-hidden="true" />}
+        <button type="button" onClick={() => onNavigate(node)} aria-current={scoped ? "true" : selected ? "location" : undefined} aria-busy={opening === node.id}
+          draggable data-tree-node={node.id}
+          onDragStart={event => { event.dataTransfer.setData("application/x-scanofy-node", node.id); event.dataTransfer.setData("text/plain", node.title); event.dataTransfer.effectAllowed = "copy"; }}
+          className="ws-tree-label">
+          <span className="ws-tree-title" title={node.title}>{node.title}</span>
+          {count > 0 && <span className="ws-tree-count"><span className="sr-only"> · </span>{count}<span className="sr-only"> kết quả AI</span></span>}
+          {opening === node.id
+            ? <span className="ws-tree-pages"> Đang mở…</span>
+            : pages && <span className="ws-tree-pages"><span className="sr-only"> Trang </span>{pages}</span>}
         </button>
-        <button type="button" aria-label={`Sửa mục ${node.title}`} disabled={editing} onClick={() => onEdit(node)}
-          className="mt-1 grid h-8 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted disabled:opacity-30">
-          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+        <button type="button" aria-label={`Sửa mục ${node.title}`} disabled={editing} onClick={() => onEdit(node)} className="ws-tree-edit">
+          <Pencil size={13} aria-hidden="true" />
         </button>
       </div>
-      {!!nested.length && open && <ul className="ml-3 border-l border-border pl-2">{nested.map(row)}</ul>}
+      {!!nested.length && open && <ul className="ws-tree-children">{nested.map(child => row(child, depth + 1))}</ul>}
     </li>;
   }
-  return <nav aria-label="Cây nội dung" className="max-h-80 overflow-y-auto overscroll-contain"><ul>{(children.get(null) ?? []).map(row)}</ul></nav>;
+  const rows = (children.get(null) ?? []).map(node => row(node, 0));
+  return <nav aria-label="Cây nội dung"><ul>{rows}</ul>{query && !shown.size && <p className="px-2 py-3 text-xs text-muted-foreground">Không có mục khớp “{filter.trim()}”.</p>}</nav>;
 }

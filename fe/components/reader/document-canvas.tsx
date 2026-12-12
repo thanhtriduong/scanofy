@@ -10,15 +10,20 @@ import { blockVersion, EMPTY_BOARD, INITIAL_CAMERA, previewVersion, refKey, rest
 import type { Board, Camera, CanvasRef, Placement } from "./canvas-model";
 import "./document-canvas.css";
 
-export type CanvasHandle = { placeResult: (result: CanvasResult) => void; placeBlock: (block: DocumentPreviewBlock) => void; focus: () => void };
-type Props = { preview: DocumentPreviewResponse; snapshot: string; active: boolean; onSource: (detail: TreeNodeDetail, blockId: string) => void; onBlockSource: (block: DocumentPreviewBlock) => void; onReader: () => void };
+export type CanvasHandle = { placeResult: (result: CanvasResult) => void; placeBlock: (block: DocumentPreviewBlock) => void; placeBlocks: (blocks: DocumentPreviewBlock[]) => void; notify: (message: string) => void; focus: () => void };
+type Props = { preview: DocumentPreviewResponse; snapshot: string; active: boolean; onSource: (detail: TreeNodeDetail, blockId: string) => void; onBlockSource: (block: DocumentPreviewBlock) => void;
+  /** Saved AI results the workspace already loaded, by result key, for drops from the AI panel. */
+  resolveResult: (key: string) => CanvasResult | undefined;
+  /** Own source block ids of a tree node, for drops from the outline. */
+  resolveNode: (nodeId: string) => string[] };
+const DROP_TYPES = ["application/x-scanofy-canvas", "application/x-scanofy-result", "application/x-scanofy-node"];
 const labels: Record<string,string> = { summary: "Tóm tắt", translation: "Bản dịch", multiple_choice: "Trắc nghiệm", essay: "Tự luận", explanation: "Giải thích", flashcards: "Flashcards" };
 const resultRef = (r: CanvasResult): CanvasRef => ({ kind: "kind" in r ? "learning" : "summary", id: r.id, nodeId: r.node_id });
 const content = (r: CanvasResult) => "items" in r ? r.items.map(i => `${i.prompt}\n${i.options.map((v,n) => `${String.fromCharCode(65+n)}. ${v}`).join("\n")}\n${i.correct_option!==null?`Đáp án: ${String.fromCharCode(65+i.correct_option)}\n`:""}${i.answer}`).join("\n\n") : r.points.map(p => p.text).join("\n\n");
 function subscribeCardWidth(callback:()=>void){const query=window.matchMedia("(max-width:767px)");query.addEventListener("change",callback);return()=>query.removeEventListener("change",callback);}
 function cardWidthSnapshot(){return window.matchMedia("(max-width:767px)").matches?300:310;}
 
-export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentCanvas({ preview, snapshot, active, onSource, onBlockSource, onReader }, handle) {
+export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentCanvas({ preview, snapshot, active, onSource, onBlockSource, resolveResult, resolveNode }, handle) {
   const cardWidth=useSyncExternalStore(subscribeCardWidth,cardWidthSnapshot,()=>310);
   const [board, setBoard] = useState<Board>(EMPTY_BOARD);
   const [camera, setCamera] = useState<Camera>(INITIAL_CAMERA);
@@ -30,7 +35,7 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
   const [nodeId, setNodeId] = useState("");
   const [category, setCategory] = useState<"blocks" | "results" | "board">("blocks");
   const [query, setQuery] = useState("");
-  const [catalog, setCatalog] = useState(true);
+  const [catalog, setCatalog] = useState(false);
   const [message, setMessage] = useState("");
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -82,9 +87,34 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
     const items=[...currentBoard.current.items,item];
     commit({ ...currentBoard.current, items }); setSelected([key]); setMessage("Đã thêm vào canvas. Nguồn được giữ nguyên.");requestAnimationFrame(()=>frame(items)); focus(key);
   }
+  // Several sources at once (a tree section) become one undoable step, stacked in a column.
+  function placeMany(refs: CanvasRef[], at?: { x: number; y: number }) {
+    cancelGesture();
+    const items = [...currentBoard.current.items], keys: string[] = [], added: Placement[] = [];
+    const bounds = area.current?.getBoundingClientRect();
+    const y = at?.y ?? ((bounds?.height || 500)/2-camera.y)/camera.zoom-120;
+    let x = at?.x ?? ((bounds?.width || 600)/2-camera.x)/camera.zoom-320;
+    if (!at && items.some(p=>Math.abs(p.x-x)<660&&Math.abs(p.y-y)<300)) x = Math.max(...items.map(p=>p.x+340));
+    for (const ref of refs) {
+      const key = refKey(ref);
+      if (!keys.includes(key)) keys.push(key);
+      if (items.some(p=>refKey(p.ref)===key)) continue;
+      if (items.length >= 100) { setMessage("Canvas giới hạn 100 đối tượng. Dỡ bớt đối tượng trước khi thêm."); break; }
+      // Two columns with room for the tallest card (header, 220px body, footer).
+      const item: Placement = { ref, x: x + (added.length % 2) * 340, y: y + Math.floor(added.length / 2) * 380, collapsed: false };
+      items.push(item); added.push(item);
+    }
+    if (added.length) { commit({ ...currentBoard.current, items }); setMessage(`Đã thêm ${added.length} đối tượng vào canvas. Nguồn được giữ nguyên.`); }
+    setSelected(keys);
+    const shown = items.filter(p=>keys.includes(refKey(p.ref)));
+    requestAnimationFrame(()=>frame(shown)); focus(keys[0]);
+  }
+  const blockRefFor = (block: DocumentPreviewBlock): CanvasRef | null => { const source=preview.blocks.find(b=>b.id===block.id); return source ? { kind:"block", id:source.id, version:blockVersion(source) } : null; };
   useImperativeHandle(handle, () => ({
     placeResult(result) { if (result.document_id !== preview.document.id) return; setNodeId(result.node_id);setResults(r=>({...r,[refKey(resultRef(result))]:result})); requestAnimationFrame(()=>{if(alive.current)place(resultRef(result));}); },
     placeBlock(block) { const source=preview.blocks.find(b=>b.id===block.id); if (source) requestAnimationFrame(()=>{if(alive.current)place({ kind:"block", id:source.id, version:blockVersion(source) });}); },
+    placeBlocks(blocks) { const refs=blocks.map(blockRefFor).filter((ref): ref is CanvasRef => !!ref); if (refs.length===1) requestAnimationFrame(()=>{if(alive.current)place(refs[0]);}); else if (refs.length) requestAnimationFrame(()=>{if(alive.current)placeMany(refs);}); },
+    notify(text) { setMessage(text); },
     focus() { focus(selected[0]); },
   }));
 
@@ -263,7 +293,6 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
         <button type="button" disabled={selected.length!==2||(!related&&board.links.length>=300)} onClick={toggleRelated}><Link2 size={15}/>{related?"Bỏ liên quan":"Nối liên quan"}</button>
         <button type="button" disabled={!selected.length} onClick={remove}>Dỡ</button>
       </div>
-      <button type="button" className="canvas-reader-action" aria-label="Đọc & tác vụ AI" onClick={onReader}><BookOpen size={16} aria-hidden="true"/><span>Đọc & tác vụ AI</span></button>
     </div>
     <div className="canvas-body">
       {catalog&&<aside className="canvas-catalog" aria-label="Danh mục canvas">
@@ -280,8 +309,13 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
         <footer className="canvas-catalog-foot">Kéo một mục vào canvas, hoặc bấm <strong>Thêm</strong>.<br/>Mỗi khối luôn giữ nguồn của nó.</footer>
       </aside>}
       <div ref={area} tabIndex={0} className="canvas-viewport" aria-label="Vùng canvas" onPointerDown={e=>{if(!(e.target as HTMLElement).closest("[data-canvas-card],button,input,select,details"))start(e);}} onPointerMove={move} onPointerUp={finish} onPointerCancel={cancelGesture} onLostPointerCapture={()=>{if(gesture.current)cancelGesture();}}
-        onDragOver={e=>{if(e.dataTransfer.types.includes("application/x-scanofy-canvas")){e.preventDefault();e.dataTransfer.dropEffect="copy";}}}
-        onDrop={e=>{e.preventDefault();try{const ref:CanvasRef=JSON.parse(e.dataTransfer.getData("application/x-scanofy-canvas"));const valid=[...blockRefs,...Object.values(results).map(resultRef)].find(r=>refKey(r)===refKey(ref));if(!valid)return;const existing=board.items.find(p=>refKey(p.ref)===refKey(valid));if(existing){place(valid);return;}const b=area.current!.getBoundingClientRect();const p:Placement={ref:valid,x:(e.clientX-b.left-camera.x)/camera.zoom,y:(e.clientY-b.top-camera.y)/camera.zoom,collapsed:false};if(board.items.length<100){commit({...board,items:[...board.items,p]});setSelected([refKey(valid)]);focus(refKey(valid));}}catch{setMessage("Không thể thả đối tượng này.");}}}
+        onDragOver={e=>{if(DROP_TYPES.some(type=>e.dataTransfer.types.includes(type))){e.preventDefault();e.dataTransfer.dropEffect="copy";}}}
+        onDrop={e=>{e.preventDefault();const b=area.current!.getBoundingClientRect();const at={x:(e.clientX-b.left-camera.x)/camera.zoom,y:(e.clientY-b.top-camera.y)/camera.zoom};
+          const nodeId=e.dataTransfer.getData("application/x-scanofy-node");
+          if(nodeId){const refs=resolveNode(nodeId).map(id=>blockRefs.find(r=>r.id===id)).filter((r): r is CanvasRef=>!!r);if(refs.length)placeMany(refs,at);else setMessage("Mục này chưa có đoạn văn để đặt lên canvas.");return;}
+          const resultId=e.dataTransfer.getData("application/x-scanofy-result");
+          if(resultId){const result=resolveResult(resultId);if(!result||result.document_id!==preview.document.id){setMessage("Không thể thả kết quả này.");return;}setResults(r=>({...r,[refKey(resultRef(result))]:result}));placeMany([resultRef(result)],at);return;}
+          try{const ref:CanvasRef=JSON.parse(e.dataTransfer.getData("application/x-scanofy-canvas"));const valid=[...blockRefs,...Object.values(results).map(resultRef)].find(r=>refKey(r)===refKey(ref));if(!valid)return;const existing=board.items.find(p=>refKey(p.ref)===refKey(valid));if(existing){place(valid);return;}const b=area.current!.getBoundingClientRect();const p:Placement={ref:valid,x:(e.clientX-b.left-camera.x)/camera.zoom,y:(e.clientY-b.top-camera.y)/camera.zoom,collapsed:false};if(board.items.length<100){commit({...board,items:[...board.items,p]});setSelected([refKey(valid)]);focus(refKey(valid));}}catch{setMessage("Không thể thả đối tượng này.");}}}
         onWheel={e=>{if(e.ctrlKey||e.metaKey)return;if((e.target as HTMLElement).closest("button,input,select,details"))return;if(e.altKey){const b=area.current!.getBoundingClientRect();zoom(camera.zoom*Math.exp(-e.deltaY*.002),e.clientX-b.left,e.clientY-b.top);}else setCamera(c=>({...c,x:c.x-e.deltaX,y:c.y-e.deltaY}));}}
         style={{backgroundSize:`${24*camera.zoom}px ${24*camera.zoom}px`,backgroundPosition:`${camera.x}px ${camera.y}px`}}>
         <div className="canvas-world" style={{transform:`translate(${camera.x}px,${camera.y}px) scale(${camera.zoom})`}}>
@@ -300,7 +334,7 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
             <footer>{citations.length?citations.map((cite,i)=><button type="button" key={cite.block_id} aria-label={i===0?"Xem nguồn":`Xem nguồn trích dẫn ${i+1} · Trang ${cite.page_number}`} title={cite.quote} disabled={sourceBusy||!o.result?.is_current} onClick={()=>void reveal(p.ref,cite.block_id)}><ArrowUpRight size={13}/>[{i+1}] Tr. {cite.page_number}</button>):<button type="button" aria-label="Xem nguồn" disabled={sourceBusy||!(o.block||o.result?.is_current)} onClick={()=>void reveal(p.ref)}><ArrowUpRight size={13}/>{o.block?`Tr. ${o.block.page_number}`:"Nguồn"}</button>}<button type="button" className="canvas-open-card" aria-label="Mở đầy đủ" onClick={()=>open(p.ref)}>Mở <BookOpen size={13}/></button></footer>
           </article>;})}
         </div>
-        {!board.items.length&&<div className="canvas-empty"><Scan size={28} aria-hidden="true"/><h2>Đặt ý tưởng cạnh nguồn</h2><p>Kéo đoạn trích hoặc kết quả AI vào đây.<br/>Bạn cũng có thể dùng nút Thêm trong danh mục.</p><button type="button" onClick={()=>{setCatalog(true);setCategory("blocks");}}>Chọn đoạn trích</button></div>}
+        {!board.items.length&&<div className="canvas-empty"><Scan size={28} aria-hidden="true"/><h2>Đặt ý tưởng cạnh nguồn</h2><p>Kéo một mục từ Mục lục, đoạn văn hoặc kết quả AI vào đây.<br/>Hoặc dùng nút Lên Canvas ở bảng AI.</p><button type="button" onClick={()=>{setCatalog(true);setCategory("blocks");}}>Chọn đoạn trích</button></div>}
         {selectedItem&&<div className="canvas-context" role="group" aria-label="Thao tác đối tượng đang chọn">
           <button type="button" onClick={()=>{setMenu(null);focus(menu??undefined);}} aria-label="Đóng thao tác"><X size={16}/></button>
           <button type="button" onClick={()=>open(selectedItem.ref)}>Mở đầy đủ</button><button type="button" onClick={()=>toggle(menu!)}>{selectedItem.collapsed?"Mở rộng":"Thu gọn"}</button>

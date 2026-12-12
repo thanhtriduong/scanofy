@@ -10,6 +10,6 @@ export function CanvasResultAction({ result }: { result: CanvasResult }) {
   const place = useContext(CanvasPlacementContext);
   if (!place) return null;
   return <button type="button" onClick={() => place(result)} className="scanofy-control inline-flex min-h-10 items-center gap-2 border border-border px-3 text-sm hover:bg-surface">
-    <LayoutDashboard size={16} aria-hidden="true" />Đưa lên canvas
+    <LayoutDashboard size={16} aria-hidden="true" />Lên Canvas
   </button>;
 }
