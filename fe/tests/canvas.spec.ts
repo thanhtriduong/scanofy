@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { openInspector } from "./reader-helpers";
+import { chooseNode, openOutline } from "./reader-helpers";
 
 const canvas = (page:Page) => page.getByRole("region",{name:"Canvas tài liệu",exact:true});
 const pageErrors=new WeakMap<Page,string[]>();
@@ -9,14 +9,18 @@ async function openCanvas(page:Page,id:string) {
   await page.goto(`/documents/${id}`);
   await page.getByRole("button",{name:"Canvas",exact:true}).click();
   await expect(canvas(page)).toBeVisible();
+  await openCatalog(page);
   await expect(canvas(page).getByRole("button",{name:"Thêm",exact:true}).first()).toBeEnabled();
 }
+async function openCatalog(page:Page) {
+  const toggle=canvas(page).getByRole("button",{name:"Nguồn và kết quả",exact:true});
+  if((await toggle.getAttribute("aria-expanded"))!=="true")await toggle.click();
+}
+const backToCanvas=(page:Page)=>page.getByRole("group",{name:"Chế độ làm việc",exact:true}).getByRole("button",{name:"Canvas",exact:true}).click();
 async function prepareAI(page:Page,id:string) {
-  await page.goto(`/documents/${id}`);await openInspector(page);
-  await page.getByRole("button",{name:"Dựng cây nội dung",exact:true}).click();
-  await page.getByRole("navigation",{name:"Cây nội dung",exact:true}).getByRole("button",{name:/Giáo trình cây.pdf Trang/}).click();
-  await page.locator('section[aria-label="Nội dung cho AI"]').waitFor({state:"attached"});await openInspector(page);
-  await page.getByRole("button",{name:"Chuẩn bị nội dung AI",exact:true}).click();
+  await page.goto(`/documents/${id}`);
+  const panel=await chooseNode(page,/Giáo trình cây.pdf Trang/);
+  return {tasks:panel.getByRole("region",{name:"Tạo từ phạm vi này",exact:true}),results:panel.getByRole("region",{name:"Kết quả của mục",exact:true})};
 }
 
 test("canvas: real excerpt placement, zoom-correct dragging, undo, persistence and exact PDF source",async({page},info)=>{
@@ -50,7 +54,8 @@ test("canvas: real excerpt placement, zoom-correct dragging, undo, persistence a
   await expect(page.locator(`[data-block-id="${id}-body"]`)).toBeInViewport();
   expect(await page.locator("[data-pdf-scroll]").count()).toBe(1);
   await page.screenshot({path:info.outputPath("canvas-source-light.png"),fullPage:true,animations:"disabled"});
-  await page.getByRole("button",{name:"← Quay lại canvas",exact:true}).click();await expect(card).toBeFocused();
+  await backToCanvas(page);await expect(card).toBeFocused();
+  await openCatalog(page);
   await page.locator("html").evaluate(el=>el.setAttribute("data-theme","dark"));
   await expect(canvas(page).locator('.canvas-categories [aria-pressed="true"]')).toHaveCSS("border-bottom-color","rgb(138, 164, 255)");
   await page.screenshot({path:info.outputPath("canvas-dark.png"),fullPage:true,animations:"disabled"});
@@ -58,7 +63,7 @@ test("canvas: real excerpt placement, zoom-correct dragging, undo, persistence a
   await page.route(previewRoute,async route=>{const response=await route.fetch();const data=await response.json();await route.fulfill({response,json:{...data,parse_run_id:"replaced-output"}});});
   await card.getByRole("button",{name:"Xem nguồn",exact:true}).click();
   await expect(canvas(page).getByRole("status")).toContainText("Nguồn đã thay đổi");
-  await expect(page.locator(".workspace-reader-host")).toBeHidden();await page.unroute(previewRoute);
+  await expect(page.locator(".ws-reader")).toBeHidden();await page.unroute(previewRoute);
   await card.focus();await page.keyboard.press("Delete");await expect(card).toHaveCount(0);
   await page.keyboard.press("Control+z");await expect(card).toBeVisible();
   expect(writes).toBe(0);expect(errors).toEqual([]);
@@ -66,16 +71,15 @@ test("canvas: real excerpt placement, zoom-correct dragging, undo, persistence a
 
 test("canvas: actual saved summary and learning results keep citations after excerpt removal and reload",async({page},info)=>{
   await page.setViewportSize({width:1600,height:1000});const id="viewer-canvas-ai";
-  await prepareAI(page,id);
-  const summary=page.getByRole("region",{name:"Tóm tắt mục",exact:true});
-  await summary.getByRole("button",{name:"Tóm tắt mục này",exact:true}).click();
-  await expect(summary).toContainText("Mục này trình bày nội dung khái niệm");
+  const {tasks,results}=await prepareAI(page,id);
+  await tasks.getByRole("button",{name:/^Tóm tắt/}).click();
+  await expect(results).toContainText("Mục này trình bày nội dung khái niệm");
   let writes=0;page.on("request",r=>{if(["POST","PATCH","DELETE"].includes(r.method()))writes++;});
-  await summary.getByRole("button",{name:"Đưa lên canvas",exact:true}).click();
+  await results.getByRole("button",{name:"Lên Canvas",exact:true}).click();
   const card=page.locator('[data-canvas-card^="summary:"]');await expect(card).toBeVisible();
   await card.getByRole("button",{name:"Xem nguồn",exact:true}).click();
   await expect(page.locator(`[data-block-id="${id}-body"]`)).toHaveAttribute("aria-pressed","true");
-  await page.getByRole("button",{name:"Đưa đoạn lên canvas",exact:true}).click();
+  await page.locator(".ws-selection-bar").getByRole("button",{name:"Lên Canvas",exact:true}).click();
   await expect(page.locator(".canvas-source-edge")).toHaveCount(1);
   await canvas(page).getByRole("button",{name:"Vừa khung canvas",exact:true}).click();
   const anchors=await page.evaluate((id)=>{
@@ -93,18 +97,16 @@ test("canvas: actual saved summary and learning results keep citations after exc
   await page.getByRole("dialog",{name:"Nội dung đối tượng",exact:true}).getByRole("button",{name:"Xem nguồn · Trang 3",exact:true}).click();
   await expect(page.locator(`[data-block-id="${id}-body"]`)).toBeInViewport();
   expect(writes).toBe(0);
-  await page.getByRole("button",{name:"Trình đọc",exact:true}).click();await openInspector(page);
-  const learning=page.getByRole("region",{name:"Học cùng tài liệu",exact:true});
-  await learning.getByRole("button",{name:"Tạo kết quả",exact:true}).click();
-  await expect(learning).toContainText("Giải thích và đáp án dựa trên nội dung nguồn.");
-  writes=0;await learning.getByRole("button",{name:"Đưa lên canvas",exact:true}).click();
+  await tasks.getByRole("button",{name:/^Giải thích/}).click();
+  await expect(results).toContainText("Giải thích và đáp án dựa trên nội dung nguồn.");
+  writes=0;await results.getByRole("button",{name:"Lên Canvas",exact:true}).click();
   await expect(page.locator('[data-canvas-card^="learning:"]')).toBeVisible();
   await page.waitForTimeout(350);await page.reload();
   await expect(page.locator('[data-canvas-card^="learning:"]')).toContainText("Giải thích và đáp án");
   await expect(card).toContainText("Mục này trình bày");
   await page.locator('[data-canvas-card^="learning:"]').getByRole("button",{name:"Xem nguồn",exact:true}).click();
   await expect(page.locator(`[data-block-id="${id}-body"]`)).toHaveAttribute("aria-pressed","true");
-  await page.getByRole("button",{name:"← Quay lại canvas",exact:true}).click();
+  await backToCanvas(page);
   await canvas(page).getByRole("button",{name:"Vừa khung canvas",exact:true}).click();
   await page.screenshot({path:info.outputPath("canvas-results-light.png"),fullPage:true,animations:"disabled"});
   await card.locator("header").click({modifiers:["Shift"]});
@@ -116,9 +118,10 @@ test("canvas: actual saved summary and learning results keep citations after exc
   await page.route(nodeRoute,async route=>{const response=await route.fetch();const data=await response.json();await route.fulfill({response,json:{...data,tree_fingerprint:"changed-tree"}});});
   await card.getByRole("button",{name:"Xem nguồn",exact:true}).click();
   await expect(canvas(page).getByRole("status")).toContainText("Nguồn/cây đã thay đổi");
-  await expect(page.locator(".workspace-reader-host")).toBeHidden();
+  await expect(page.locator(".ws-reader")).toBeHidden();
   await page.unroute(nodeRoute);
   await page.route("**/summaries",async route=>{const response=await route.fetch();const data=await response.json();await route.fulfill({response,json:{...data,summaries:data.summaries.map((r:object)=>({...r,is_current:false}))}});});
+  await openCatalog(page);
   await canvas(page).getByRole("button",{name:"Kết quả AI",exact:true}).click();
   await canvas(page).getByRole("button",{name:"Tải lại kết quả đã lưu",exact:true}).click();
   await expect(card).toContainText("Nguồn/cây cũ · chỉ đọc");
@@ -144,7 +147,7 @@ test("canvas: native drop, keyboard alternatives, touch layout and storage failu
   }
   await page.setViewportSize({width:390,height:844});await card.getByRole("button",{name:"Xem nguồn",exact:true}).click();
   await expect(canvas(page)).not.toBeVisible();await expect(page.locator('[data-block-id="viewer-canvas-mobile-body"]')).toBeInViewport();
-  await page.getByRole("button",{name:"← Quay lại canvas",exact:true}).click();await expect(card).toBeFocused();
+  await backToCanvas(page);await expect(card).toBeFocused();
   const viewport=canvas(page).getByLabel("Vùng canvas",{exact:true});
   const b=(await viewport.boundingBox())!;
   const before=await page.locator(".canvas-world").getAttribute("style");
@@ -169,41 +172,42 @@ test("canvas: source changes reject saved placements; corrupt metadata cannot cr
 });
 
 test("canvas: switching views retains an unsaved tree editor and avoids domain writes",async({page})=>{
-  await page.setViewportSize({width:1440,height:1000});await page.goto("/documents/viewer-canvas-draft");await openInspector(page);
+  await page.setViewportSize({width:1440,height:1000});await page.goto("/documents/viewer-canvas-draft");await openOutline(page);
   await page.getByRole("button",{name:"Dựng cây nội dung",exact:true}).click();
   await page.getByRole("button",{name:"Sửa mục Giáo trình cây.pdf",exact:true}).click();
   const input=page.getByRole("textbox",{name:"Tên mục",exact:true});await input.fill("Bản nháp giữ lại");
   let writes=0;page.on("request",r=>{if(["POST","PATCH","DELETE"].includes(r.method()))writes++;});
   await page.getByRole("button",{name:"Canvas",exact:true}).click();await expect(canvas(page)).toBeVisible();
-  await page.setViewportSize({width:390,height:844});await page.getByRole("button",{name:"Trình đọc",exact:true}).click();await openInspector(page);
+  await page.setViewportSize({width:390,height:844});await page.getByRole("button",{name:"Đọc",exact:true}).click();await openOutline(page);
   await expect(input).toHaveValue("Bản nháp giữ lại");expect(writes).toBe(0);
 });
 
-test("canvas: prototype composition fills the workspace with compact chrome, natural cards and inline sources",async({page},info)=>{
+test("canvas: three-zone composition keeps outline and AI beside the board, with compact chrome and natural cards",async({page},info)=>{
   await page.setViewportSize({width:1440,height:1000});await openCanvas(page,"viewer-canvas-ui");
-  await expect(page.locator(".app-sidebar")).toBeHidden();
-  await expect(page.locator(".reader-processing-tools")).toBeHidden();
-  const geometry=await page.locator(".workspace-header,.canvas-topbar,.canvas-catalog,.canvas-viewport").evaluateAll(elements=>elements.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};}));
-  expect(geometry[0]).toMatchObject({x:0,y:0,width:1440,height:54});
-  expect(geometry[1].height).toBe(46);
-  expect(geometry[2]).toMatchObject({x:0,y:100,width:278});
-  expect(geometry[3]).toMatchObject({x:278,y:100,width:1162,height:874});
+  await expect(page.locator(".app-sidebar")).toHaveCount(0);
+  const box=async(selector:string)=>(await page.locator(selector).boundingBox())!;
+  expect((await box(".ws-header")).height).toBeLessThanOrEqual(56);
+  const outline=await box(".ws-panel-left"),dock=await box(".ws-panel-right"),board=await box(".canvas-viewport");
+  expect(outline).toMatchObject({x:0,width:280});
+  expect(dock.width).toBe(360);expect(dock.x+dock.width).toBe(1440);
+  expect(board.x).toBeGreaterThanOrEqual(outline.width);expect(board.x+board.width).toBeLessThanOrEqual(dock.x);
+  expect(board.height).toBeGreaterThan(800);
   await expect(page.locator(".canvas-topbar .canvas-selection")).toHaveCount(1);
-  await expect(page.locator(".canvas-viewport .canvas-selection")).toHaveCount(0);
   const row=canvas(page).locator(".canvas-catalog-row").filter({hasText:"Nội dung mục khái niệm"});await row.getByRole("button",{name:"Thêm",exact:true}).click();
   const card=page.locator('[data-canvas-card="block:viewer-canvas-ui-body"]');
   await expect(card.locator("h2")).toHaveText("Nội dung mục khái niệm");
   expect(await card.evaluate(el=>el.getBoundingClientRect().height)).toBeLessThan(230);
   await expect(card.getByRole("button",{name:"Xem nguồn",exact:true})).toContainText("Tr. 3");
   await expect(card).toHaveCSS("width","310px");
-  await page.screenshot({path:info.outputPath("canvas-prototype-aligned-light.png"),fullPage:true,animations:"disabled"});
+  await page.screenshot({path:info.outputPath("canvas-three-zone-light.png"),animations:"disabled"});
   await page.getByRole("button",{name:"Đổi giao diện sáng tối",exact:true}).click();
   await expect(card).toHaveCSS("background-color","rgb(36, 36, 36)");
-  await page.screenshot({path:info.outputPath("canvas-prototype-aligned-dark.png"),fullPage:true,animations:"disabled"});
+  await page.screenshot({path:info.outputPath("canvas-three-zone-dark.png"),animations:"disabled"});
   await page.setViewportSize({width:390,height:844});
+  await expect(page.locator(".ws-panel-left .ws-panel-dialog")).toBeHidden();await expect(page.locator(".ws-panel-right .ws-panel-dialog")).toBeHidden();
   await canvas(page).getByRole("button",{name:"Đóng danh mục",exact:true}).click();
   await canvas(page).getByRole("button",{name:"Vừa khung canvas",exact:true}).click();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await expect(card).toHaveCSS("width","300px");
-  await page.screenshot({path:info.outputPath("canvas-prototype-aligned-mobile.png"),fullPage:true,animations:"disabled"});
+  await page.screenshot({path:info.outputPath("canvas-mobile-light.png"),animations:"disabled"});
 });

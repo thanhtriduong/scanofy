@@ -18,7 +18,8 @@ def configure(monkeypatch, handler=None):
     settings = get_settings()
     from pydantic import SecretStr
     for key, value in dict(summary_enabled=True, summary_model="fixture-text", summary_api_key=SecretStr("private-secret"),
-                           summary_base_url="https://text.example/v1").items():
+                           summary_base_url="https://text.example/v1",
+                           summary_min_source_chars=1, summary_ipv4_only=False).items():
         monkeypatch.setattr(settings, key, value)
     if handler:
         real = httpx.Client
@@ -287,3 +288,25 @@ def test_openai_key_fallback_only_goes_to_official_endpoint(monkeypatch):
     assert settings.summary_credential.get_secret_value() == "general-openai-test-secret"
     monkeypatch.setattr(settings, "summary_api_key", SecretStr("summary-test-secret"))
     assert settings.summary_credential.get_secret_value() == "summary-test-secret"
+
+
+def test_quote_location_tolerates_formatting_but_keeps_source_text():
+    from app.services.node_summary import locate_quote
+    source = "Mô hình  “KG-RAG” – được\nđề xuất cho lịch sử."
+    start, end = locate_quote(source, 'mô hình "KG-RAG" - được đề xuất')
+    assert source[start:end] == "Mô hình  “KG-RAG” – được\nđề xuất"
+    start, end = locate_quote(source, "cho lịch sử...")
+    assert source[start:end] == "cho lịch sử"
+    assert locate_quote(source, "được đề xuất cho văn học") is None
+    assert locate_quote(source, "...") is None
+
+
+@pytest.mark.anyio
+async def test_summary_of_too_little_text_is_refused_before_any_paid_call(client, db_session, monkeypatch):
+    calls = []
+    settings = configure(monkeypatch, handler(calls))
+    monkeypatch.setattr(settings, "summary_min_source_chars", 10_000)
+    doc, tree, node, base, chunks, payload = await prepared(client, db_session)
+    result = await client.post(base+"/summaries/build", json=payload)
+    assert result.status_code == 409 and "không xem được hình" in result.json()["detail"]
+    assert calls == []

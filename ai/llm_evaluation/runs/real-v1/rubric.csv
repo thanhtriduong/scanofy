@@ -1,0 +1,421 @@
+﻿id,document,node_title,pages,task,http_status,text,bam_nguon_1_5,dung_1_5,huu_ich_1_5,ghi_chu
+1,KG_RAG_History_VietNam,1 Introduction,1–2,summary,502,"{""detail"":""API trả nội dung thiếu, bị cắt hoặc không hợp lệ. Chưa lưu kết quả.""}",,,,
+2,KG_RAG_History_VietNam,1 Introduction,1–2,translation,409,"{""detail"":""Mục có quá nhiều phần nguồn cho một lượt dịch. Hãy chọn mục con; không cắt ngầm nội dung.""}",,,,
+3,KG_RAG_History_VietNam,1 Introduction,1–2,multiple_choice,200,"1. Which sector is listed as a priority in Vietnam’s National Digital Transformation Program and calls for intelligent systems in teaching?
+   [*] A. Education
+   [ ] B. Health
+   [ ] C. Agriculture
+   [ ] D. Transportation
+   → The program specifically lists Education as one of the eight priority sectors and calls for intelligent systems in teaching and learning.
+2. According to the authors, what is a key requirement for students learning history effectively?
+   [ ] A. Memorizing isolated facts
+   [*] B. Tracing connections across events, people, dates, and causal chains
+   [ ] C. Focusing solely on dates
+   [ ] D. Using keyword matching on flat text
+   → The authors state that students must trace connections across events, people, dates, and causal chains, and reason over structured knowledge rather than memorizing isolated facts.
+3. What is one of the three graph traversal strategies evaluated in the study?
+   [ ] A. Depth-First Search
+   [*] B. Top-Down
+   [ ] C. Random Walk
+   [ ] D. Greedy BFS
+   → The study evaluates three strategies: Top-Down, Horizontal, and Bottom-Up; thus Top-Down is one of them.",,,,
+4,KG_RAG_History_VietNam,1 Introduction,1–2,essay,200,"1. Theo nguồn, mô hình ontology hai lớp trong quy trình xây dựng KG có bao nhiêu loại thực thể cho mỗi lớp?
+   → Đáp án gợi ý:
+Hai lớp: lớp chung có 26 loại thực thể; lớp lịch sử có 14 loại thực thể.
+
+Tiêu chí chấm:
+- Nhận diện mô hình ontology hai lớp
+- Nêu số loại thực thể cho lớp chung là 26
+- Nêu số loại thực thể cho lớp lịch sử là 14
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.
+2. Trong quy trình xây dựng KG, bộ lọc embedding centroid và bộ kiểm tra dual‑LLM năm bước đóng góp gì cho hiệu quả?
+   → Đáp án gợi ý:
+Bộ lọc embedding centroid giảm số lượng prompts xuống 50%; bộ kiểm tra dual‑LLM năm bước ngăn 87,5% các quan hệ trùng lặp.
+
+Tiêu chí chấm:
+- Nêu giảm số prompts của bộ lọc embedding centroid (50%)
+- Nêu tỷ lệ ngăn chặn quan hệ trùng lặp của bộ kiểm tra dual‑LLM (87.5%)
+- Xác định rằng cả hai là thành phần của quy trình xây dựng KG
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.
+3. Ba chiến lược duyệt đồ thị nào được đánh giá trong nghiên cứu và chúng được áp dụng như thế nào?
+   → Đáp án gợi ý:
+Top‑Down, Horizontal và Bottom‑Up; các chiến lược này được đánh giá bằng cách sử dụng cấu trúc phân cấp và xét theo các hướng khác nhau.
+
+Tiêu chí chấm:
+- Liệt kê ba chiến lược: Top‑Down, Horizontal, Bottom‑Up
+- Nhận biết rằng chúng được đánh giá trên cấu trúc phân cấp
+- Nhận diện rằng đánh giá xét theo các hướng khác nhau
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.",,,,
+5,KG_RAG_History_VietNam,1 Introduction,1–2,explanation,200,"1. Pipeline xây dựng KG phân cấp cho nội dung lịch sử tiếng Việt
+   → Theo nguồn:
+Paper đề xuất một pipeline xây dựng KG phân cấp cho nội dung giáo dục lịch sử tiếng Việt. Pipeline này sử dụng ontology hai lớp gồm 26 loại chung và 14 loại đặc thù lịch sử. Một bộ lọc trung tâm nhúng (embedding centroid filter) được áp dụng để giảm số lượng prompt xuống 50%. Sau đó, một trình kiểm tra đa-LLM gồm năm bước (dual-LLM validator) ngăn 87.5% các quan hệ trùng lặp, giúp kiểm soát mở rộng ontology.
+
+Công thức và ký hiệu:
+Không có công thức được nêu trong nguồn.
+
+Giới hạn nguồn:
+- Nguồn chưa cung cấp công thức.",,,,
+6,KG_RAG_History_VietNam,1 Introduction,1–2,flashcards,200,"1. What is the role of Knowledge Graphs (KGs) in supporting reasoning?
+   → KGs store structured knowledge for supporting multi‑hop reasoning and cross‑graph information combination.
+2. Which sector does Vietnam’s National Digital Transformation Program prioritize for intelligent systems?
+   → Education is listed as one of the eight priority sectors.
+3. What does the hierarchical KG construction pipeline achieve?
+   → It builds a two‑layer ontology (26 general, 14 history‑specific types), applies an embedding centroid filter that cuts prompts by 50%, and uses a five‑step dual‑LLM validator that prevents 87.5% of duplicate relations.",,,,
+7,KG_RAG_History_VietNam,Stage 4 - Relation Extraction with three phases:,4–5,summary,502,"{""detail"":""API tóm tắt chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+8,KG_RAG_History_VietNam,Stage 4 - Relation Extraction with three phases:,4–5,translation,502,"{""detail"":""API AI chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+9,KG_RAG_History_VietNam,Stage 4 - Relation Extraction with three phases:,4–5,multiple_choice,502,"{""detail"":""API AI chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+10,KG_RAG_History_VietNam,Stage 4 - Relation Extraction with three phases:,4–5,essay,502,"{""detail"":""API AI chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+11,KG_RAG_History_VietNam,Stage 4 - Relation Extraction with three phases:,4–5,explanation,502,"{""detail"":""API AI chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+12,KG_RAG_History_VietNam,Stage 4 - Relation Extraction with three phases:,4–5,flashcards,502,"{""detail"":""API AI chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+13,KG_RAG_History_VietNam,6.1 Benchmark dataset,8–9,summary,502,"{""detail"":""API tóm tắt chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+14,KG_RAG_History_VietNam,6.1 Benchmark dataset,8–9,translation,409,"{""detail"":""Mục có quá nhiều phần nguồn cho một lượt dịch. Hãy chọn mục con; không cắt ngầm nội dung.""}",,,,
+15,KG_RAG_History_VietNam,6.1 Benchmark dataset,8–9,multiple_choice,409,"{""detail"":""Trích dẫn không khớp nguyên văn nguồn. Chưa lưu kết quả.""}",,,,
+16,KG_RAG_History_VietNam,6.1 Benchmark dataset,8–9,essay,200,"1. Theo mô tả trong tài liệu, đồ thị tri thức (KG) bao gồm bao nhiêu nút và bao nhiêu cạnh, và chúng được phân loại như thế nào?
+   → Đáp án gợi ý:
+KG có tổng cộng 750 nút: 3 nút gốc, 263 nút cấu trúc và 484 nút nội dung. Tổng cộng 5,372 cạnh: 1,031 cạnh dạng cây‑cấu trúc và 4,341 cạnh ngữ nghĩa.
+
+Tiêu chí chấm:
+- Nút tổng cộng = 750
+- Nút gốc = 3
+- Nút cấu trúc = 263
+- Nút nội dung = 484
+- Cạnh tổng cộng = 5,372
+- Cạnh cây‑cấu trúc = 1,031
+- Cạnh ngữ nghĩa = 4,341
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.
+2. Trong phân phối nhãn độ liên quan của các truy vấn, các mức độ grade‑0, grade‑1 và grade‑2 chiếm bao nhiêu phần trăm?
+   → Đáp án gợi ý:
+grade‑0 chiếm 36.9%, grade‑1 chiếm 17.6%, grade‑2 chiếm 45.6%.
+
+Tiêu chí chấm:
+- grade‑0 = 36.9%
+- grade‑1 = 17.6%
+- grade‑2 = 45.6%
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.
+3. Ba phương pháp baseline được đánh giá trong nghiên cứu là gì và mỗi phương pháp sử dụng kỹ thuật truy vấn nào?
+   → Đáp án gợi ý:
+B1: tìm kiếm vector bằng cosine similarity trên ArangoSearch; B2: tìm kiếm lexical bằng BM25; B3: kết hợp cả hai phương pháp bằng RRF.
+
+Tiêu chí chấm:
+- B1 sử dụng vector search với cosine similarity trên ArangoSearch
+- B2 sử dụng BM25 cho tìm kiếm lexical
+- B3 kết hợp cả hai phương pháp qua RRF
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.",,,,
+17,KG_RAG_History_VietNam,6.1 Benchmark dataset,8–9,explanation,502,"{""detail"":""API AI chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+18,KG_RAG_History_VietNam,6.1 Benchmark dataset,8–9,flashcards,409,"{""detail"":""Trích dẫn không khớp nguyên văn nguồn. Chưa lưu kết quả.""}",,,,
+19,Proposal_MultiEduKG_RAG,Tóm tắt đề xuất,2–2,summary,409,"{""detail"":""Trích dẫn không khớp nguyên văn nguồn. Chưa lưu kết quả.""}",,,,
+20,Proposal_MultiEduKG_RAG,Tóm tắt đề xuất,2–2,translation,502,"{""detail"":""API AI chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+21,Proposal_MultiEduKG_RAG,Tóm tắt đề xuất,2–2,multiple_choice,409,"{""detail"":""Trích dẫn không khớp nguyên văn nguồn. Chưa lưu kết quả.""}",,,,
+22,Proposal_MultiEduKG_RAG,Tóm tắt đề xuất,2–2,essay,200,"1. Cơ chế ontology ba tầng trong khung MultiEduKG RAG bao gồm những quan hệ nào?
+   → Đáp án gợi ý:
+• Quan hệ dùng chung
+• Quan hệ chuyên biệt theo môn
+• Quan hệ liên môn
+
+Tiêu chí chấm:
+- Đề cập đến quan hệ dùng chung
+- Đề cập đến quan hệ chuyên biệt theo môn
+- Đề cập đến quan hệ liên môn
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.
+2. Hệ thống MultiEduKG RAG được đánh giá dựa trên ba cấp độ nào?
+   → Đáp án gợi ý:
+• Chất lượng xây dựng đồ thị
+• Chất lượng truy xuất
+• Chất lượng câu trả lời
+
+Tiêu chí chấm:
+- Nhận diện đúng mức độ ""chất lượng xây dựng đồ thị""
+- Nhận diện đúng mức độ ""chất lượng truy xuất""
+- Nhận diện đúng mức độ ""chất lượng câu trả lời""
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.
+3. Khi Knowledge Graph không đủ độ bao phủ, mô-đun EduSearch sẽ thực hiện hành động gì?
+   → Đáp án gợi ý:
+Chỉ tìm nguồn web, sau đó đánh giá chất lượng, lưu bằng chứng và trích dẫn trước khi sử dụng.
+
+Tiêu chí chấm:
+- Nhận diện việc ""chỉ tìm nguồn web"" khi KG không đủ bao phủ
+- Nhận diện việc ""đánh giá chất lượng"" của nguồn web
+- Nhận diện việc ""lưu bằng chứng"" và ""trích dẫn"" trước khi sử dụng
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.",,,,
+23,Proposal_MultiEduKG_RAG,Tóm tắt đề xuất,2–2,explanation,502,"{""detail"":""API AI chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+24,Proposal_MultiEduKG_RAG,Tóm tắt đề xuất,2–2,flashcards,200,"1. Adaptive Query Router trong MultiEduKG RAG thực hiện gì?
+   → Nó tự lựa chọn phương pháp truy xuất (Vector, BM25, Top Down, Horizontal, Bottom Up hoặc Cross Domain) dựa trên nội dung câu hỏi.
+2. Module EduSearch hoạt động như thế nào trong chế độ mở rộng?
+   → Chỉ tìm nguồn web khi Knowledge Graph không đủ độ bao phủ, sau đó đánh giá chất lượng, lưu bằng chứng và trích dẫn trước khi sử dụng.
+3. Cơ chế ontology ba tầng trong MultiEduKG RAG bao gồm những loại quan hệ nào?
+   → Quan hệ dùng chung, quan hệ chuyên biệt theo môn và quan hệ liên môn.",,,,
+25,Proposal_MultiEduKG_RAG,7 Thiết kế ontology ba tầng,6–6,summary,409,"{""detail"":""Trích dẫn không khớp nguyên văn nguồn. Chưa lưu kết quả.""}",,,,
+26,Proposal_MultiEduKG_RAG,7 Thiết kế ontology ba tầng,6–6,translation,502,"{""detail"":""API AI chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+27,Proposal_MultiEduKG_RAG,7 Thiết kế ontology ba tầng,6–6,multiple_choice,409,"{""detail"":""Trích dẫn không khớp nguyên văn nguồn. Chưa lưu kết quả.""}",,,,
+28,Proposal_MultiEduKG_RAG,7 Thiết kế ontology ba tầng,6–6,essay,409,"{""detail"":""Trích dẫn không khớp nguyên văn nguồn. Chưa lưu kết quả.""}",,,,
+29,Proposal_MultiEduKG_RAG,7 Thiết kế ontology ba tầng,6–6,explanation,502,"{""detail"":""API AI chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+30,Proposal_MultiEduKG_RAG,7 Thiết kế ontology ba tầng,6–6,flashcards,409,"{""detail"":""Trích dẫn không khớp nguyên văn nguồn. Chưa lưu kết quả.""}",,,,
+31,Proposal_MultiEduKG_RAG,12.2 Chỉ số đánh giá,9–10,summary,409,"{""detail"":""Trích dẫn không khớp nguyên văn nguồn. Chưa lưu kết quả.""}",,,,
+32,Proposal_MultiEduKG_RAG,12.2 Chỉ số đánh giá,9–10,translation,200,"1. Section title
+   → 12.2 Evaluation Metrics
+2. Evaluation indices table for KG construction
+   → Evaluation level | Metrics
+Construction KG | EntityF1, RelationF1, duplicate relation rate, entity merge accuracy, ontology growth, token cost
+Retrieval | NDCG@K, Recall@K, Precision@K, MRR, latency
+3. Page number
+   → Page 9
+4. Proposal title
+   → Proposal MultiEduKG RAG
+5. Evaluation indices table for response and router
+   → Evaluation level | Metrics
+Response | Correctness, faithfulness, completeness, citation correctness, grade appropriateness
+Router | Routing accuracy, macro F1 and regret over oracle strategy",,,,
+33,Proposal_MultiEduKG_RAG,12.2 Chỉ số đánh giá,9–10,multiple_choice,502,"{""detail"":""API AI chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+34,Proposal_MultiEduKG_RAG,12.2 Chỉ số đánh giá,9–10,essay,409,"{""detail"":""Trích dẫn không khớp nguyên văn nguồn. Chưa lưu kết quả.""}",,,,
+35,Proposal_MultiEduKG_RAG,12.2 Chỉ số đánh giá,9–10,explanation,200,"1. Chỉ số đánh giá trong MultiEduKG RAG
+   → Theo nguồn:
+Theo nguồn, các chỉ số đánh giá được chia thành bốn cấp: 
+1. Xây dựng KG: EntityF1, RelationF1, duplicate relation rate, entity merge accuracy, ontology growth, token cost. 
+2. Truy xuất: NDCG@K, Recall@K, Precision@K, MRR, latency. 
+3. Câu trả lời: Correctness, faithfulness, completeness, citation correctness, grade appropriateness. 
+4. Router: Routing accuracy, macro F1 và regrets so với oracle strategy. Các chỉ số này phản ánh chất lượng của từng bước trong quy trình MultiEduKG RAG.
+
+Công thức và ký hiệu:
+Nguồn không cung cấp công thức.
+
+Giới hạn nguồn:
+- Nguồn chưa cung cấp công thức.",,,,
+36,Proposal_MultiEduKG_RAG,12.2 Chỉ số đánh giá,9–10,flashcards,200,"1. Chỉ số đánh giá cho cấp xây dựng KG là gì?
+   → EntityF1,RelationF1,duplicaterelationrate,entitymergeaccuracy,ontologygrowth,tokencost
+2. Chỉ số đánh giá cho cấp truy xuất là gì?
+   → NDCGtạiK,RecalltạiK,PrecisiontạiK,MRR, latency
+3. Chỉ số đánh giá cho cấp câu trả lời là gì?
+   → Correctness,faithfulness,completeness,citation correctness,gradeappropriateness",,,,
+37,You_Only_Live_Once,Abstract,1–1,summary,200,"- Thuật toán học tăng cường thường được thiết kế để học một chính sách thực hiện nhiệm vụ nhiều lần một cách tự động, thường bắt đầu từ đầu.
+- Trong nhiều tình huống thực tế, mục tiêu không phải là học một chính sách để làm việc lặp lại, mà chỉ cần thực hiện thành công một nhiệm vụ duy nhất trong một lần thử.
+- Khái niệm ""single-life reinforcement learning"" (SLRL) được đưa ra: tác nhân phải hoàn thành nhiệm vụ trong một episode duy nhất mà không có can thiệp, sử dụng kinh nghiệm trước để đối phó với tính mới lạ.
+- Ví dụ: robot cứu trợ thảm họa phải lấy một vật trong tòa nhà sập trong một lần thử duy nhất, đối mặt với chướng ngại vật chưa biết, nhưng có thể dùng kiến thức trước về tòa nhà.
+- Các thuật toán RL tiêu chuẩn thường khó phục hồi khi gặp trạng thái ngoài phân phối trong môi trường SLRL.
+- Được đề xuất thuật toán Q-weighted adversarial learning (QWALE) sử dụng chiến lược khớp phân phối, dựa trên kinh nghiệm trước của tác nhân để hướng dẫn trong tình huống mới.
+- Thí nghiệm trên các bài kiểm soát liên tục single-life cho thấy phương pháp khớp phân phối đạt 20‑60% thành công cao hơn nhờ phục hồi nhanh hơn từ trạng thái mới.
+- SLRL tạo ra môi trường tự nhiên để nghiên cứu cách thích nghi tự động với các tình huống chưa quen thuộc.",,,,
+38,You_Only_Live_Once,Abstract,1–1,translation,502,"{""detail"":""API AI chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+39,You_Only_Live_Once,Abstract,1–1,multiple_choice,502,"{""detail"":""API AI chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+40,You_Only_Live_Once,Abstract,1–1,essay,200,"1. Theo phần tóm tắt, khái niệm ""single-life reinforcement learning (SLRL)"" được định nghĩa như thế nào?
+   → Đáp án gợi ý:
+SLRL là một thiết lập trong đó tác nhân phải hoàn thành một nhiệm vụ trong một tập duy nhất mà không có can thiệp, đồng thời tận dụng kinh nghiệm trước đây và đối mặt với tính mới lạ.
+
+Tiêu chí chấm:
+- Đúng ghi lại rằng tác nhân phải hoàn thành nhiệm vụ trong một episode duy nhất
+- Đúng nêu rằng không có can thiệp trong quá trình thực hiện
+- Đúng đề cập đến việc sử dụng kinh nghiệm trước và đối mặt với tính mới lạ
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.
+2. Trong bối cảnh SLRL, các thuật toán học tăng cường chuẩn (episodic) được mô tả có những khó khăn gì?
+   → Đáp án gợi ý:
+Chúng thường gặp khó khăn trong việc phục hồi từ các trạng thái ngoài phân phối (out-of-distribution).
+
+Tiêu chí chấm:
+- Nhận diện rằng thuật toán chuẩn gặp khó khăn
+- Nêu cụ thể vấn đề là khó phục hồi từ trạng thái ngoài phân phối
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.
+3. Theo các thí nghiệm được nêu, các phương pháp dựa trên công thức khớp phân phối (ví dụ QWALE) cải thiện hiệu suất như thế nào?
+   → Đáp án gợi ý:
+Các phương pháp này đạt mức thành công cao hơn 20‑60 % nhờ khả năng phục hồi nhanh hơn từ các trạng thái mới.
+
+Tiêu chí chấm:
+- Đưa ra khoảng cải thiện 20‑60%
+- Giải thích nguyên nhân cải thiện là khả năng phục hồi nhanh hơn từ trạng thái mới
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.",,,,
+41,You_Only_Live_Once,Abstract,1–1,explanation,409,"{""detail"":""Trích dẫn không khớp nguyên văn nguồn. Chưa lưu kết quả.""}",,,,
+42,You_Only_Live_Once,Abstract,1–1,flashcards,409,"{""detail"":""Trích dẫn không khớp nguyên văn nguồn. Chưa lưu kết quả.""}",,,,
+43,You_Only_Live_Once,6.1 Experimental Setup,6–7,summary,502,"{""detail"":""API tóm tắt chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+44,You_Only_Live_Once,6.1 Experimental Setup,6–7,translation,502,"{""detail"":""API AI chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+45,You_Only_Live_Once,6.1 Experimental Setup,6–7,multiple_choice,409,"{""detail"":""Trích dẫn không khớp nguyên văn nguồn. Chưa lưu kết quả.""}",,,,
+46,You_Only_Live_Once,6.1 Experimental Setup,6–7,essay,502,"{""detail"":""API AI chưa trả kết quả (HTTP 400, json_validate_failed). Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+47,You_Only_Live_Once,6.1 Experimental Setup,6–7,explanation,502,"{""detail"":""API AI chưa trả kết quả (HTTP 400, json_validate_failed). Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+48,You_Only_Live_Once,6.1 Experimental Setup,6–7,flashcards,502,"{""detail"":""API AI chưa trả kết quả (HTTP 400, json_validate_failed). Kiểm tra cấu hình hoặc hạn mức rồi thử lại.""}",,,,
+49,Quyet_dinh_8737,BỘ TRƯỞNG BỘ GIÁO DỤC VÀ ĐÀO TẠO,1–1,summary,200,"- Văn bản do Bộ Trưởng Bộ Giáo dục và Đào tạo ký ban hành.
+- Căn cứ Nghị định số 279/2026/NĐ-CP ngày 12/7/2026 quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bộ Giáo dục và Đào tạo.
+- Căn cứ Quyết định số 336/QĐ-TTg ngày 25/02/2026 của Thủ tướng Chính phủ phê duyệt chương trình “Hỗ trợ học sinh, sinh viên khởi nghiệp giai đoạn 2026 - 2035”.
+- Căn cứ Thông tư số 07/2022/TT-BGDĐT ngày 23/5/2022 của Bộ trưởng Bộ Giáo dục và Đào tạo quy định công tác tư vấn nghề nghiệp, việc làm và hỗ trợ khởi nghiệp trong các cơ sở giáo dục.
+- Đề nghị này được đưa ra theo đề xuất của Vụ trưởng Vụ Học sinh, sinh viên.",,,,
+50,Quyet_dinh_8737,BỘ TRƯỞNG BỘ GIÁO DỤC VÀ ĐÀO TẠO,1–1,translation,200,"1. page-1-block-7
+   → MINISTRY OF EDUCATION AND TRAINING
+2. page-1-block-8
+   → Based on Decree No. 279/2026/ND-CP dated July 12, 2026 of the Government regulating the functions, duties, powers and organizational structure of the Ministry of Education and Training;
+3. page-1-block-9
+   → Based on Decision No. 336/QD-TTg dated February 25, 2026 of the Prime Minister approving the program “Support for students and graduates entrepreneurship phase 2026 - 2035”;
+4. page-1-block-10
+   → Based on Circular No. 07/2022/TT-BGDĐT dated May 23, 2022 of the Minister of Education and Training regulating career counseling, employment and entrepreneurship support work in educational institutions;
+5. page-1-block-11
+   → Based on the proposal of the Head of the Student Affairs Department.",,,,
+51,Quyet_dinh_8737,BỘ TRƯỞNG BỘ GIÁO DỤC VÀ ĐÀO TẠO,1–1,multiple_choice,200,"1. Nghị định nào quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bộ Giáo dục và Đào tạo?
+   [*] A. Nghị định số 279/2026/NĐ-CP
+   [ ] B. Nghị định số 280/2026/NĐ-CP
+   [ ] C. Nghị định số 279/2025/NĐ-CP
+   [ ] D. Nghị định số 281/2026/NĐ-CP
+   → Theo văn bản, chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bộ Giáo dục và Đào tạo được quy định trong Nghị định số 279/2026/NĐ-CP ngày 12/7/2026.
+2. Quyết định nào phê duyệt Chương trình “Hỗ trợ học sinh, sinh viên khởi nghiệp giai đoạn 2026 - 2035”?
+   [ ] A. Quyết định số 335/QĐ-TTg
+   [*] B. Quyết định số 336/QĐ-TTg
+   [ ] C. Quyết định số 337/QĐ-TTg
+   [ ] D. Quyết định số 338/QĐ-TTg
+   → Văn bản cho biết Chương trình “Hỗ trợ học sinh, sinh viên khởi nghiệp giai đoạn 2026 - 2035” được phê duyệt bằng Quyết định số 336/QĐ-TTg ngày 25/02/2026 của Thủ tướng Chính phủ.
+3. Thông tư quy định công tác tư vấn nghề nghiệp, việc làm và hỗ trợ khởi nghiệp trong các cơ sở giáo dục được ban hành vào ngày nào?
+   [ ] A. 23/5/2020
+   [ ] B. 23/5/2021
+   [*] C. 23/5/2022
+   [ ] D. 23/5/2023
+   → Theo nguồn, Thông tư số 07/2022/TT-BGDĐT được ban hành ngày 23/5/2022, quy định công tác tư vấn nghề nghiệp, việc làm và hỗ trợ khởi nghiệp trong các cơ sở giáo dục.",,,,
+52,Quyet_dinh_8737,BỘ TRƯỞNG BỘ GIÁO DỤC VÀ ĐÀO TẠO,1–1,essay,200,"1. Nghị định nào của Chính phủ quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bộ Giáo dục và Đào tạo, và ngày tháng của nghị định đó?
+   → Đáp án gợi ý:
+Nghị định số 279/2026/NĐ-CP, ngày 12/7/2026.
+
+Tiêu chí chấm:
+- Trả lời đúng số hiệu Nghị định (279/2026/NĐ-CP)
+- Trả lời đúng ngày tháng (12/7/2026)
+- Cả số hiệu và ngày tháng đều xuất hiện trong đáp án
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.
+2. Quyết định nào của Thủ tướng Chính phủ phê duyệt Chương trình “Hỗ trợ học sinh, sinh viên khởi nghiệp giai đoạn 2026 - 2035”, và ngày tháng của quyết định đó?
+   → Đáp án gợi ý:
+Quyết định số 336/QĐ-TTg, ngày 25/02/2026.
+
+Tiêu chí chấm:
+- Trả lời đúng số hiệu Quyết định (336/QĐ-TTg)
+- Trả lời đúng ngày tháng (25/02/2026)
+- Cả số hiệu và ngày tháng đều xuất hiện trong đáp án
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.
+3. Thông tư số bao nhiêu của Bộ trưởng Bộ Giáo dục và Đào tạo quy định công tác tư vấn nghề nghiệp, việc làm và hỗ trợ khởi nghiệp trong các cơ sở giáo dục, và ngày tháng của thông tư đó?
+   → Đáp án gợi ý:
+Thông tư số 07/2022/TT-BGDĐT, ngày 23/5/2022.
+
+Tiêu chí chấm:
+- Trả lời đúng số hiệu Thông tư (07/2022/TT-BGDĐT)
+- Trả lời đúng ngày tháng (23/5/2022)
+- Cả số hiệu và ngày tháng đều xuất hiện trong đáp án
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.",,,,
+53,Quyet_dinh_8737,BỘ TRƯỞNG BỘ GIÁO DỤC VÀ ĐÀO TẠO,1–1,explanation,200,"1. Cơ sở pháp lý và nội dung chương trình “Hỗ trợ học sinh, sinh viên khởi nghiệp giai đoạn 2026 - 2035”
+   → Theo nguồn:
+Tài liệu dựa trên Nghị định số 279/2026/NĐ-CP ngày 12/7/2026 quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bộ Giáo dục và Đào tạo; Quyết định số 336/QĐ-TTg ngày 25/02/2026 của Thủ tướng phê duyệt Chương trình “Hỗ trợ học sinh, sinh viên khởi nghiệp giai đoạn 2026 - 2035”; Thông tư số 07/2022/TT-BGDĐT ngày 23/5/2022 quy định công tác tư vấn nghề nghiệp, việc làm và hỗ trợ khởi nghiệp trong các cơ sở giáo dục; và đề nghị của Vụ trưởng Vụ Học sinh, sinh viên.
+
+Công thức và ký hiệu:
+Nguồn không cung cấp công thức.
+
+Giới hạn nguồn:
+- Nguồn chưa cung cấp công thức.
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.",,,,
+54,Quyet_dinh_8737,BỘ TRƯỞNG BỘ GIÁO DỤC VÀ ĐÀO TẠO,1–1,flashcards,200,"1. Số hiệu của Nghị định quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bộ Giáo dục và Đào tạo?
+   → 279/2026/NĐ-CP
+2. Số hiệu của quyết định Thủ tướng phê duyệt chương trình “Hỗ trợ học sinh, sinh viên khởi nghiệp giai đoạn 2026 - 2035”?
+   → 336/QĐ-TTg
+3. Số hiệu của Thông tư quy định công tác tư vấn nghề nghiệp, việc làm và hỗ trợ khởi nghiệp trong các cơ sở giáo dục?
+   → 07/2022/TT-BGDĐT",,,,
+55,Vietnamese_scan,02_vietnamese_scan.pdf,1–1,summary,200,"- Thông báo về việc kiểm thử hệ thống nhận dạng văn bản.
+- Ngày thông báo là 26 tháng 11 năm 2026.
+- Hệ thống Scanofy hỗ trợ chuyển đổi tài liệu dạng ảnh thành văn bản có thể tìm kiếm và chỉnh sửa.
+- Mã tài liệu được ghi là SC-2026-001.
+- Số lượng 125 bản với tổng giá trị 1.250.000 đồng.",,,,
+56,Vietnamese_scan,02_vietnamese_scan.pdf,1–1,translation,200,"1. Title
+   → Announcement regarding testing of the text recognition system
+2. Date
+   → Date: November 26, 2026
+3. Content
+   → Content: The Scanofy system supports converting image-based documents into searchable and editable text.
+4. Document ID
+   → Document ID: SC-2026-001
+5. Quantity
+   → Quantity: 125 copies
+6. Total value
+   → Total value: 1,250,000 VND",,,,
+57,Vietnamese_scan,02_vietnamese_scan.pdf,1–1,multiple_choice,200,"1. Ngày thông báo kiểm thử hệ thống là ngày nào?
+   [*] A. 26 tháng 11 năm 2026
+   [ ] B. 01 tháng 12 năm 2026
+   [ ] C. 15 tháng 10 năm 2026
+   [ ] D. 30 tháng 11 năm 2026
+   → Theo nội dung trong tài liệu, phần ""Ngày"" ghi là 26 tháng 11 năm 2026, vì vậy đây là đáp án đúng.
+2. Hệ thống Scanofy hỗ trợ chuyển đổi tài liệu như thế nào?
+   [*] A. Chuyển đổi tài liệu dạng ảnh thành văn bản có thể tìm kiếm và chỉnh sửa
+   [ ] B. Quét mã QR
+   [ ] C. Dịch ngôn ngữ tự động
+   [ ] D. Lưu trữ đám mây
+   → Trong phần ""Nội dung"" của thông báo, hệ thống Scanofy được mô tả là hỗ trợ chuyển đổi tài liệu dạng ảnh thành văn bản có thể tìm kiếm và chỉnh sửa, do đó đáp án đúng là lựa chọn đầu tiên.
+3. Tổng giá trị của tài liệu được thông báo là bao nhiêu?
+   [*] A. 1.250.000 đồng
+   [ ] B. 2.000.000 đồng
+   [ ] C. 750.000 đồng
+   [ ] D. 1.500.000 đồng
+   → Phần ""Tổng giá trị"" trong thông báo ghi là 1.250.000 đồng, nên đây là đáp án đúng.",,,,
+58,Vietnamese_scan,02_vietnamese_scan.pdf,1–1,essay,200,"1. Ngày phát hành thông báo kiểm thử hệ thống Scanofy là ngày nào?
+   → Đáp án gợi ý:
+26 tháng 11 năm 2026
+
+Tiêu chí chấm:
+- Đáp đúng ngày ghi trong thông báo
+- Định dạng ngày đầy đủ (ngày tháng năm)
+- Không thêm thông tin khác
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.
+2. Hệ thống Scanofy hỗ trợ chuyển đổi tài liệu dạng ảnh thành gì?
+   → Đáp án gợi ý:
+Văn bản có thể tìm kiếm và chỉnh sửa
+
+Tiêu chí chấm:
+- Đáp đúng chức năng chuyển đổi được nêu trong nội dung
+- Sử dụng đúng cụm từ ""văn bản có thể tìm kiếm và chỉnh sửa""
+- Không thêm thông tin khác
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.
+3. Tổng giá trị của 125 bản tài liệu được đề cập trong thông báo là bao nhiêu?
+   → Đáp án gợi ý:
+1.250.000 đồng
+
+Tiêu chí chấm:
+- Đáp đúng số tiền và đơn vị ""đồng""
+- Định dạng tiền tệ đúng (có dấu chấm phân cách nghìn)
+- Không thêm thông tin khác
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.",,,,
+59,Vietnamese_scan,02_vietnamese_scan.pdf,1–1,explanation,200,"1. Thông báo về việc kiểm thử hệ thống nhận dạng văn bản
+   → Theo nguồn:
+Thông báo cho biết ngày 26 tháng 11 năm 2026, nội dung là hệ thống Scanofy hỗ trợ chuyển đổi tài liệu dạng ảnh thành văn bản có thể tìm kiếm và chỉnh sửa. Mã tài liệu được ghi là SC-2026-001, số lượng 125 bản và tổng giá trị 1.250.000 đồng.
+
+Công thức và ký hiệu:
+Nguồn không cung cấp công thức.
+
+Giới hạn nguồn:
+- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.
+- Nguồn chưa cung cấp công thức.",,,,
+60,Vietnamese_scan,02_vietnamese_scan.pdf,1–1,flashcards,200,"1. Ngày của thông báo?
+   → 26 tháng 11 năm 2026
+2. Nội dung hệ thống Scanofy là gì?
+   → Hệ thống Scanofy hỗ trợ chuyển đổi tài liệu dạng ảnh thành văn bản có thể tìm kiếm và chỉnh sửa.
+3. Tổng giá trị của tài liệu là bao nhiêu?
+   → 1.250.000 đồng",,,,

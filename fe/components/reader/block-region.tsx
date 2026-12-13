@@ -35,12 +35,13 @@ export function BlockRegion({ block, selected, showGeometry, onSelect }: {
   block: DocumentPreviewBlock;
   selected: boolean;
   showGeometry: boolean;
-  onSelect: () => void;
+  /** `extend` is true for Shift+click: add to a multi-block selection. */
+  onSelect: (extend: boolean) => void;
 }) {
   if (!hasGeometry(block)) return null;
   const [left, top, right, bottom] = block.bbox!;
   return (
-    <button type="button" onClick={onSelect} data-block-id={block.id}
+    <button type="button" onClick={(event) => onSelect(event.shiftKey)} data-block-id={block.id}
       aria-label={`Chọn vùng nội dung trên trang ${block.page_number}`}
       aria-pressed={selected}
       className={`absolute transition-colors focus:z-20 ${selected

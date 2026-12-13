@@ -34,6 +34,7 @@ def provider(calls, kind, mode=None):
         if mode == "quote": items[0]["evidence"][0]["quote"] = "Nguồn bịa không tồn tại"
         if mode == "foreign": items[0]["evidence"][0]["block_id"] = "other-document"
         if mode == "blank": items[0]["answer"] = "   "
+        if mode == "unsourced" and kind == "explanation": items[0]["source_explanation"] = "Nguồn chưa nêu"
         if mode == "duplicate": items[0]["options"] = ["Một"] * 4
         if mode == "count": items.pop()
         if mode == "coverage": items = []
@@ -282,3 +283,36 @@ async def test_legacy_policy_preserves_history_and_source_but_does_not_reuse_old
     assert len(calls) == 2
     history = (await client.get(base+'/learning')).json()['features']
     assert len(history) == 2 and len(db_session.scalars(select(GeneratedFeature)).all()) == 2
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("kind", ["explanation", "multiple_choice"])
+async def test_too_little_source_text_is_refused_before_any_paid_call(client, db_session, monkeypatch, kind):
+    calls = []
+    settings = configure(monkeypatch, provider(calls, kind))
+    monkeypatch.setattr(settings, "summary_min_source_chars", 10_000)
+    doc, tree, node, base, chunks, payload = await prepared(client, db_session)
+    result = await client.post(base+'/learning/build', json={**payload, "kind": kind})
+    assert result.status_code == 409 and "chưa đủ" in result.json()["detail"]
+    assert calls == []
+
+
+@pytest.mark.anyio
+async def test_translation_of_a_short_passage_is_still_allowed(client, db_session, monkeypatch):
+    calls = []
+    settings = configure(monkeypatch, provider(calls, "translation"))
+    monkeypatch.setattr(settings, "summary_min_source_chars", 10_000)
+    doc, tree, node, base, chunks, payload = await prepared(client, db_session)
+    result = await client.post(base+'/learning/build', json={**payload, "kind": "translation"})
+    assert result.status_code == 200, result.text
+    assert len(calls) == 1
+
+
+@pytest.mark.anyio
+async def test_explanation_that_finds_nothing_in_the_source_is_not_saved(client, db_session, monkeypatch):
+    calls = []
+    configure(monkeypatch, provider(calls, "explanation", "unsourced"))
+    doc, tree, node, base, chunks, payload = await prepared(client, db_session)
+    result = await client.post(base+'/learning/build', json={**payload, "kind": "explanation"})
+    assert result.status_code == 409 and "không có nội dung để giải thích" in result.json()["detail"]
+    assert (await client.get(base+'/learning')).json()["features"] == []

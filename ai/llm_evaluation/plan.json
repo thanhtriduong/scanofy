@@ -1,0 +1,10 @@
+{
+  "max_chars": 2400,
+  "documents": [
+    {"label": "KG_RAG_History_VietNam", "id": "e88d72ab-2e14-4b8f-94d3-7ef887c53cdc", "nodes": 3},
+    {"label": "Proposal_MultiEduKG_RAG", "id": "cde49516-5165-4943-b299-a540ef634273", "nodes": 3},
+    {"label": "You_Only_Live_Once", "id": "97177ec7-d6aa-44e3-a99d-4e321dceb1ae", "nodes": 2},
+    {"label": "Quyet_dinh_8737", "id": "b686e2f2-4d14-45d3-86b9-0aafef3c0640", "nodes": 1},
+    {"label": "Vietnamese_scan", "id": "3fed11da-ad5e-49da-bb15-cf061281a63d", "nodes": 1}
+  ]
+}

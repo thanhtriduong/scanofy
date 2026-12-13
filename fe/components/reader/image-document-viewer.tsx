@@ -12,7 +12,7 @@ export function ImageDocumentViewer({ fileUrl, filename, blocks, selectedBlockId
   selectedBlockId: string | null;
   showGeometry: boolean;
   showSpans: boolean;
-  onSelectBlock: (id: string) => void;
+  onSelectBlock: (id: string, extend?: boolean) => void;
   onToggleGeometry: () => void;
 }) {
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
@@ -35,7 +35,7 @@ export function ImageDocumentViewer({ fileUrl, filename, blocks, selectedBlockId
           onError={() => { setFailedUrl(fileUrl); setLoadedUrl(null); }} />
         {loadedUrl === fileUrl && blocks.filter((block) => block.page_number === 1).map((block) => (
           <BlockRegion key={block.id} block={block} selected={block.id === selectedBlockId}
-            showGeometry={showGeometry} onSelect={() => onSelectBlock(block.id)} />
+            showGeometry={showGeometry} onSelect={(extend) => onSelectBlock(block.id, extend)} />
         ))}
         {loadedUrl === fileUrl && showSpans && <SpanRegions blocks={blocks.filter((block) => block.page_number === 1)}
           selectedBlockId={selectedBlockId} onSelectBlock={onSelectBlock} />}

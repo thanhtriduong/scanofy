@@ -17,7 +17,9 @@ from app.services.text_generation import configured, generate_summary, Generatio
 
 VERSION = "node-learning-v1"
 KINDS = {"translation", "multiple_choice", "essay", "explanation", "flashcards"}
-PROMPT_REVISIONS = {"essay": "grounded-v4", "explanation": "grounded-v4"}
+PROMPT_REVISIONS = {"essay": "grounded-v4", "explanation": "grounded-v5"}
+TASK_VERBS = {"multiple_choice": "tạo câu trắc nghiệm", "essay": "tạo câu tự luận",
+              "explanation": "giải thích", "flashcards": "tạo flashcard"}
 SOURCE_LIMIT_TEXT = {
     "scope_only": "Chỉ trả lời trong phạm vi đoạn nguồn đã trích.",
     "no_formula": "Nguồn chưa cung cấp công thức.",
@@ -73,7 +75,8 @@ def generate(settings, sources, request):
             "hoặc thang điểm khi nguồn chưa quy định."
         ),
         "explanation": (
-            "Giải thích nội dung mục bằng tiếng Việt trong đúng một item; prompt là chủ đề. "
+            "Giải thích nội dung mục bằng tiếng Việt trong đúng một item. prompt là tên chủ đề ngắn lấy từ nguồn "
+            "(ví dụ tên khái niệm hoặc tiêu đề mục), không chép lại chỉ dẫn này. "
             "source_explanation chỉ diễn giải các ý được nguồn xác nhận. formula_and_symbols chép đúng công thức có "
             "trong nguồn, chỉ giải nghĩa ký hiệu, đơn vị, bước tính và giả thiết được nguồn nói rõ. Nếu không có "
             "công thức, chỉ ghi nguồn không cung cấp công thức. Nếu công thức OCR mơ hồ, giữ nguyên chuỗi mơ hồ "
@@ -112,6 +115,10 @@ def generate(settings, sources, request):
             instructions=instructions, format_name="node_learning")
     except GenerationError as exc:
         raise GenerationError(str(exc).replace("tóm tắt", "AI")) from None
+    if request.kind == "explanation" and all(
+            " ".join(item.source_explanation.split()).casefold().rstrip(".") in {"nguồn chưa nêu", "nguồn không nêu"}
+            for item in draft.items):
+        raise ValueError("Nguồn của mục này không có nội dung để giải thích; chưa lưu. Hãy chọn mục có nhiều nội dung hơn.")
     if request.kind in PROMPT_REVISIONS:
         draft = flatten_grounded_draft(request.kind, draft)
     validate_items(request.kind, draft.items, request.item_count)

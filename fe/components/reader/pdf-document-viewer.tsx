@@ -28,7 +28,7 @@ type PdfDocumentViewerProps = {
   showGeometry: boolean;
   showSpans: boolean;
   onPageChange: (pageNumber: number) => void;
-  onSelectBlock: (blockId: string) => void;
+  onSelectBlock: (blockId: string, extend?: boolean) => void;
   onToggleGeometry: () => void;
 };
 
@@ -384,7 +384,7 @@ function PdfPage({
   selectedBlockId: string | null;
   showGeometry: boolean;
   showSpans: boolean;
-  onSelectBlock: (blockId: string) => void;
+  onSelectBlock: (blockId: string, extend?: boolean) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const renderTaskRef = useRef<RenderTask | null>(null);
@@ -471,7 +471,7 @@ function PdfPage({
           block={block}
           selected={block.id === selectedBlockId}
           showGeometry={showGeometry}
-          onSelect={() => onSelectBlock(block.id)}
+          onSelect={(extend) => onSelectBlock(block.id, extend)}
         />
       ))}
       {overlayNearViewport && showSpans && <SpanRegions blocks={blocks} selectedBlockId={selectedBlockId} onSelectBlock={onSelectBlock} />}

@@ -49,11 +49,11 @@ test("shell: Reader heading, compact navigation and original page colors", async
   await page.setViewportSize({ width: 1024, height: 900 });
   await page.goto("/documents/viewer-tree-ui");
   await expect(page.getByRole("heading", { level: 1, name: "Giáo trình cây.pdf", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Mở điều hướng workspace", exact: true })).toBeVisible();
-  await expect(page.locator(".app-sidebar")).not.toBeVisible();
-  await page.getByRole("button", { name: "Mở điều hướng workspace", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Chuyển sang giao diện tối", exact: true }).click();
-  await page.keyboard.press("Escape");
+  // The workspace replaces app navigation with one compact header: back to the library, panels, theme.
+  await expect(page.getByRole("link", { name: "Quay lại thư viện", exact: true })).toBeVisible();
+  await expect(page.locator(".app-sidebar")).toHaveCount(0);
+  await page.getByRole("button", { name: "Đổi giao diện sáng tối", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const paper = page.locator("[data-overlay-active]").first();
   await expect(paper).toBeVisible();
   expect(await paper.evaluate(e => getComputedStyle(e).backgroundColor)).toBe("rgb(255, 255, 255)");

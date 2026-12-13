@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scanofy · Sơ đồ từ cây và ghi chú trên Canvas (prototype)</title>
+<link rel="stylesheet" href="map.css?v=2">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-tree" viewBox="0 0 24 24"><path d="M21 12h-8"/><path d="M21 6H8"/><path d="M21 18h-8"/><path d="M3 6v4c0 1.1.9 2 2 2h3"/><path d="M3 10v6c0 1.1.9 2 2 2h3"/></symbol>
+    <symbol id="i-tidy" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></symbol>
+    <symbol id="i-source" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+    <symbol id="i-focus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></symbol>
+    <symbol id="i-ai" viewBox="0 0 24 24"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2Z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.3 17.7-1.4 1.4"/><path d="m19.1 4.9-1.4 1.4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></symbol>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker>
+  </defs>
+</svg>
+
+<a class="skip" href="#viewport">Bỏ qua tới Canvas</a>
+<header class="top">
+  <h1 id="doc-title"></h1>
+  <div class="switch" role="group" aria-label="Chế độ làm việc">
+    <button type="button" aria-pressed="false" disabled title="Không có trong bản mẫu này">Đọc</button>
+    <button type="button" aria-pressed="true">Canvas</button>
+  </div>
+  <span class="proto">Bản mẫu · không gọi API</span>
+  <button type="button" id="simulate" title="Giả lập việc sửa cây nội dung sau khi đã dựng sơ đồ">Mô phỏng: sửa cây</button>
+  <button type="button" id="reset">Đặt lại</button>
+  <button type="button" id="theme" class="icon" aria-label="Đổi giao diện sáng/tối"><svg class="ic"><use href="#i-moon"/></svg></button>
+</header>
+
+<div class="shell">
+  <nav class="outline" aria-label="Mục lục">
+    <h2>Cây nội dung</h2>
+    <ul id="tree" role="tree" aria-label="Cây nội dung"></ul>
+    <p class="hint">Bấm một mục để tìm nó trên Canvas.</p>
+  </nav>
+
+  <main class="board" id="board">
+    <div class="tools" role="toolbar" aria-label="Công cụ Canvas">
+      <div class="build">
+        <button type="button" id="build" class="primary"><svg class="ic"><use href="#i-tree"/></svg><span id="build-label">Dựng sơ đồ từ cây</span></button>
+        <button type="button" id="build-more" class="primary icon" aria-label="Tuỳ chọn dựng sơ đồ" aria-haspopup="dialog" aria-expanded="false"><svg class="ic"><use href="#i-down"/></svg></button>
+      </div>
+      <button type="button" id="tidy" disabled><svg class="ic"><use href="#i-tidy"/></svg>Sắp gọn</button>
+      <button type="button" id="add-note"><svg class="ic"><use href="#i-note"/></svg>Ghi chú</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button type="button" id="zoom-out" class="icon" aria-label="Thu nhỏ"><svg class="ic"><use href="#i-minus"/></svg></button>
+      <output id="zoom-level" aria-live="off">100%</output>
+      <button type="button" id="zoom-in" class="icon" aria-label="Phóng to"><svg class="ic"><use href="#i-plus"/></svg></button>
+      <button type="button" id="fit" class="icon" aria-label="Vừa khung" title="Vừa khung (Shift+1)"><svg class="ic"><use href="#i-fit"/></svg></button>
+    </div>
+
+    <div class="build-menu" id="build-menu" role="dialog" aria-label="Tuỳ chọn dựng sơ đồ" hidden>
+      <fieldset>
+        <legend>Độ sâu</legend>
+        <label><input type="radio" name="depth" value="1">Chương</label>
+        <label><input type="radio" name="depth" value="2" checked>Chương và mục</label>
+        <label><input type="radio" name="depth" value="3">Tất cả cấp</label>
+      </fieldset>
+      <label class="check"><input type="checkbox" id="opt-results">Đặt kèm kết quả AI đã lưu</label>
+      <p class="meta">Dựng lại giữ nguyên ghi chú, mũi tên và vị trí bạn đã kéo.</p>
+    </div>
+
+    <div class="banner" id="banner" role="status" hidden>
+      <span id="banner-text"></span>
+      <button type="button" id="banner-update"><svg class="ic"><use href="#i-refresh"/></svg>Cập nhật sơ đồ</button>
+      <button type="button" class="icon" id="banner-close" aria-label="Ẩn thông báo"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+
+    <div class="viewport" id="viewport" tabindex="0" role="region" aria-label="Vùng canvas" aria-describedby="board-help">
+      <div class="world" id="world">
+        <div class="frames" id="frames"></div>
+        <svg class="edges" id="edges" aria-hidden="true"><g id="edge-structure"></g><g id="edge-results"></g><g id="edge-user"></g><path id="edge-draft" class="edge-user draft" hidden/></svg>
+        <div class="objs" id="objs"></div>
+      </div>
+    </div>
+    <p id="board-help" class="sr-only">Nhấp đúp vào chỗ trống hoặc nhấn N để thêm ghi chú. Chọn một thẻ rồi nhấn C để nối tới thẻ khác, F để tập trung, Delete để xoá ghi chú hoặc mũi tên.</p>
+
+    <div class="empty" id="empty">
+      <svg class="ic big"><use href="#i-tree"/></svg>
+      <h2>Canvas đang trống</h2>
+      <p>Dựng sơ đồ từ cây nội dung để thấy cả tài liệu trên một màn hình, rồi ghi chú và nối các ý theo cách bạn hiểu.</p>
+      <button type="button" class="primary" id="empty-build"><svg class="ic"><use href="#i-tree"/></svg>Dựng sơ đồ từ cây</button>
+      <p class="meta">hoặc nhấp đúp vào chỗ trống để viết ghi chú đầu tiên</p>
+    </div>
+
+    <div class="objtools" id="objtools" role="toolbar" aria-label="Thao tác với thẻ đang chọn" hidden></div>
+    <div class="linkmenu" id="linkmenu" role="dialog" aria-label="Nối tới thẻ" hidden>
+      <input type="search" id="link-filter" placeholder="Tìm thẻ để nối…" aria-label="Tìm thẻ để nối" autocomplete="off">
+      <ul id="link-list" role="listbox" aria-label="Thẻ có thể nối"></ul>
+    </div>
+    <div class="focusbar" id="focusbar" role="status" hidden>
+      <span id="focus-text"></span>
+      <button type="button" id="focus-exit">Thoát tập trung <kbd>Esc</kbd></button>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-text"></span><button type="button" id="toast-action" hidden></button></div>
+  </main>
+
+  <aside class="dock" aria-label="Bảng AI">
+    <h2>AI theo phạm vi</h2>
+    <section class="dock-scope" aria-label="Phạm vi AI">
+      <p class="eyebrow">Phạm vi</p>
+      <p class="scope-title" id="scope-title">Chưa chọn mục</p>
+      <p class="meta" id="scope-meta">Chọn một thẻ mục trên Canvas.</p>
+      <div class="dock-tasks" aria-hidden="true"><span>Tóm tắt</span><span>Trắc nghiệm</span><span>Tự luận</span><span>Giải thích</span><span>Dịch</span><span>Flashcards</span></div>
+    </section>
+    <section class="keys" aria-label="Phím tắt">
+      <h3>Phím tắt trên Canvas</h3>
+      <dl>
+        <dt><kbd>N</kbd> / nhấp đúp</dt><dd>Ghi chú mới</dd>
+        <dt><kbd>C</kbd></dt><dd>Nối thẻ đang chọn tới…</dd>
+        <dt><kbd>F</kbd></dt><dd>Tập trung vào thẻ</dd>
+        <dt><kbd>Delete</kbd></dt><dd>Xoá ghi chú / mũi tên</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Hoàn tác</dd>
+        <dt>Mũi tên</dt><dd>Dời thẻ đang chọn</dd>
+      </dl>
+    </section>
+  </aside>
+</div>
+<script src="data.js"></script>
+<script src="map.js?v=2"></script>
+</body>
+</html>

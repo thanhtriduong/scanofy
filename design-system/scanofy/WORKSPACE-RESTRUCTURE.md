@@ -1,5 +1,36 @@
 # Workspace v2 — đưa công việc ra vùng trung tâm
 
+**12/12/2026 — prototype v3:** người dùng yêu cầu thiết kế lại cho dễ
+dùng, có kéo thả và sắp xếp panel hợp lý cho tác vụ AI. V3 gom Đọc, AI và Canvas
+vào một màn hình ba vùng: cây (kèm kết quả) bên trái, tài liệu hoặc Canvas ở giữa,
+bảng **AI theo phạm vi** cố định bên phải. Tạo một kết quả AI chỉ cần chọn rồi
+bấm, thay cho 5 bước như hiện tại. Kéo mục hoặc đoạn vào bảng AI để đổi phạm vi,
+kéo vào Canvas để đặt cạnh kết quả. Thao tác nào cũng có cách bấm thay thế.
+[README v3](prototype/workspace-v3/README.md) ·
+[Mở prototype](prototype/workspace-v3/index.html).
+
+**12/12/2026 — v3 đã triển khai vào `fe/`:** khung ba vùng nằm ở
+`fe/components/reader/document-reader.tsx` và `workspace.css`. Mỗi bên dùng một
+`<dialog>` (`workspace-panel.tsx`): cố định cạnh tài liệu khi đủ rộng (Mục lục từ
+1280px, Bảng AI từ 900px), hẹp hơn thì thành drawer có giữ focus và trả focus.
+Bên trái là `document-explorer.tsx` (cây có ô lọc, đoạn trên trang, bộ lọc hiển
+thị). Bên phải là `ai-dock.tsx` (phạm vi, đoạn đang chọn, 6 tác vụ, kết quả,
+nguồn gửi cho AI). Kéo được bốn kiểu: mục cây → Bảng AI (đổi phạm vi), mục cây →
+Canvas (đặt tối đa 8 đoạn của mục), kết quả → Canvas, đoạn → Bảng AI hoặc Canvas.
+Các panel cũ (inspector, node-chunk/summary/learning) đã bỏ.
+
+Khác prototype, do backend giữ nguyên:
+- Không có “Tạo bản mới” và nút hủy. Backend trả lại kết quả đã có khi cùng tập
+  nguồn, loại và tùy chọn, nên bấm tác vụ đã có kết quả sẽ mở bản đã lưu, không
+  gọi AI.
+- Thao tác nhanh trên đoạn (Giải thích, Dịch) chạy trên mục sâu nhất chứa đoạn đó.
+  AI chỉ làm việc theo mục.
+- Số kết quả AI cạnh mục cây chỉ hiện cho mục đã mở trong phiên.
+
+Kiểm chứng: `npx playwright test` 47/47 (thêm `tests/workspace.spec.ts`: kéo thả
+thật, drawer, giữ bản nháp, khổ hẹp/thấp, trạng thái lỗi), cùng `eslint`, `tsc`
+và `next build` sạch.
+
 **11/12/2026 — scope mới được duyệt:** đã tích hợp Canvas cho từng tài liệu theo
 prototype canvas: kết quả đã lưu ra vùng trung tâm, source companion, placements,
 camera và metadata restore. Tạo AI vẫn theo node trong Trình đọc; đây chưa phải

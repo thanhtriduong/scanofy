@@ -1,0 +1,109 @@
+{
+  "results": [
+    {
+      "name": "Three regions visible together: tree, document, AI dock",
+      "pass": true
+    },
+    {
+      "name": "Selecting a tree node changes scope and source highlight without calling AI",
+      "pass": true
+    },
+    {
+      "name": "One click on a task creates a cited result in the dock and under the node",
+      "pass": true
+    },
+    {
+      "name": "Same request reopens the saved result; \"Tạo bản mới\" makes version 2",
+      "pass": true
+    },
+    {
+      "name": "Cancel while generating saves nothing",
+      "pass": true
+    },
+    {
+      "name": "Quiz options follow the count option and answers reveal a cited verdict",
+      "pass": true
+    },
+    {
+      "name": "Citation opens the exact source block and keeps the result open",
+      "pass": true
+    },
+    {
+      "name": "Dragging a tree node onto the dock sets scope only",
+      "pass": true
+    },
+    {
+      "name": "Real mouse drag (dragstart → drop) from tree row to dock and to canvas",
+      "pass": true
+    },
+    {
+      "name": "Dragging a document block onto the dock scopes to that paragraph, with a widen option",
+      "pass": true
+    },
+    {
+      "name": "Selecting text shows the floating toolbar; Giải thích runs on that paragraph",
+      "pass": true
+    },
+    {
+      "name": "Canvas: generate there, drop result, provenance edge links it to its source",
+      "pass": true
+    },
+    {
+      "name": "Canvas cards move by pointer, persist after reload, and cite back to the document",
+      "pass": true
+    },
+    {
+      "name": "Removing a card can be undone",
+      "pass": true
+    },
+    {
+      "name": "Command palette: Ctrl K, filter, Enter runs, Escape restores focus",
+      "pass": true
+    },
+    {
+      "name": "Export downloads a file labelled as prototype",
+      "pass": true
+    },
+    {
+      "name": "Tablet 1024: tree is a drawer, dock stays; Escape restores focus",
+      "pass": true
+    },
+    {
+      "name": "Mobile 390: AI drawer runs a task; tree drawer closes on pick",
+      "pass": true
+    },
+    {
+      "name": "Light/dark at 320/390/768/1024/1440 and short height do not overflow",
+      "pass": true
+    },
+    {
+      "name": "Corrupt storage falls back safely; no JS errors; only same-origin GETs",
+      "pass": true
+    }
+  ],
+  "passed": 20,
+  "total": 20,
+  "jsErrors": [],
+  "network": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8768/prototype/workspace-v3/"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8768/prototype/workspace-v3/workspace.css"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8768/prototype/workspace-v3/data.js"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8768/prototype/workspace-v3/workspace.js"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8768/assets/Inter-variable.ttf"
+    }
+  ]
+}

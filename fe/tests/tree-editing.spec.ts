@@ -1,9 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
-import { openInspector } from "./reader-helpers";
+import { openOutline, pageBlocks } from "./reader-helpers";
 
 async function build(page: Page, id: string) {
   await page.goto(`/documents/${id}`);
-  await openInspector(page);
+  await openOutline(page);
   const panel = page.getByRole("region", { name: "Cây nội dung", exact: true });
   await panel.getByRole("button", { name: "Dựng cây nội dung", exact: true }).click();
   await expect(panel.getByRole("navigation", { name: "Cây nội dung", exact: true })).toBeVisible();
@@ -33,7 +33,7 @@ test("rename and reparent a branch persist, update depths, and keep each node's 
   await expect(nav.getByRole("button", { name: "Thu gọn Chương II. Vận dụng", exact: true })).toBeVisible();
   await nav.getByRole("button", { name: /Chương II. Vận dụng Trang 3–4/ }).click();
   await expect(page.locator(`[data-block-id="${id}-chapter2"]`)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("region", { name: "Nội dung trang 4", exact: true })).toBeVisible();
+  await pageBlocks(page, 4);
   const source = await (await page.request.get(`/api/backend/documents/${id}/preview`)).json();
   expect(source.blocks.find((b: { id: string }) => b.id === `${id}-section`).text).toBe("1.1 Khái niệm");
   await page.reload();
@@ -97,6 +97,7 @@ test("mobile edits remain until explicit rebuild replaces them after a source ch
   await expect(panel).toContainText("sẽ thay các tên mục và vị trí bạn đã chỉnh");
   const current = await (await page.request.get(`/api/backend/documents/${id}/tree`)).json();
   expect(current.has_manual_edits).toBe(true);
+  await openOutline(page);
   const request = page.waitForRequest(request => request.method() === "POST" && request.url().endsWith(`/documents/${id}/tree/build`));
   await panel.getByRole("button", { name: "Dựng lại từ nguồn mới", exact: true }).click();
   expect((await request).postDataJSON().discard_manual_edits).toBe(true);

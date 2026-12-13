@@ -11,7 +11,7 @@ from sqlalchemy import select
 from app.models.chunk import Chunk
 from app.schemas.node_chunks import ChunkMetadata, ChunkReference, NodeChunkRead, NodeChunkSetRead
 from app.schemas.normalized import Geometry
-from app.services.hierarchy import effective_text, node_source_blocks
+from app.services.hierarchy import effective_text, is_mark, node_source_blocks
 
 VERSION = "node-chunks-v1"
 
@@ -58,7 +58,7 @@ def chunk_parts(blocks, max_chars, group_ids=None):
             text, references = "", []
     for block in blocks:
         value = effective_text(block)
-        if not value.strip():
+        if not value.strip() or is_mark(block):
             continue
         group = group_ids.get(block.id) if group_ids else None
         if group != previous_group:
@@ -137,7 +137,7 @@ def chunk_context(preview, tree, node_id, max_chars):
     if node is None:
         raise KeyError(node_id)
     blocks = node_source_blocks(preview, tree.nodes, node_id)
-    included = sum(bool(effective_text(block).strip()) for block in blocks)
+    included = sum(bool(effective_text(block).strip()) and not is_mark(block) for block in blocks)
     key = json.dumps([VERSION, preview.document.id, node_id, tree.source_fingerprint, tree.tree_fingerprint, max_chars])
     return node, blocks, NodeChunkSetRead(document_id=preview.document.id, node_id=node_id,
         source_output_id=preview.parse_run_id, source_fingerprint=tree.source_fingerprint, tree_fingerprint=tree.tree_fingerprint,
@@ -156,7 +156,7 @@ def read_set(db, preview, tree, node_id, max_chars):
         if any(data.set_size != len(parsed) or data.ordinal != index for index, (data, _) in enumerate(parsed)):
             raise ValueError("Chunk snapshot is incomplete; preserve it for inspection.")
         source = {block.id:(block, effective_text(block), digest(effective_text(block))) for block in blocks}
-        coverage = {block.id:0 for block in blocks if effective_text(block).strip()}
+        coverage = {block.id:0 for block in blocks if effective_text(block).strip() and not is_mark(block)}
         positions = {block.id:index for index, block in enumerate(blocks)}
         previous_position = -1
         for data, row in parsed:

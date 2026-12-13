@@ -17,8 +17,8 @@ from app.schemas.node_learning import LearningBuildRequest, LearningRead, NodeLe
 from app.services.cpu_slots import try_task_lock
 from app.services.hierarchy import node_source_blocks, stored_nodes, tree_response, effective_text
 from app.services.node_chunks import digest
-from app.services.node_learning import KINDS, feature_id, feature_read, generate, read_features, save_feature
-from app.services.node_summary import sources_for
+from app.services.node_learning import KINDS, TASK_VERBS, feature_id, feature_read, generate, read_features, save_feature
+from app.services.node_summary import require_text, sources_for
 from app.services.text_generation import configured, GenerationError
 
 router = APIRouter(prefix="/documents", tags=["node learning"])
@@ -47,6 +47,8 @@ def build_learning(document_id: str, node_id: str, request: LearningBuildRequest
             old = db.get(GeneratedFeature, feature_id(chunks, settings, request))
             if old is not None:
                 return feature_read(db, old, tree)
+            if request.kind != "translation":  # Translating a short passage is still useful.
+                require_text(sources, settings.summary_min_source_chars, TASK_VERBS[request.kind])
             if not configured(settings):
                 raise HTTPException(503, "Chưa cấu hình dịch vụ AI ở backend.")
             db.rollback()

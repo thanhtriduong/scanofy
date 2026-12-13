@@ -1,9 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
-import { openInspector } from "./reader-helpers";
+import { openAiPanel, openOutline, pageBlocks } from "./reader-helpers";
 
 async function openTree(page: Page, id: string) {
   await page.goto(`/documents/${id}`);
-  await openInspector(page);
+  await openOutline(page);
   const panel = page.getByRole("region", { name: "Cây nội dung", exact: true });
   const build = panel.getByRole("button", { name: "Dựng cây nội dung", exact: true });
   await expect(build).toBeVisible();
@@ -26,6 +26,7 @@ test("tree build persists, branches collapse, and source navigation reveals filt
   await nav.getByRole("button", { name: "Thu gọn 1.1 Khái niệm", exact: true }).click();
   await expect(nav.getByRole("button", { name: /Nội dung mục khái niệm Trang 3/ })).toHaveCount(0);
 
+  await page.getByText("Hiển thị vùng nội dung", { exact: true }).click();
   await page.getByText(/Bộ lọc loại block ·/).click();
   const headingFilter = page.getByRole("group", { name: "Loại block hiển thị" }).getByRole("checkbox", { name: "Tiêu đề mục (3)", exact: true });
   await headingFilter.uncheck();
@@ -38,12 +39,16 @@ test("tree build persists, branches collapse, and source navigation reveals filt
     const scroll = document.querySelector('[data-pdf-scroll]')?.getBoundingClientRect();
     return scroll ? box.top < scroll.bottom && box.bottom > scroll.top : false;
   })).toBe(true);
-  await expect(page.getByRole("region", { name: "Nội dung trang 3", exact: true })).toBeVisible();
-  await expect(section).toHaveAttribute("aria-current", "location");
-  // Tree remains usable alongside the selected block editor.
-  await expect(page.getByRole("button", { name: "Đóng chi tiết block", exact: true })).toBeVisible();
+  await pageBlocks(page, 3);
+  await expect(section).toHaveAttribute("aria-current", "true");
+  // The chosen node becomes the AI scope; choosing it called no AI.
+  const ai = await openAiPanel(page);
+  await expect(ai.getByRole("region", { name: "Phạm vi AI", exact: true })).toContainText("1.1 Khái niệm");
   await nav.getByRole("button", { name: "Mở rộng 1.1 Khái niệm", exact: true }).click();
   await nav.getByRole("button", { name: /Đoạn chưa có tọa độ Trang 3/ }).click();
+  const selected = ai.getByRole("region", { name: "Đoạn đang chọn", exact: true });
+  await expect(selected).toContainText("Cần kiểm tra");
+  await selected.getByText(/^Đoạn đang chọn · Trang 3/).click();
   await expect(page.getByRole("region", { name: "Lý do cần kiểm tra", exact: true })).toContainText("Chưa có tọa độ");
   await expect(page.locator('[data-block-id="viewer-tree-ui-no-box"]')).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("hierarchy-reader.png"), fullPage: true });
@@ -74,6 +79,7 @@ test("another session's correction prevents stale navigation and offers an expli
   await expect(nav.getByRole("button", { name: /1.1 Khái niệm đã sửa Trang 3/ })).toBeVisible();
   // A correction made in this reader also hides stale nodes immediately.
   await nav.getByRole("button", { name: /1.1 Khái niệm đã sửa Trang 3/ }).click();
+  await (await openAiPanel(page)).getByText(/^Đoạn đang chọn · Trang 3/).click();
   await page.getByRole("button", { name: "Sửa nội dung và loại block", exact: true }).click();
   await page.getByRole("textbox", { name: "Nội dung đã sửa", exact: true }).fill("Nội dung đã đổi trong reader");
   await page.getByRole("combobox", { name: "Loại block", exact: true }).selectOption("paragraph");
@@ -86,7 +92,7 @@ test("mobile flat tree works and API failure can retry without losing the origin
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/documents/viewer-tree-flat/tree", route => route.fulfill({ status: 503, json: { detail: "Chưa kết nối được cây nội dung." } }));
   await page.goto("/documents/viewer-tree-flat");
-  await openInspector(page);
+  await openOutline(page);
   const panel = page.getByRole("region", { name: "Cây nội dung", exact: true });
   await expect(panel.getByRole("alert")).toContainText("Chưa kết nối");
   await expect(page.locator('img[alt="Bản gốc Nội dung ảnh.png"]')).toBeVisible();
@@ -102,7 +108,7 @@ test("mobile flat tree works and API failure can retry without losing the origin
     return box.top >= 64 && box.bottom <= window.innerHeight;
   })).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await openInspector(page);
+  await openOutline(page);
   await panel.scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("hierarchy-mobile.png"), fullPage: true });
 });
@@ -112,7 +118,7 @@ test("source change before build returns conflict, refreshes, and waits for anot
   let builds = 0;
   page.on("request", request => { if (request.method() === "POST" && request.url().endsWith(`/documents/${id}/tree/build`)) builds++; });
   await page.goto(`/documents/${id}`);
-  await openInspector(page);
+  await openOutline(page);
   const panel = page.getByRole("region", { name: "Cây nội dung", exact: true });
   const button = panel.getByRole("button", { name: "Dựng cây nội dung", exact: true });
   await expect(button).toBeVisible();

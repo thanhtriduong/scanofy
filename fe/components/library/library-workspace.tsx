@@ -2,13 +2,11 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { FileText, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { FileText, Plus, RefreshCw } from "lucide-react";
 import { AppSidebar } from "@/components/shell/app-sidebar";
 import { UploadPanel } from "@/components/library/upload-panel";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { DocumentCard } from "@/components/library/document-card";
 import { deleteDocument, listDocuments, uploadDocument } from "@/lib/api";
-import { formatDocumentDate } from "@/lib/document-ui";
 import type { DocumentRecord } from "@/types/documents";
 import { defaultProcessingOptions } from "@/components/library/processing-options-fields";
 
@@ -82,18 +80,11 @@ export function LibraryWorkspace() {
             <label className="text-xs text-muted-foreground">Trạng thái<select value={filter} onChange={(event) => setFilter(event.target.value)} className="mt-2 block h-10 rounded-full border bg-background px-4 text-sm text-foreground"><option value="all">Tất cả</option><option value="ready">Đã phân tích</option><option value="pending">Chờ phân tích</option><option value="failed">Phân tích lỗi</option></select></label>
             <button type="button" aria-label="Làm mới thư viện" onClick={() => void refresh()} className="scanofy-control grid h-10 w-10 place-items-center border hover:bg-surface"><RefreshCw className="h-4 w-4" /></button>
           </div>
-          <div className="overflow-hidden rounded-lg border">
-            {loading ? <p role="status" className="p-8 text-sm text-muted-foreground">Đang tải thư viện…</p> : visible.length === 0 ? <div className="p-12 text-center"><FileText className="mx-auto h-6 w-6 text-muted-foreground" /><p className="mt-3 text-sm">{documents.length ? "Không có tài liệu phù hợp." : "Thêm tài liệu đầu tiên để bắt đầu đọc."}</p></div> : visible.map((doc) => (
-              <div key={doc.id} className="flex items-center gap-3 border-b px-5 py-4 last:border-b-0 hover:bg-surface">
-              <Link href={`/documents/${doc.id}`} className="flex min-w-0 flex-1 flex-wrap items-center gap-4">
-                <FileText className="h-5 w-5 shrink-0 text-muted-foreground" />
-                <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{doc.filename}</p><p className="mt-1 text-xs text-muted-foreground">{formatDocumentDate(doc.updated_at)} · {doc.file_type.toUpperCase()}</p></div>
-                <StatusBadge status={doc.status} /><span className="text-sm text-primary">Mở tài liệu</span>
-              </Link>
-              <button type="button" aria-label={`Xóa ${doc.filename}`} disabled={deletingId !== null || ["uploaded", "queued", "processing", "normalizing"].includes(doc.status)} onClick={() => void removeDocument(doc)} className="scanofy-control grid h-10 w-10 shrink-0 place-items-center text-muted-foreground hover:bg-danger-soft hover:text-danger disabled:cursor-not-allowed disabled:opacity-40"><Trash2 className={`h-4 w-4 ${deletingId === doc.id ? "animate-pulse" : ""}`} aria-hidden="true" /></button>
-              </div>
-            ))}
-          </div>
+          {loading ? <p role="status" className="rounded-lg border p-8 text-sm text-muted-foreground">Đang tải thư viện…</p>
+            : visible.length === 0 ? <div className="rounded-lg border p-12 text-center"><FileText className="mx-auto h-6 w-6 text-muted-foreground" /><p className="mt-3 text-sm">{documents.length ? "Không có tài liệu phù hợp." : "Thêm tài liệu đầu tiên để bắt đầu đọc."}</p></div>
+            : <ul aria-label="Tài liệu" className="library-grid">
+                {visible.map((doc) => <DocumentCard key={doc.id} doc={doc} deleting={deletingId === doc.id} disabled={deletingId !== null} onDelete={(item) => void removeDocument(item)} />)}
+              </ul>}
         </div>
       </main>
     </div>
