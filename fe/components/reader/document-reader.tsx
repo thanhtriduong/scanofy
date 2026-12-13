@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState, useEffect } from "react";
-import { AlertCircle, ArrowLeft, BookOpen, ExternalLink, LayoutDashboard, Lightbulb, Languages, ListTree, LoaderCircle, Moon, PanelLeft, PanelRight } from "lucide-react";
+import { AlertCircle, ArrowLeft, BookOpen, ExternalLink, LayoutDashboard, ListTree, LoaderCircle, Moon, PanelLeft, PanelRight } from "lucide-react";
 
 import { DocumentExplorer } from "@/components/reader/document-explorer";
 import { ProcessingTools } from "@/components/reader/processing-tools";
@@ -17,7 +17,10 @@ import { CanvasPlacementContext, type CanvasResult } from "./canvas-result-actio
 import { blockVersion, previewVersion } from "./canvas-model";
 import { WorkspacePanel, type PanelHandle } from "./workspace-panel";
 import { AiDock, type TaskRequest } from "./ai-dock";
-import { resultKey, type TaskKind } from "./ai-results";
+import type { CanvasRef } from "./canvas-model";
+import type { TaskKind } from "./ai-results";
+import { resultKey } from "./ai-results";
+import { BlockAi } from "./block-ai";
 import "./reader-workspace.css";
 import "./workspace.css";
 import { documentStatusLabel } from "@/lib/document-ui";
@@ -54,6 +57,8 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
   const [preview, setPreview] = useState<DocumentPreviewResponse | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  // Shift+click additions, valid only while their first block stays selected.
+  const [extra, setExtra] = useState<{ primary: string | null; ids: string[] }>({ primary: null, ids: [] });
   const [showGeometry, setShowGeometry] = useState(true);
   const [showSpans, setShowSpans] = useState(false);
   const [hiddenTypes, setHiddenTypes] = useState<Set<string>>(new Set());
@@ -65,7 +70,7 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
   const [scopeNodeId, setScopeNodeId] = useState<string | null>(null);
   const [resultCounts, setResultCounts] = useState<Record<string, number>>({});
   const [request, setRequest] = useState<TaskRequest | null>(null);
-  const [directSelection, setDirectSelection] = useState(false);
+  const [canvasTask, setCanvasTask] = useState<TaskRequest | null>(null);
   const [notice, setNotice] = useState("");
   const [leftOpen, setLeftOpen] = useState(false);
   const [rightOpen, setRightOpen] = useState(false);
@@ -142,6 +147,18 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
     block_type: block.corrected_block_type ?? block.block_type,
   }));
   const selectedBlock = displayBlocks.find((block) => block.id === selectedBlockId) ?? null;
+  const extraIds = extra.primary === selectedBlockId ? extra.ids : [];
+  const selection = selectedBlockId ? displayBlocks.filter((block) => block.id === selectedBlockId || extraIds.includes(block.id)) : [];
+
+  function selectBlock(id: string, extend = false) {
+    if (extend && selectedBlockId && id !== selectedBlockId) {
+      const ids = extraIds.includes(id) ? extraIds.filter((item) => item !== id) : extraIds.length < 11 ? [...extraIds, id] : extraIds;
+      if (ids === extraIds) setNotice("Chọn tối đa 12 đoạn một lần.");
+      setExtra({ primary: selectedBlockId, ids });
+      return;
+    }
+    setSelectedBlockId(id);
+  }
 
   async function saveCorrection(block: DocumentPreviewBlock, text: string | null, type: string | null) {
     if (!block.source_fingerprint) throw new Error("Kết quả cũ chưa hỗ trợ sửa. Hãy tải lại tài liệu.");
@@ -216,6 +233,23 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
     setResultCounts((counts) => counts[nodeId] === results.length ? counts : { ...counts, [nodeId]: results.length });
   }, []);
   const onRequestHandled = useCallback(() => setRequest(null), []);
+  // A task started from a section card on the canvas: the AI panel runs it, the result lands beside the card.
+  function runFromCanvas(nodeId: string, kind: TaskKind) {
+    if (canvasTask) return;
+    const task = { nodeId, kind, id: Date.now(), toCanvas: true };
+    setScopeNodeId(nodeId); setCanvasTask(task); setRequest(task);
+  }
+  function taskDone(origin: TaskRequest, result: CanvasResult | null, reason?: string) {
+    if (!origin.toCanvas) return;
+    setCanvasTask((task) => task?.id === origin.id ? null : task);
+    if (result) canvas.current?.placeBeside(result, origin.nodeId);
+    else if (reason) canvas.current?.notify(reason);
+  }
+  function pickOnCanvas(ref: CanvasRef) {
+    const id = ref.kind === "node" ? ref.id : ref.kind === "summary" || ref.kind === "learning" ? ref.nodeId : ref.kind === "block" ? nodeForBlock(tree, ref.id)?.id : undefined;
+    if (id && tree?.nodes.some((node) => node.id === id)) setScopeNodeId(id);
+  }
+  const clearSelection = useCallback(() => setSelectedBlockId(null), []);
 
   async function revealNode(nodeId: string, blockId?: string) {
     if (!tree) throw new Error("Cây nội dung chưa sẵn sàng.");
@@ -241,10 +275,9 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
     if (sources.length > 8) requestAnimationFrame(() => canvas.current?.notify(`Đã đặt 8/${sources.length} đoạn đầu của mục. Kéo thêm đoạn từ Mục lục nếu cần.`));
   }
 
-  function quickTask(kind: TaskKind) {
+  function openSection() {
     if (!blockNode) return;
     setScopeNodeId(blockNode.id);
-    setRequest({ nodeId: blockNode.id, kind, id: Date.now() });
     dock.current?.open();
   }
 
@@ -296,10 +329,10 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
       <div className="ws-body">
         <WorkspacePanel ref={explorer} side="left" label="Mục lục" title={<><ListTree size={16} aria-hidden="true" />Mục lục</>} dockFrom={1280} onOpenChange={setLeftOpen}>
           {ready ? <DocumentExplorer preview={preview} onRefreshPreview={refreshPreview}
-            onNavigateTree={(detail, blockId) => { navigateToTreeSource(detail, blockId); setDirectSelection(false); setScopeNodeId(detail.node.id); explorer.current?.closeDrawer(); }}
+            onNavigateTree={(detail, blockId) => { navigateToTreeSource(detail, blockId); setScopeNodeId(detail.node.id); explorer.current?.closeDrawer(); }}
             onTree={onTree} scopeNodeId={scopeNodeId} resultCounts={resultCounts}
             pageNumber={pageNumber} blocks={visibleBlocks} selectedBlock={selectedBlock} sourceEngine={preview.source_engine}
-            onNavigate={(block) => { navigateToBlock(block); setDirectSelection(true); setWorkspaceView("reader"); explorer.current?.closeDrawer(); }} />
+            onNavigate={(block) => { navigateToBlock(block); setWorkspaceView("reader"); explorer.current?.closeDrawer(); }} />
             : <p className="ws-muted p-4">Mục lục xuất hiện khi phân tích hoàn tất.</p>}
           {ready && <details className="ws-display-options"><summary>Hiển thị vùng nội dung</summary>
             <OverlayControls blocks={displayBlocks} hiddenTypes={hiddenTypes} showSpans={showSpans} onHiddenTypesChange={changeHiddenTypes} onShowSpansChange={setShowSpans} />
@@ -316,18 +349,15 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
           {ready && <DocumentCanvas key={previewVersion(preview)} ref={canvas} preview={preview} snapshot={previewVersion(preview)} active={canvasView}
             resolveResult={(key) => knownResults.current.get(key)}
             resolveNode={(nodeId) => sectionBlocks(tree, nodeId).slice(0, 8)}
+            scopeNodeId={scopeNodeId} aiBusy={canvasTask} onPick={pickOnCanvas} onAiTask={runFromCanvas}
             onSource={(detail, blockId) => { navigateToTreeSource(detail, blockId); setWorkspaceView("reader"); }}
             onBlockSource={block => { setHiddenTypes(types => { const next=new Set(types); next.delete(block.corrected_block_type ?? block.block_type); return next; }); setShowGeometry(true); navigateToBlock(block); setWorkspaceView("reader"); }} />}
           <div className="ws-reader" hidden={canvasView}>
-            {ready && selectedBlock && <div className="ws-selection-bar" draggable
-              onDragStart={event => { const original=preview.blocks.find(b=>b.id===selectedBlock.id)!; event.dataTransfer.setData("application/x-scanofy-block", original.id); event.dataTransfer.setData("application/x-scanofy-canvas", JSON.stringify({ kind: "block", id: original.id, version: blockVersion(original) })); event.dataTransfer.effectAllowed = "copy"; }}>
-              <span className="ws-selection-label">Đoạn đang chọn · Trang {selectedBlock.page_number}</span>
-              {blockNode && <>
-                <button type="button" onClick={() => quickTask("explanation")}><Lightbulb size={15} aria-hidden="true" />Giải thích</button>
-                <button type="button" onClick={() => quickTask("translation")}><Languages size={15} aria-hidden="true" />Dịch</button>
-              </>}
-              <button type="button" onClick={() => placeBlocks([selectedBlock.id])}><LayoutDashboard size={15} aria-hidden="true" />Lên Canvas</button>
-            </div>}
+            {ready && <BlockAi documentId={documentId} version={previewVersion(preview)} blocks={displayBlocks} selection={selection}
+              onSelectBlock={(block) => setSelectedBlockId(block.id)} onClear={clearSelection}
+              onSource={(blockId) => { const block = displayBlocks.find((item) => item.id === blockId); if (block) navigateToBlock(block); }}
+              onPlace={placeBlocks} onSection={blockNode ? openSection : null}
+              onDragStart={event => { if (!selectedBlock) return; const original=preview.blocks.find(b=>b.id===selectedBlock.id)!; event.dataTransfer.setData("application/x-scanofy-block", original.id); event.dataTransfer.setData("application/x-scanofy-canvas", JSON.stringify({ kind: "block", id: original.id, version: blockVersion(original) })); event.dataTransfer.effectAllowed = "copy"; }} />}
             {notice && <p role="status" className="ws-center-notice">{notice}<button type="button" onClick={() => setNotice("")} aria-label="Ẩn thông báo">×</button></p>}
 
             {isPdf ? (
@@ -342,7 +372,7 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
                 showGeometry={showGeometry}
                 showSpans={showSpans}
                 onPageChange={changePage}
-                onSelectBlock={(id) => { setSelectedBlockId(id); setDirectSelection(true); }}
+                onSelectBlock={selectBlock}
                 onToggleGeometry={() => setShowGeometry((current) => !current)}
               />
             ) : preview.document.file_type === "docx" ? (
@@ -352,20 +382,20 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
                 blocks={visibleBlocks}
                 selectedBlockId={selectedBlockId} showGeometry={showGeometry}
                 showSpans={showSpans}
-                onSelectBlock={(id) => { setSelectedBlockId(id); setDirectSelection(true); }}
+                onSelectBlock={selectBlock}
                 onToggleGeometry={() => setShowGeometry((current) => !current)} /></div>
             )}
           </div>
         </main>
 
         <WorkspacePanel ref={dock} side="right" label="Bảng AI" title="AI theo phạm vi" dockFrom={900} onOpenChange={setRightOpen}>
-          {ready ? <AiDock selectedOpen={directSelection} tree={tree} node={scopeNode} sourceCount={scopeNode ? sectionBlocks(tree, scopeNode.id).length : 0} selectedBlock={selectedBlock} blockNode={blockNode} sourceEngine={preview.source_engine}
+          {ready ? <AiDock tree={tree} node={scopeNode} sourceCount={scopeNode ? sectionBlocks(tree, scopeNode.id).length : 0} selectedBlock={selectedBlock} blockNode={blockNode} sourceEngine={preview.source_engine}
             onSaveCorrection={saveCorrection} onClearSelection={() => setSelectedBlockId(null)}
             onChooseNode={(nodeId) => { setScopeNodeId(nodeId); dock.current?.open(); }}
-            onDropBlock={(blockId) => { const block = displayBlocks.find((item) => item.id === blockId); if (!block) return; navigateToBlock(block); setDirectSelection(true); const owner = nodeForBlock(tree, blockId); if (owner) setScopeNodeId(owner.id); }}
+            onDropBlock={(blockId) => { const block = displayBlocks.find((item) => item.id === blockId); if (!block) return; navigateToBlock(block); const owner = nodeForBlock(tree, blockId); if (owner) setScopeNodeId(owner.id); }}
             onRevealSource={revealNode} onPlaceNode={(node) => placeBlocks(sectionBlocks(tree, node.id))}
             onOpenExplorer={() => explorer.current?.open()} onReloadTree={refreshPreview}
-            onResults={onResults} request={request} onRequestHandled={onRequestHandled} />
+            onResults={onResults} request={request} onRequestHandled={onRequestHandled} onTaskDone={taskDone} />
           : <section className="ws-status" aria-live="polite" aria-label="Trạng thái phân tích">
             <h3>{preview.document.status === "failed" ? "Phân tích chưa thành công" : preview.document.status === "awaiting_ocr" ? "Đang chờ nhận dạng nội dung" : "Đang chuẩn bị cấu trúc tài liệu"}</h3>
             <p>File gốc đã được lưu. Bạn có thể đọc ngay; mục lục và AI sẽ xuất hiện khi phân tích hoàn tất.</p>

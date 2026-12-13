@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { BookOpen, GripVertical, ListTree } from "lucide-react";
 
 import "./reader-workspace.css";
@@ -25,16 +25,27 @@ type Props = {
   onNavigate: (block: DocumentPreviewBlock) => void;
 };
 
+const PAGE_BLOCKS_KEY = "scanofy.workspace.pageBlocksOpen";
+
+const listeners = new Set<() => void>();
+function subscribeListPreference(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }
+function readListPreference() { return window.localStorage.getItem(PAGE_BLOCKS_KEY); }
+function saveListPreference(open: boolean) { window.localStorage.setItem(PAGE_BLOCKS_KEY, open ? "1" : "0"); listeners.forEach(listener => listener()); }
+
 /** Left column: the document's structure. Picking here sets the AI scope; it never calls AI. */
 export function DocumentExplorer({ preview, onRefreshPreview, onNavigateTree, onTree, scopeNodeId, resultCounts, pageNumber, blocks, selectedBlock, sourceEngine, onNavigate }: Props) {
   const outline = useMemo(() => blocks.filter((block) => ["doc_title", "paragraph_title", "title", "heading"].includes(block.block_type)), [blocks]);
   const original = useMemo(() => new Map(preview.blocks.map((block) => [block.id, block])), [preview.blocks]);
   const pageBlocks = blocks.filter((block) => block.page_number === pageNumber)
     .sort((a, b) => (a.reading_order ?? Number.MAX_SAFE_INTEGER) - (b.reading_order ?? Number.MAX_SAFE_INTEGER));
+  // The page itself shows these blocks; once the tree exists it is the navigation, so the list starts folded.
+  const saved = useSyncExternalStore(subscribeListPreference, readListPreference, () => null);
+  const listOpen = saved === null ? null : saved === "1";
   return <DocumentTreePanel preview={preview} selectedBlockId={selectedBlock?.id ?? null} onNavigate={onNavigateTree}
     onRefreshPreview={onRefreshPreview} onTree={onTree} scopeNodeId={scopeNodeId} resultCounts={resultCounts}>
     {(treeReady) => <>
-      <details className="ws-page-blocks" open>
+      <details className="ws-page-blocks" open={listOpen ?? !treeReady}
+        onToggle={event => { const open = event.currentTarget.open; if (open !== (listOpen ?? !treeReady)) saveListPreference(open); }}>
         <summary>Đoạn trên trang {pageNumber} · {pageBlocks.length}</summary>
         <section aria-label={`Nội dung trang ${pageNumber}`} className="reader-page-blocks space-y-1">
           {pageBlocks.map((block) => {

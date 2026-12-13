@@ -42,12 +42,16 @@ def generate_summary(settings, sources, *, draft_type=SummaryDraft, instructions
         "text": {"format": {"type": "json_schema", "name": format_name, "strict": True,
                             "schema": draft_type.model_json_schema()}},
     }
+    if settings.summary_reasoning_effort:
+        payload["reasoning"] = {"effort": settings.summary_reasoning_effort}
     body_json = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     if len(body_json) > 512000:
         raise GenerationError("Nội dung gửi API quá lớn. Hãy chọn mục con nhỏ hơn.")
     try:
         deadline = time.monotonic() + settings.summary_timeout_seconds
-        with httpx.Client(timeout=settings.summary_timeout_seconds, follow_redirects=False) as client:
+        # Binding an IPv4 local address makes the client connect over IPv4 only.
+        network = {"transport": httpx.HTTPTransport(local_address="0.0.0.0")} if settings.summary_ipv4_only else {}
+        with httpx.Client(timeout=settings.summary_timeout_seconds, follow_redirects=False, **network) as client:
             with client.stream("POST", settings.summary_base_url.rstrip("/")+"/responses",
                     headers={"Authorization":"Bearer "+settings.summary_credential.get_secret_value(), "Content-Type":"application/json"}, content=body_json) as response:
                 if response.status_code != 200:
@@ -55,7 +59,15 @@ def generate_summary(settings, sources, *, draft_type=SummaryDraft, instructions
                         raise GenerationError("API tóm tắt đang giới hạn tần suất hoặc hạn mức (HTTP 429). Kiểm tra hạn mức API rồi thử lại sau.")
                     if response.status_code in {401, 403}:
                         raise GenerationError("API tóm tắt từ chối khóa hoặc quyền truy cập. Kiểm tra khóa và quyền dùng model.")
-                    raise GenerationError("API tóm tắt chưa trả kết quả. Kiểm tra cấu hình hoặc hạn mức rồi thử lại.")
+                    # Name the provider's status and error code (never its body) so failures can be diagnosed.
+                    code = ""
+                    try:
+                        error = json.loads(response.read()).get("error") or {}
+                        code = str(error.get("code") or error.get("type") or "")[:60]
+                    except Exception:
+                        pass
+                    raise GenerationError(f"API tóm tắt chưa trả kết quả (HTTP {response.status_code}{', ' + code if code else ''}). "
+                                          "Kiểm tra cấu hình hoặc hạn mức rồi thử lại.")
                 body = bytearray()
                 for part in response.iter_bytes():
                     body.extend(part)

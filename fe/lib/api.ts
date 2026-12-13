@@ -15,6 +15,9 @@ import type {
   NodeLearning,
   LearningKind,
   LearningFeature,
+  SelectionKind,
+  SelectionResult,
+  SelectionResults,
 } from "@/types/documents";
 
 const API_BASE_URL = "/api/backend";
@@ -212,4 +215,16 @@ export function exportLearning(feature: LearningFeature, format: "markdown" | "j
 
 export function exportSummary(summary: NodeSummary, format: "markdown" | "json") {
   return downloadExport(`/documents/${summary.document_id}/summaries/${encodeURIComponent(summary.id)}/export?format=${format}`, format);
+}
+
+export function listSelectionResults(documentId: string, signal?: AbortSignal): Promise<SelectionResults> {
+  return request<SelectionResults>(`/documents/${documentId}/selection-ai`, { signal });
+}
+
+/** Reopens a saved result for free; otherwise one paid call on exactly these blocks. */
+export function buildSelectionResult(documentId: string, sourceFingerprint: string, blockIds: string[], kind: SelectionKind, targetLanguage: "en" | "vi" = "en"): Promise<SelectionResult> {
+  return request<SelectionResult>(`/documents/${documentId}/selection-ai/build`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ block_ids: blockIds, kind, target_language: targetLanguage, expected_source_fingerprint: sourceFingerprint }),
+  });
 }

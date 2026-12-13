@@ -26,9 +26,11 @@ class PaddleOCRAdapter(OCRAdapter):
         run_dir = root / str(uuid4())
         run_dir.mkdir(parents=True)
         command = [sys.executable, "-m", "app.commands.paddle_worker", "--input", str(file_path.resolve()),
-                   "--output", str(run_dir), "--lang", settings.paddleocr_lang,
+                   "--output", str(run_dir), "--lang", settings.paddleocr_lang, "--ocr-version", settings.paddleocr_ocr_version,
                    "--dpi", str(settings.paddleocr_render_dpi), "--max-pages", str(settings.paddleocr_max_pages),
                    "--max-pixels", str(settings.paddleocr_max_pixels)]
+        if settings.paddleocr_det_model:
+            command += ["--det-model", settings.paddleocr_det_model]
         if settings.paddleocr_deskew_enabled:
             command.append("--deskew")
         env = os.environ.copy()

@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Clipboard, FileSearch, X } from "lucide-react";
+import { Check, Clipboard } from "lucide-react";
 
 import { BlockEditor, type SaveCorrection } from "@/components/reader/block-editor";
-import { formatBlockType } from "@/components/reader/block-types";
 import { hasGeometry } from "@/components/reader/block-region";
 import type { DocumentPreviewBlock } from "@/types/documents";
 
@@ -12,12 +11,10 @@ export function SelectedBlockPanel({
   onSaveCorrection,
   block,
   sourceEngine,
-  onClose,
 }: {
   block: DocumentPreviewBlock;
   onSaveCorrection: SaveCorrection;
   sourceEngine: string | null;
-  onClose: () => void;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -35,29 +32,9 @@ export function SelectedBlockPanel({
 
   return (
     <div className="selected-source flex flex-col">
-      <div className="flex items-start justify-between gap-3 border-b border-border p-4">
-        <div>
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <FileSearch className="h-4 w-4 text-primary" aria-hidden="true" />
-            Nguồn đang chọn
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Trang {block.page_number} · {formatBlockType(block.block_type)}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Đóng chi tiết block"
-          className="grid h-8 w-8 place-items-center scanofy-control text-muted-foreground hover:bg-surface hover:text-foreground"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
-
-      <div className="p-4">
+      <div className="px-3 pb-3">
         <div className="source-excerpt border-l-2 border-primary pl-4">
-          <p className="whitespace-pre-wrap break-words text-base leading-7 text-foreground">
+          <p className="whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
             {block.text || "Block này không chứa nội dung chữ."}
           </p>
         </div>

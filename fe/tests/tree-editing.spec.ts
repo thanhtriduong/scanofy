@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { openOutline } from "./reader-helpers";
+import { openOutline, pageBlocks } from "./reader-helpers";
 
 async function build(page: Page, id: string) {
   await page.goto(`/documents/${id}`);
@@ -33,7 +33,7 @@ test("rename and reparent a branch persist, update depths, and keep each node's 
   await expect(nav.getByRole("button", { name: "Thu gọn Chương II. Vận dụng", exact: true })).toBeVisible();
   await nav.getByRole("button", { name: /Chương II. Vận dụng Trang 3–4/ }).click();
   await expect(page.locator(`[data-block-id="${id}-chapter2"]`)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("region", { name: "Nội dung trang 4", exact: true })).toBeVisible();
+  await pageBlocks(page, 4);
   const source = await (await page.request.get(`/api/backend/documents/${id}/preview`)).json();
   expect(source.blocks.find((b: { id: string }) => b.id === `${id}-section`).text).toBe("1.1 Khái niệm");
   await page.reload();

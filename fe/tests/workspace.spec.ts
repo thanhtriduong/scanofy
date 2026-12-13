@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { chooseNode, openAiPanel, openOutline } from "./reader-helpers";
+import { chooseNode, openAiPanel, openOutline, pageBlocks } from "./reader-helpers";
 
 const ROOT = /Giáo trình cây.pdf Trang/;
 
@@ -31,7 +31,7 @@ test("desktop shows outline, document and AI together; choosing or dragging only
   await page.screenshot({ path: testInfo.outputPath("workspace-desktop.png"), animations: "disabled" });
 });
 
-test("drag an outline section and a saved result onto the canvas; selected paragraph runs Giải thích on its section", async ({ page }) => {
+test("drag an outline section and a saved result onto the canvas; selected paragraph explains itself in a popover", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/documents/viewer-workspace-drag");
   const ai = await chooseNode(page, ROOT);
@@ -55,10 +55,22 @@ test("drag an outline section and a saved result onto the canvas; selected parag
   await nav.getByRole("button", { name: /Nội dung mục khái niệm Trang 3/ }).click();
   const bar = page.locator(".ws-selection-bar");
   await expect(bar).toContainText("Đoạn đang chọn · Trang 3");
+  // The result opens beside the source on exactly that paragraph; reopening it makes no second call.
+  let builds = 0;
+  page.on("request", r => { if (r.url().includes("/selection-ai/build")) builds++; });
   await bar.getByRole("button", { name: "Giải thích", exact: true }).click();
+  const popover = page.getByRole("region", { name: "Kết quả Giải thích", exact: true });
+  await expect(popover).toContainText("Giải thích và đáp án dựa trên nội dung nguồn.");
+  await expect(popover.getByRole("status")).toContainText("Đã lưu kết quả");
+  await popover.getByRole("button", { name: /^Xem nguồn trang 3/ }).first().click();
+  await page.keyboard.press("Escape");
+  await expect(popover).toBeHidden();
+  await bar.getByRole("button", { name: /^Giải thích/ }).click();
+  await expect(popover.getByRole("status")).toContainText("mở lại không tốn phí");
+  expect(builds).toBe(1);
+  // "AI cho cả mục" still hands the section to the dock for the longer tasks.
+  await bar.getByRole("button", { name: "AI cho cả mục", exact: true }).click();
   await expect(ai.getByRole("region", { name: "Phạm vi AI", exact: true })).toContainText("Nội dung mục khái niệm");
-  await expect(tasks.getByRole("status")).toContainText("Đã tạo giải thích");
-  await expect(results).toContainText("Giải thích và đáp án dựa trên nội dung nguồn.");
 });
 
 test("tablet keeps AI docked and the outline as a drawer; mobile uses two drawers that trap and restore focus", async ({ page }) => {
@@ -88,7 +100,7 @@ test("tablet keeps AI docked and the outline as a drawer; mobile uses two drawer
   await expect(ai).toBeHidden();
   await expect(aiToggle).toBeFocused();
   await openOutline(page);
-  await page.getByRole("region", { name: "Nội dung trang 1", exact: true }).getByRole("button", { name: /Chương I. Cơ sở/ }).click();
+  await (await pageBlocks(page, 1)).getByRole("button", { name: /Chương I. Cơ sở/ }).click();
   await expect(outline).toBeHidden();
   const block = page.locator('[data-block-id="viewer-tree-ui-chapter"]');
   await expect(block).toHaveAttribute("aria-pressed", "true");

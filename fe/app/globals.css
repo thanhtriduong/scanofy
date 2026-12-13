@@ -115,3 +115,27 @@ html { scroll-padding-top: 96px; }
 
 /* Fields use the foundation shape even while legacy utility classes migrate. */
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select { border-color: var(--border-strong); border-radius: var(--radius-control); }
+
+/* Library: one card per document, first page as the cover. */
+.library-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(224px, 1fr)); }
+.library-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-surface); background: var(--surface-raised); transition: border-color .15s, box-shadow .15s; }
+.library-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-document); }
+.library-card:focus-within:has(.library-card-link:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.library-card-link { outline: none; }
+.library-card-link::after { content: ""; position: absolute; inset: 0; }
+.library-card-preview { position: relative; height: 152px; overflow: hidden; border-bottom: 1px solid var(--border); background: var(--surface); display: flex; justify-content: center; padding-top: 16px; }
+.library-card-preview img { width: 72%; height: auto; align-self: flex-start; background: #fff; box-shadow: var(--shadow-document); border-radius: 2px; transition: transform .2s ease; }
+.library-card:hover .library-card-preview img { transform: translateY(-3px); }
+.library-card-placeholder { align-self: center; margin-top: -16px; display: grid; justify-items: center; gap: 6px; color: var(--muted-foreground); font-size: 11px; font-weight: 500; letter-spacing: .04em; }
+.library-card-placeholder[data-loading] { animation: library-pulse 1.4s ease-in-out infinite; }
+@keyframes library-pulse { 50% { opacity: .45; } }
+.library-card-delete { position: absolute; top: 8px; right: 8px; z-index: 1; }
+@media (hover: hover) {
+  .library-card-delete { opacity: 0; transition: opacity .15s; }
+  .library-card:hover .library-card-delete, .library-card-delete:focus-visible { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .library-card, .library-card-preview img { transition: none; }
+  .library-card:hover .library-card-preview img { transform: none; }
+  .library-card-placeholder[data-loading] { animation: none; }
+}

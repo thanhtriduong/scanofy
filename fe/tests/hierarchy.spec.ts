@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { openAiPanel, openOutline } from "./reader-helpers";
+import { openAiPanel, openOutline, pageBlocks } from "./reader-helpers";
 
 async function openTree(page: Page, id: string) {
   await page.goto(`/documents/${id}`);
@@ -39,7 +39,7 @@ test("tree build persists, branches collapse, and source navigation reveals filt
     const scroll = document.querySelector('[data-pdf-scroll]')?.getBoundingClientRect();
     return scroll ? box.top < scroll.bottom && box.bottom > scroll.top : false;
   })).toBe(true);
-  await expect(page.getByRole("region", { name: "Nội dung trang 3", exact: true })).toBeVisible();
+  await pageBlocks(page, 3);
   await expect(section).toHaveAttribute("aria-current", "true");
   // The chosen node becomes the AI scope; choosing it called no AI.
   const ai = await openAiPanel(page);

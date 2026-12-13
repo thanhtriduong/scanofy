@@ -232,3 +232,14 @@ export type NodeLearning = {
   document_id: string; node_id: string; source_fingerprint: string; tree_fingerprint: string;
   configured: boolean; features: LearningFeature[];
 };
+
+/** An AI result on exactly the blocks a reader selected; it belongs to the document, not to a tree node. */
+export type SelectionKind = "explanation" | "translation" | "summary";
+export type SelectionResult = {
+  id: string; document_id: string; kind: SelectionKind; target_language: "en" | "vi";
+  block_ids: string[]; page_start: number; page_end: number; title: string;
+  source_fingerprint: string; created_at: string; is_current: boolean; cached: boolean;
+  response_model: string;
+  points: NodeSummary["points"];
+};
+export type SelectionResults = { document_id: string; source_fingerprint: string; configured: boolean; min_text_chars: number; results: SelectionResult[] };

@@ -1,13 +1,16 @@
 import { test, expect } from "@playwright/test";
+import { openSelected, pageBlocks } from "./reader-helpers";
 
 test("real proxy/API persists edits across reload, keeps raw text and rejects stale tabs", async ({ page, context }, testInfo) => {
   await page.setViewportSize({ width: 1500, height: 1100 });
   await page.goto("/documents/viewer-live");
-  const list = page.getByRole("region", { name: "Nội dung trang 1", exact: true });
+  const list = await pageBlocks(page, 1);
   await list.getByRole("button", { name: /Bản OCR gốc/ }).click();
+  await openSelected(page);
   const other = await context.newPage();
   await other.goto("/documents/viewer-live");
-  await other.getByRole("region", { name: "Nội dung trang 1", exact: true }).getByRole("button", { name: /Bản OCR gốc/ }).click();
+  await (await pageBlocks(other, 1)).getByRole("button", { name: /Bản OCR gốc/ }).click();
+  await openSelected(other);
   await other.getByRole("button", { name: "Sửa nội dung và loại block" }).click();
   await other.getByRole("textbox", { name: "Nội dung đã sửa", exact: true }).fill("Bản sửa cũ từ tab khác");
   await page.getByRole("button", { name: "Sửa nội dung và loại block" }).click();
@@ -22,6 +25,7 @@ test("real proxy/API persists edits across reload, keeps raw text and rejects st
   await other.close();
   await page.reload();
   await list.getByRole("button", { name: /Tiêu đề đã sửa/ }).click();
+  await openSelected(page);
   await page.getByText("Bản OCR gốc · Đoạn văn", { exact: true }).click();
   await expect(page.getByRole("region", { name: "Chỉnh sửa block" }).getByText("Bản OCR gốc", { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("edited-block.png"), fullPage: true });

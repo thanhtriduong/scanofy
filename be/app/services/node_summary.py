@@ -1,5 +1,6 @@
 """Source-bound summary snapshots, independent of the live node FK."""
 import json
+import unicodedata
 from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy import select
@@ -33,6 +34,49 @@ def sources_for(chunks, limit):
     return sources
 
 
+def require_text(sources, minimum, task):
+    """Refuse a paid call whose sources hold too little text (figures, author lines, lone headings)."""
+    size = sum(len(" ".join(item["text"].split())) for item in sources)
+    if size < minimum:
+        raise ValueError(f"Mục này chỉ có {size} ký tự nội dung chữ, chưa đủ để {task}. "
+                         "AI chỉ đọc được chữ, không xem được hình; hãy chọn mục cha hoặc mục có nhiều nội dung hơn.")
+
+
+_FOLD = str.maketrans({"\u201c": '"', "\u201d": '"', "\u201e": '"', "\u00ab": '"', "\u00bb": '"',
+                       "\u2018": "'", "\u2019": "'", "\u2013": "-", "\u2014": "-", "\u2212": "-", "\u00a0": " "})
+
+
+def _folded(text):
+    """Text with formatting-only differences removed, plus each folded character's source index."""
+    chars, index, space = [], [], False
+    for position, char in enumerate(unicodedata.normalize("NFC", text)):
+        char = char.translate(_FOLD).casefold()
+        if char.isspace():
+            space = bool(chars)
+            continue
+        if space:
+            chars.append(" "); index.append(position); space = False
+        chars.append(char); index.append(position)
+    return "".join(chars), index
+
+
+def locate_quote(source, quote):
+    """Exact span of `quote` in `source`, tolerating whitespace, quote/dash style and case only.
+
+    The saved citation is always the source's own text at that span, never the model's wording."""
+    start = source.find(quote)
+    if start >= 0:
+        return start, start + len(quote)
+    folded_source, index = _folded(source)
+    folded_quote = _folded(quote.strip().strip(".…"))[0]
+    if len(folded_quote) < 4:
+        return None
+    found = folded_source.find(folded_quote)
+    if found < 0:
+        return None
+    return index[found], index[found + len(folded_quote) - 1] + 1
+
+
 def resolve_points(draft, chunks, *, point_type=SavedPoint):
     indexed = {chunk.id:chunk for chunk in chunks.chunks}
     points = []
@@ -43,11 +87,13 @@ def resolve_points(draft, chunks, *, point_type=SavedPoint):
             ref = next((ref for ref in chunk.references if ref.block_id == evidence.block_id), None) if chunk else None
             if ref is None or not evidence.quote.strip():
                 raise ValueError("Trích dẫn không thuộc nội dung đã gửi. Chưa lưu kết quả.")
-            start = chunk.text[ref.chunk_start:ref.chunk_end].find(evidence.quote)
-            if start < 0:
+            source = chunk.text[ref.chunk_start:ref.chunk_end]
+            span = locate_quote(source, evidence.quote)
+            if span is None:
                 raise ValueError("Trích dẫn không khớp nguyên văn nguồn. Chưa lưu kết quả.")
-            citations.append(SummaryCitation(**ref.model_dump(), chunk_id=chunk.id, quote=evidence.quote,
-                quote_block_start=ref.block_start+start, quote_block_end=ref.block_start+start+len(evidence.quote)))
+            start, end = span
+            citations.append(SummaryCitation(**ref.model_dump(), chunk_id=chunk.id, quote=source[start:end],
+                quote_block_start=ref.block_start+start, quote_block_end=ref.block_start+end))
         points.append(point_type(text=point.text, citations=citations))
     return points
 

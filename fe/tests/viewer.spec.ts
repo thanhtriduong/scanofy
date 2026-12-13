@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import path from "node:path";
-import { openAiPanel, openOutline } from "./reader-helpers";
+import { openAiPanel, openOutline, openSelected, pageBlocks } from "./reader-helpers";
 import geometry from "./fixtures/geometry.json";
 import type { DocumentPreviewBlock } from "../types/documents";
 
@@ -84,6 +84,7 @@ for (const file of ["geometry.pdf", "geometry.png"]) {
       await aligned(page, "paragraph", false, true);
     }
     await page.locator('[data-span-block-id="paragraph"]').click();
+    await openSelected(page);
     await page.getByText("Span của block (3)", { exact: true }).click();
     await expect(page.getByText("Span không có vị trí", { exact: true })).toBeVisible();
     await expect(page.locator('[data-span-block-id="paragraph"][data-span-index="1"]')).toHaveCount(0);
@@ -130,7 +131,7 @@ test("PDF native rotations and CropBox align at zoom/resize/DPR; blocks follow s
   await page.getByRole("button", { name: "Đóng chi tiết block" }).click();
   for (let i = 1; i <= 4; i++) {
     await page.locator(`[data-page-number="${i}"]`).evaluate(element => element.scrollIntoView({ block: "start", behavior: "instant" }));
-    await expect(page.getByRole("region", { name: `Nội dung trang ${i}`, exact: true })).toBeVisible();
+    await pageBlocks(page, i);
     await aligned(page, `pdf-${i}`);
     await page.getByRole("button", { name: "Phóng to", exact: true }).click();
     await aligned(page, `pdf-${i}`);
@@ -147,11 +148,13 @@ test("PDF native rotations and CropBox align at zoom/resize/DPR; blocks follow s
   await openOutline(page);
   const list = page.getByRole("region", { name: "Nội dung trang 2", exact: true });
   await list.getByRole("button", { name: /Nội dung no-box/ }).click();
+  await openAiPanel(page);
+  await openSelected(page);
   await expect(page.getByRole("region", { name: "Lý do cần kiểm tra" })).toContainText("Chưa có tọa độ");
   await expect(page.locator('[data-block-id="no-box"]')).toHaveCount(0);
   await page.setViewportSize({ width: 1500, height: 1000 });
   await page.locator('[data-page-number="3"]').evaluate(element => element.scrollIntoView({ block: "start", behavior: "instant" }));
-  await expect(page.getByRole("region", { name: "Nội dung trang 3", exact: true })).toBeVisible();
+  await pageBlocks(page, 3);
   await page.screenshot({ path: testInfo.outputPath("pdf-viewer.png"), fullPage: true });
   await context.close();
 });
@@ -163,15 +166,16 @@ for (const [file, box] of Object.entries(geometry.images)) {
       block("invalid", 1, [0.8, 0.2, 0.1, 0.5])]);
     await aligned(page, "image", true);
     await page.locator('[data-block-id="image"]').click();
+    await openSelected(page);
     await expect(page.getByRole("button", { name: "Sao chép nội dung" })).toBeVisible();
     await page.getByRole("button", { name: "Vùng block", exact: true }).click();
     await expect(page.getByRole("button", { name: "Vùng block", exact: true })).toHaveAttribute("aria-pressed", "false");
     await page.setViewportSize({ width: 390, height: 844 });
     await aligned(page, "image", true);
     await openOutline(page);
-    await page.getByRole("region", { name: "Nội dung trang 1", exact: true })
-      .getByRole("button", { name: /Nội dung missing/ }).click();
+    await (await pageBlocks(page, 1)).getByRole("button", { name: /Nội dung missing/ }).click();
     await openAiPanel(page);
+    await openSelected(page);
     await expect(page.getByRole("region", { name: "Lý do cần kiểm tra" })).toContainText("Chưa có tọa độ");
     await expect(page.locator('[data-block-id="missing"], [data-block-id="invalid"]')).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath("image-viewer-mobile.png"), fullPage: true });
@@ -193,6 +197,8 @@ test("PDF overlays unmount away from viewport and outline still navigates to unl
   await page.getByRole("navigation", { name: "Mục lục tài liệu" }).getByRole("button", { name: /Nội dung lazy-4/ }).click();
   await expect(page.locator('[data-block-id="lazy-4"]')).toBeInViewport();
   await aligned(page, "lazy-4", false, true);
+  // A reader scrolls by wheel, which releases the outline's pending target page.
+  await page.locator("[data-pdf-scroll]").dispatchEvent("wheel");
   await page.locator('[data-page-number="1"]').evaluate(element => element.scrollIntoView({ block: "start", behavior: "instant" }));
   await expect(page.getByRole("region", { name: "Nội dung trang 1", exact: true })).toBeVisible();
   await expect(page.locator('[data-block-id="lazy-4"], [data-span-block-id="lazy-4"]')).toHaveCount(0);

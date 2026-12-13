@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { AlignLeft, ArrowUpRight, ChevronDown, Crosshair, GripVertical, Languages, LayoutDashboard, Lightbulb, ListChecks, LoaderCircle, PenLine, SquareStack } from "lucide-react";
+import { AlignLeft, ArrowUpRight, ChevronDown, Crosshair, GripVertical, Languages, LayoutDashboard, Lightbulb, ListChecks, LoaderCircle, PenLine, SquareStack, X } from "lucide-react";
 
 import { ApiError, buildNodeChunks, buildNodeLearning, buildNodeSummary, getNodeChunks, getNodeLearning, getNodeSummaries } from "@/lib/api";
 import { NodeExportActions } from "@/components/reader/node-export-actions";
@@ -12,7 +12,8 @@ import { isPolicyOld, kindOf, resultKey, resultMeta, ResultBody, TASK_LABELS, ty
 import type { CanvasResult } from "./canvas-result-action";
 import type { DocumentPreviewBlock, DocumentTree, DocumentTreeNode, NodeChunkSet, NodeLearning, NodeSummaries } from "@/types/documents";
 
-export type TaskRequest = { nodeId: string; kind: TaskKind; id: number };
+/** A task asked for outside the panel; `toCanvas` results are also handed back for the canvas. */
+export type TaskRequest = { nodeId: string; kind: TaskKind; id: number; toCanvas?: boolean };
 type Props = {
   tree: DocumentTree | null;
   node: DocumentTreeNode | null;
@@ -20,7 +21,6 @@ type Props = {
   sourceCount: number;
   selectedBlock: DocumentPreviewBlock | null;
   /** True when the reader picked the paragraph itself (not via the outline): show its details. */
-  selectedOpen: boolean;
   blockNode: DocumentTreeNode | null;
   sourceEngine: string | null;
   onSaveCorrection: SaveCorrection;
@@ -34,6 +34,8 @@ type Props = {
   onResults: (nodeId: string, results: CanvasResult[]) => void;
   request: TaskRequest | null;
   onRequestHandled: () => void;
+  /** A task asked for from elsewhere (the canvas) finished: its result, or why it did not. */
+  onTaskDone?: (origin: TaskRequest, result: CanvasResult | null, error?: string) => void;
 };
 type Data = { key: string; chunks: NodeChunkSet; summaries: NodeSummaries; learning: NodeLearning };
 
@@ -64,6 +66,7 @@ export function AiDock(props: Props) {
   const [dropping, setDropping] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [reload, setReload] = useState(0);
+  const [fresh, setFresh] = useState<string | null>(null);
   const live = useRef(key);
   useEffect(() => { live.current = key; }, [key]);
   const current = data && data.key === key ? data : null;
@@ -118,18 +121,28 @@ export function AiDock(props: Props) {
     finally { setPreparing(false); }
   }
 
-  async function run(kind: TaskKind) {
+  /** Bring a result (or the pending slot) into view, so a click is always followed by something visible. */
+  function reveal(id: string) {
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => document.getElementById(`ws-result-${id}`)?.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" }));
+  }
+  function show(result: CanvasResult) {
+    const id = resultKey(result);
+    setOpenKey(id); setFresh(id); reveal(id);
+  }
+
+  async function run(kind: TaskKind, origin: TaskRequest | null = null) {
     if (!current || !node || !tree || busy) return;
     setError(""); setNotice("");
     const saved = matching(kind);
     if (saved) {
-      setOpenKey(resultKey(saved));
+      show(saved);
       setNotice(`Đã có ${TASK_LABELS[kind].toLocaleLowerCase("vi")} với tùy chọn này. Mở bản đã lưu, không gọi AI.`);
-      requestAnimationFrame(() => document.getElementById(`ws-result-${resultKey(saved)}`)?.scrollIntoView({ block: "nearest" }));
+      if (origin) props.onTaskDone?.(origin, saved);
       return;
     }
     const scope = current.key;
-    setBusy(kind);
+    setBusy(kind); setFresh(null); reveal("pending");
     try {
       const chunks = await ensureChunks();
       const summary = kind === "summary" ? await buildNodeSummary(chunks) : null;
@@ -144,20 +157,29 @@ export function AiDock(props: Props) {
         if (feature) return { ...previous, chunks, learning: { ...previous.learning, features: [feature, ...previous.learning.features.filter(item => item.id !== feature.id)] } };
         return { ...previous, chunks, summaries: { ...previous.summaries, status: "ready", summaries: [summary!, ...previous.summaries.summaries.filter(item => item.id !== summary!.id)] } };
       });
-      setOpenKey(resultKey(result));
+      show(result);
       setNotice(`Đã tạo ${TASK_LABELS[kind].toLocaleLowerCase("vi")} · lưu dưới “${node.title}”.`);
+      if (origin) props.onTaskDone?.(origin, result);
     } catch (reason) {
-      if (live.current === scope) setError(errorText(reason, "Chưa nhận được kết quả AI. Hãy kiểm tra lại trước khi thử lại."));
+      const text = errorText(reason, "Chưa nhận được kết quả AI. Hãy kiểm tra lại trước khi thử lại.");
+      if (live.current === scope) setError(text);
+      if (origin) props.onTaskDone?.(origin, null, text);
     } finally { setBusy(null); }
   }
 
   // A quick action from the document (e.g. "Giải thích" on a selected paragraph) runs once its scope has loaded.
   const handled = useRef(0);
   useEffect(() => {
+    if (request && handled.current !== request.id && request.nodeId === node?.id && loadError?.key === key) {
+      handled.current = request.id;
+      const failed = request, text = loadError.text;
+      Promise.resolve().then(() => { onRequestHandled(); props.onTaskDone?.(failed, null, text); });
+      return;
+    }
     if (!request || handled.current === request.id || !current || busy || request.nodeId !== node?.id) return;
     handled.current = request.id;
     const kind = request.kind;
-    Promise.resolve().then(() => { onRequestHandled(); void run(kind); });
+    Promise.resolve().then(() => { onRequestHandled(); void run(kind, request); });
   });
 
   function accepts(event: DragEvent) { return event.dataTransfer.types.includes("application/x-scanofy-node") || event.dataTransfer.types.includes("application/x-scanofy-block"); }
@@ -205,11 +227,15 @@ export function AiDock(props: Props) {
     {selectedBlock && <section className="ws-selected" aria-label="Đoạn đang chọn">
       {tree && blockNode && blockNode.id !== node?.id && <button type="button" className="ws-use-block-node" onClick={() => props.onChooseNode(blockNode.id)}>
         Dùng AI cho mục chứa đoạn này: <strong>{blockNode.title}</strong></button>}
-      <details className="ws-selected-details" key={`${selectedBlock.id}:${props.selectedOpen}`} open={props.selectedOpen}>
-        <summary>Đoạn đang chọn · Trang {selectedBlock.page_number}{(selectedBlock.needs_review || !!selectedBlock.review_reasons?.length || !hasGeometry(selectedBlock)) && <span className="ws-review"> · Cần kiểm tra</span>}</summary>
+      {/* The page already shows this text; the dock keeps only what the page cannot: OCR fixes, copy, spans. */}
+      <div className="ws-selected-row">
+      <details className="ws-selected-details" key={selectedBlock.id}>
+        <summary>Đoạn đang chọn · Trang {selectedBlock.page_number} · <span className="ws-muted">Xem / sửa OCR</span>{(selectedBlock.needs_review || !!selectedBlock.review_reasons?.length || !hasGeometry(selectedBlock)) && <span className="ws-review"> · Cần kiểm tra</span>}</summary>
         <SelectedBlockPanel key={`${selectedBlock.id}:${selectedBlock.correction_revision ?? 0}`} block={selectedBlock}
-          onSaveCorrection={props.onSaveCorrection} sourceEngine={props.sourceEngine} onClose={props.onClearSelection} />
+          onSaveCorrection={props.onSaveCorrection} sourceEngine={props.sourceEngine} />
       </details>
+      <button type="button" className="ws-selected-close" onClick={props.onClearSelection} aria-label="Đóng chi tiết block"><X size={14} aria-hidden="true" /></button>
+      </div>
     </section>}
 
     {tree && node && <section className="ws-tasks" aria-label="Tạo từ phạm vi này">
@@ -236,15 +262,20 @@ export function AiDock(props: Props) {
       {(error || loadError?.key === key) && <div className="ws-error"><p role="alert">{error || loadError?.text}</p>
         {error409 ? <button type="button" onClick={() => void props.onReloadTree()}>Tải lại cây</button>
           : !current && <button type="button" onClick={() => setReload(value => value + 1)}>Thử tải lại</button>}</div>}
-      <p className="ws-cost">Mỗi lượt tạo gửi nội dung của mục tới dịch vụ AI đã cấu hình và có thể tính phí. Chọn mục, kéo thả hay mở nguồn không gọi AI. Yêu cầu đã có kết quả sẽ mở lại bản đã lưu.</p>
+      <details className="ws-cost"><summary>Mỗi lượt tạo có thể tính phí</summary>
+        <p>Mỗi lượt tạo gửi nội dung của mục tới dịch vụ AI đã cấu hình. Chọn mục, kéo thả hay mở nguồn không gọi AI. Yêu cầu đã có kết quả sẽ mở lại bản đã lưu.</p></details>
     </section>}
 
     {tree && node && current && <section className="ws-results" aria-label="Kết quả của mục">
       <h3>Kết quả · {results.length}</h3>
-      {!results.length && <p className="ws-muted">Chưa có kết quả cho mục này. Chọn một tác vụ ở trên.</p>}
-      <ul>{results.map(result => {
+      {!results.length && !busy && <p className="ws-muted">Chưa có kết quả cho mục này. Chọn một tác vụ ở trên.</p>}
+      <ul>{busy && <li id="ws-result-pending" className="ws-result ws-result-pending" aria-hidden="true">
+        <div className="ws-result-head"><LoaderCircle className="animate-spin" size={14} /><span className="ws-result-title">Đang tạo {TASK_LABELS[busy].toLocaleLowerCase("vi")}…</span></div>
+        <div className="ws-skeleton"><span /><span /><span /></div>
+      </li>}{results.map(result => {
         const id = resultKey(result), open = openKey === id;
-        return <li key={id} id={`ws-result-${id}`} className="ws-result" data-open={open}>
+        return <li key={id} id={`ws-result-${id}`} className="ws-result" data-open={open} data-fresh={fresh === id || undefined}
+          onAnimationEnd={() => { if (fresh === id) setFresh(null); }}>
           <div className="ws-result-head" draggable
             onDragStart={event => { event.dataTransfer.setData("application/x-scanofy-result", id); event.dataTransfer.effectAllowed = "copy"; }}>
             <GripVertical className="ws-grip" size={14} aria-hidden="true" />

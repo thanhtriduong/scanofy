@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+import unicodedata
 from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy import delete, select
@@ -14,10 +15,22 @@ from app.models.generated_feature import GeneratedFeature
 from app.schemas.document import DocumentPreviewResponse
 from app.schemas.hierarchy import DocumentTreeRead, TreeNodeRead
 
-VERSION = "hierarchy-v1"
-CHAPTER = re.compile(r"^(chương|phần|bài)\s+(?:\d{1,3}|[ivxlcdm]+)(?=[\s.:\-]|$)", re.I)
+VERSION = "hierarchy-v2"
+# Named divisions, outermost first. Each kind present in a document takes the next rank, so "Bài" sits under
+# "Chủ đề"/"Chương" when the document has them and is the top level when it does not.
+PREFIX = re.compile(r"^(phần|chủ đề|chương|bài)\s+(\d{1,3}|[ivxlcdm]+)(?=[\s.:\-]|$)\s*[.:\-]?\s*(.*)$", re.I)
+TIERS = {"phần": 0, "chủ đề": 1, "chương": 1, "bài": 2}
+ROMAN = re.compile(r"^([IVXLC]{1,6})[.)]\s+(\S.*)$")
 NUMBERING = re.compile(r"^(\d{1,3}(?:\.\d{1,3}){0,5})[.)]?\s+(.+)$")
+LETTER = re.compile(r"^([a-zđ])\)\s+(\S.*)$")
 ELIGIBLE = {"heading", "paragraph", "unknown"}
+# Box labels that repeat in every lesson of a textbook. They hold content but are not part of the outline:
+# they nest under the current section and never cut across it. Matched on the whole line, ignoring accents.
+CALLOUTS = re.compile(r"^(?:hoc xong bai nay,? em se|em co biet|ghi nho|mo dau|kham pha|thao luan|cau hoi"
+    r"|ket noi voi [a-z ]{2,30}|(?:tu lieu|vi du|luyen tap|van dung|hoat dong|hd|cau hoi)\s*\d{1,3}(?:[.:)]\s*.*)?)$")
+# The practice part that closes a lesson sits beside its numbered sections, not inside the last one.
+CLOSING = re.compile(r"^(?:luyen tap va van dung|luyen tap|van dung|bai tap|bai tap cuoi (?:chuong|bai)(?: [a-z0-9]+)?|on tap)$")
+CALLOUT_RANK = 99
 
 
 def ordered_blocks(preview):
@@ -36,27 +49,144 @@ def effective_text(block):
     return block.corrected_text if block.corrected_text is not None else block.text or ""
 
 
-def heading(block, chapter_context):
+def is_mark(block):
+    """A few characters with no letter outside a table or formula: a question icon read as "?", a page number, a
+    bullet. It stays in the tree as source but is neither structure nor content worth sending to AI."""
+    text = "".join(effective_text(block).split())
     kind = block.corrected_block_type or block.block_type
+    return bool(text) and len(text) <= 4 and not any(c.isalpha() for c in text) and kind not in {"table", "equation"}
+
+
+def plain(text):
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c)).replace("đ", "d").replace("Đ", "D").lower()
+
+
+def kind_of(block):
+    kind = block.corrected_block_type or block.block_type
+    return "heading" if kind == "title" else kind
+
+
+def classify(block, banners=frozenset()):
+    """What kind of heading a block is, before ranks are known: (pattern, detail, kind) or None. Never reads levels.
+    `banners` are header blocks that open a part or topic: a banner printed once, not a running header."""
+    kind = kind_of(block)
     text = " ".join(effective_text(block).split())
-    if kind not in ELIGIBLE or not text:
+    if block.id in banners:
+        kind = "heading"
+    if kind not in ELIGIBLE or not text or len(text) > 200:
         return None
     # Corrections to a non-heading type override the original heading metadata.
     if block.corrected_block_type is not None and kind != "heading":
         return None
-    if len(text) <= 200 and CHAPTER.match(text):
-        return 1, "chapter_prefix", "chapter"
-    level = block.heading_level
-    if kind == "heading" and block.block_type == "heading" and type(level) is int and 1 <= level <= 6:
-        return level, "engine_level", "section"
-    numbered = NUMBERING.match(text) if len(text) <= 200 else None
+    # A heading has words: "?" from a question icon, a stray page number or a bullet is content, never structure.
+    if not any(c.isalpha() for c in text):
+        return None
+    if kind == "heading":
+        label = plain(text).strip(" .:?!")
+        if CLOSING.match(label):
+            return "closing", None, "section"
+        if CALLOUTS.match(label):
+            return "callout", None, "section"
+    prefix = PREFIX.match(text)
+    if prefix:
+        return "prefix", TIERS[prefix.group(1).lower()], "chapter"
+    roman = ROMAN.match(text)
+    if roman and (kind == "heading" or (len(text) <= 120 and roman.group(2)[0].isupper())):
+        return "roman", None, "section"
+    numbered = NUMBERING.match(text)
     if numbered:
         parts, rest = numbered.groups()
         if kind == "heading" or ("." in parts and rest[0].isalpha() and rest[0].isupper()):
-            return min(6, parts.count(".") + 1 + int(chapter_context)), "numbered_prefix", "section"
+            return "numbered", parts.count("."), "section"
+    # "a)" opens a sub-point only when the engine itself saw a heading: in exams and outlines it is usually an item.
+    if kind == "heading" and LETTER.match(text):
+        return "letter", None, "section"
     if kind == "heading":
-        return 1, "heading_without_level", "section"
+        return "plain", None, "section"
     return None
+
+
+class Context:
+    """Document-wide facts the ranks depend on."""
+    def __init__(self, blocks):
+        # A topic opener printed in the page banner is read as a page header. It counts as a heading only if its text
+        # occurs once: running headers repeat on every page and must never become chapters.
+        headers = [b for b in blocks if kind_of(b) == "header" and b.corrected_block_type is None]
+        seen = [" ".join(effective_text(b).split()).lower() for b in headers]
+        self.banners = frozenset(b.id for b, text in zip(headers, seen) if seen.count(text) == 1
+            and (m := PREFIX.match(" ".join(effective_text(b).split()))) and TIERS[m.group(1).lower()] < 2 and m.group(3))
+        found = [classify(b, self.banners) for b in blocks]
+        self.prefixes = sorted({info[1] for info in found if info and info[0] == "prefix"})
+        self.roman = any(info and info[0] == "roman" for info in found)
+        # Engines such as MinerU give every title the same level. A level that never varies carries no information,
+        # so it must not flatten a numbered outline; levels that vary are the engine's own reading and win.
+        # Divisions and box labels have their own ranks, and a lesson name is merged into "Bài N": their levels say
+        # nothing about the rest, so only the remaining headings decide whether the engine's levels mean anything.
+        named = {after.id for before, info, after in zip(blocks, found, blocks[1:])
+                 if bare_prefix(before, info) and after.page_number == before.page_number}
+        levels = [b.heading_level for b, info in zip(blocks, found) if info and info[0] not in {"callout", "closing", "prefix"}
+                  and b.id not in named and kind_of(b) == "heading" and type(b.heading_level) is int and 1 <= b.heading_level <= 6]
+        self.engine_levels = not (len(levels) >= 2 and len(set(levels)) == 1)
+        self.top = 1 + len(self.prefixes) + int(self.roman)
+
+    def rank(self, block, info):
+        pattern, detail, kind = info
+        if pattern == "callout":
+            return CALLOUT_RANK, "callout", "section"
+        if pattern == "closing":
+            return self.top, "closing", "section"
+        if pattern == "prefix":
+            rank = 1 + self.prefixes.index(detail)
+            return rank, "chapter_prefix", "chapter" if rank == 1 else "section"
+        if pattern == "roman":
+            return 1 + len(self.prefixes), "roman_prefix", "section"
+        level = block.heading_level
+        if self.engine_levels and kind_of(block) == "heading" and block.block_type in {"heading", "title"} \
+                and type(level) is int and 1 <= level <= 6:
+            return level, "engine_level", "section"
+        if pattern == "numbered":
+            return min(6, self.top + detail), "numbered_prefix", "section"
+        if pattern == "letter":
+            return min(6, self.top + 1), "letter_prefix", "section"
+        return (self.top if not self.engine_levels else 1), "heading_without_level", "section"
+
+
+def heading(block, chapter_context):
+    """The rank of one block on its own. `chapter_context` says the document has chapter-level divisions."""
+    info = classify(block)
+    if not info:
+        return None
+    if info[0] == "prefix":
+        return 1, "chapter_prefix", "chapter"
+    context = Context([])
+    context.prefixes = [1] if chapter_context else []
+    context.top = 1 + len(context.prefixes)
+    return context.rank(block, info)
+
+
+def numbered_title(title):
+    """"Chủ đề 1 LỊCH SỬ" reads as "Chủ đề 1. LỊCH SỬ"."""
+    match = PREFIX.match(title)
+    if not match or not match.group(3) or title[match.end(2):].lstrip()[:1] in {".", ":", "-"}:
+        return title
+    return f"{title[:match.start(3)].rstrip()}. {match.group(3)}"
+
+
+def foreign(block, stack):
+    """True when a dotted number does not continue the numbered section it would fall under."""
+    lead = NUMBERING.match(" ".join(effective_text(block).split())).group(1).split(".")[0]
+    for _, node in reversed(stack):
+        if node.heading_basis == "numbered_prefix":
+            own = NUMBERING.match(node.title)
+            if own and "." not in own.group(1):
+                return own.group(1) != lead
+    return False
+
+
+def bare_prefix(block, info):
+    """"Bài 1" alone on its line: the lesson title is the next heading."""
+    match = PREFIX.match(" ".join(effective_text(block).split()))
+    return bool(info and info[0] == "prefix" and match and not match.group(3))
 
 
 def build_nodes(preview: DocumentPreviewResponse):
@@ -71,10 +201,22 @@ def build_nodes(preview: DocumentPreviewResponse):
     root = node("root", parent_id=None, node_type="document", title=preview.document.filename[:512],
                 content=None, page_start=None, page_end=None, block_ids=[], level=0, order_index=0)
     nodes, stack = [root], [(0, root)]
-    chapter_context = any((heading(b, False) or (None, None, None))[2] == "chapter" for b in blocks)
+    context = Context(blocks)
     labels = {"image":"Hình ảnh", "table":"Bảng", "equation":"Công thức", "header":"Đầu trang", "footer":"Chân trang"}
+    merged = set()
     for index, block in enumerate(blocks, 1):
-        info = heading(block, chapter_context)
+        if block.id in merged:
+            continue
+        found = classify(block, context.banners)
+        info = context.rank(block, found) if found else None
+        # "Bài 1" followed by its title on the same page becomes one heading: "Bài 1. Hiện thực lịch sử…".
+        partner = blocks[index] if index < len(blocks) else None
+        if partner is not None and bare_prefix(block, found) and partner.page_number == block.page_number \
+                and (classify(partner, context.banners) or (None,))[0] == "plain":
+            merged.add(partner.id)
+        # "2.1" right after a box label inside section "1." belongs to the box (the box's own points), not to "1.".
+        if info and found[0] == "numbered" and found[1] and stack[-1][0] >= CALLOUT_RANK and foreign(block, stack):
+            info = (CALLOUT_RANK + 1, info[1], info[2])
         if info:
             rank, basis, kind = info
             while len(stack) > 1 and stack[-1][0] >= rank:
@@ -85,11 +227,18 @@ def build_nodes(preview: DocumentPreviewResponse):
             parent = stack[-1][1]
         text = effective_text(block)
         title = " ".join(text.split())
+        block_ids = [block.id]
+        if found and found[0] == "prefix":
+            title = numbered_title(title)
+        if partner is not None and partner.id in merged:
+            title = f"{title.rstrip(' .:')}. {' '.join(effective_text(partner).split())}"
+            text = f"{text}\n{effective_text(partner)}"
+            block_ids.append(partner.id)
         if not info:
             title = title[:80] or labels.get(block.corrected_block_type or block.block_type, "Khối nội dung")
         current = node(block.id, parent_id=parent.id, node_type=kind, title=title[:512], content=text,
-            page_start=block.page_number, page_end=block.page_number, block_ids=[block.id], level=parent.level+1,
-            order_index=index, heading_level=rank, heading_basis=basis)
+            page_start=block.page_number, page_end=block.page_number, block_ids=block_ids, level=parent.level+1,
+            order_index=index, heading_level=rank if rank is None or rank < CALLOUT_RANK else parent.level + 1, heading_basis=basis)
         nodes.append(current)
         if info:
             stack.append((rank, current))

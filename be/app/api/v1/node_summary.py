@@ -12,7 +12,7 @@ from app.schemas.node_summary import NodeSummaries, SummaryBuildRequest, Summary
 from app.services.hierarchy import stored_nodes, tree_response
 from app.services.node_chunks import digest, read_set
 from app.services.cpu_slots import try_task_lock
-from app.services.node_summary import read_summaries, resolve_points, save_summary, sources_for, summary_id, summary_read
+from app.services.node_summary import read_summaries, require_text, resolve_points, save_summary, sources_for, summary_id, summary_read
 from app.services.text_generation import configured, generate_summary, GenerationError
 
 router = APIRouter(prefix="/documents", tags=["node summaries"])
@@ -63,6 +63,7 @@ def generate_and_save(document_id, node_id, request, db):
         old = db.get(GeneratedFeature, summary_id(chunks, settings))
         if old is not None:
             return summary_read(db, old, tree)
+        require_text(sources, settings.summary_min_source_chars, "tóm tắt")
         if not configured(settings):
             raise HTTPException(503, "Chưa cấu hình API tóm tắt ở backend.")
         # Release locks/connection while waiting for a paid remote call.

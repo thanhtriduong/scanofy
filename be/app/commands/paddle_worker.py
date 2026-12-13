@@ -48,6 +48,8 @@ def main():
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--lang", default="vi")
+    parser.add_argument("--ocr-version", choices=["PP-OCRv3", "PP-OCRv5"], default="PP-OCRv3")
+    parser.add_argument("--det-model", default=None, help="Override the text detection model, e.g. PP-OCRv5_mobile_det.")
     parser.add_argument("--dpi", type=int, default=144)
     parser.add_argument("--max-pages", type=int, default=200)
     parser.add_argument("--max-pixels", type=int, default=25_000_000)
@@ -60,7 +62,8 @@ def main():
     except ImportError as exc:
         raise RuntimeError("Install optional OCR dependencies: python -m pip install -r requirements-paddleocr.txt") from exc
     # Paddle's internal transforms stay off; optional deskew records its inverse.
-    ocr = PaddleOCR(lang=args.lang, ocr_version="PP-OCRv3", device="cpu",
+    detector = {"text_detection_model_name": args.det_model} if args.det_model else {}
+    ocr = PaddleOCR(lang=args.lang, ocr_version=args.ocr_version, device="cpu", **detector,
                     use_doc_orientation_classify=False, use_doc_unwarping=False,
                     use_textline_orientation=False, enable_mkldnn=False, cpu_threads=4)
     pages = []
@@ -83,7 +86,7 @@ def main():
         pages.append(page_output)
     raw = {"schema": "scanofy.paddleocr.v1", "metadata": {
         "paddleocr_version": version("paddleocr"), "paddlepaddle_version": version("paddlepaddle"),
-        "lang": args.lang, "ocr_version": "PP-OCRv3", "device": "cpu",
+        "lang": args.lang, "ocr_version": args.ocr_version, "det_model": args.det_model, "device": "cpu",
         "preprocessing": {"doc_orientation": False, "unwarping": False, "textline_orientation": False,
                           "deskew_enabled": args.deskew}}, "pages": pages}
     from app.services.paddleocr_normalizer import validate_paddle_output
