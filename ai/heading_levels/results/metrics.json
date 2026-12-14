@@ -1,0 +1,730 @@
+{
+ "cv": {
+  "Cấp gốc của engine (MinerU)": {
+   "precision": [
+    0.946,
+    0.029
+   ],
+   "recall": [
+    0.987,
+    0.018
+   ],
+   "f1": [
+    0.966,
+    0.014
+   ],
+   "level_accuracy": [
+    0.356,
+    0.056
+   ],
+   "parent_accuracy": [
+    0.114,
+    0.041
+   ],
+   "macro_f1": [
+    0.318,
+    0.03
+   ]
+  },
+  "Luật hierarchy-v2": {
+   "precision": [
+    0.949,
+    0.025
+   ],
+   "recall": [
+    0.987,
+    0.018
+   ],
+   "f1": [
+    0.967,
+    0.012
+   ],
+   "level_accuracy": [
+    0.069,
+    0.016
+   ],
+   "parent_accuracy": [
+    0.097,
+    0.038
+   ],
+   "macro_f1": [
+    0.223,
+    0.005
+   ]
+  },
+  "LightGBM, bỏ đặc trưng luật": {
+   "precision": [
+    0.984,
+    0.017
+   ],
+   "recall": [
+    0.984,
+    0.016
+   ],
+   "f1": [
+    0.984,
+    0.011
+   ],
+   "level_accuracy": [
+    0.941,
+    0.03
+   ],
+   "parent_accuracy": [
+    0.9,
+    0.029
+   ],
+   "macro_f1": [
+    0.934,
+    0.023
+   ]
+  },
+  "LightGBM, đủ đặc trưng": {
+   "precision": [
+    0.981,
+    0.02
+   ],
+   "recall": [
+    0.983,
+    0.015
+   ],
+   "f1": [
+    0.982,
+    0.011
+   ],
+   "level_accuracy": [
+    0.936,
+    0.03
+   ],
+   "parent_accuracy": [
+    0.892,
+    0.025
+   ],
+   "macro_f1": [
+    0.93,
+    0.022
+   ]
+  },
+  "Hai tầng: luật phát hiện + LightGBM xếp cấp": {
+   "precision": [
+    0.949,
+    0.025
+   ],
+   "recall": [
+    0.987,
+    0.018
+   ],
+   "f1": [
+    0.967,
+    0.012
+   ],
+   "level_accuracy": [
+    0.942,
+    0.025
+   ],
+   "parent_accuracy": [
+    0.884,
+    0.061
+   ],
+   "macro_f1": [
+    0.896,
+    0.035
+   ]
+  }
+ },
+ "sizes": {
+  "train": 2782,
+  "val": 685,
+  "test": 675
+ },
+ "docs": {
+  "train": 36,
+  "val": 9,
+  "test": 9
+ },
+ "search": [
+  {
+   "params": {
+    "leaves": 15,
+    "lr": 0.03,
+    "min_child": 10,
+    "balanced": false
+   },
+   "iterations": 404,
+   "precision": 0.992,
+   "recall": 0.975,
+   "f1": 0.983,
+   "level_accuracy": 0.926,
+   "parent_accuracy": 0.802,
+   "macro_f1": 0.925
+  },
+  {
+   "params": {
+    "leaves": 15,
+    "lr": 0.03,
+    "min_child": 10,
+    "balanced": true
+   },
+   "iterations": 425,
+   "precision": 0.984,
+   "recall": 0.992,
+   "f1": 0.988,
+   "level_accuracy": 0.95,
+   "parent_accuracy": 0.926,
+   "macro_f1": 0.942
+  },
+  {
+   "params": {
+    "leaves": 15,
+    "lr": 0.03,
+    "min_child": 25,
+    "balanced": false
+   },
+   "iterations": 425,
+   "precision": 0.992,
+   "recall": 0.975,
+   "f1": 0.983,
+   "level_accuracy": 0.926,
+   "parent_accuracy": 0.868,
+   "macro_f1": 0.921
+  },
+  {
+   "params": {
+    "leaves": 15,
+    "lr": 0.03,
+    "min_child": 25,
+    "balanced": true
+   },
+   "iterations": 425,
+   "precision": 0.992,
+   "recall": 0.992,
+   "f1": 0.992,
+   "level_accuracy": 0.95,
+   "parent_accuracy": 0.926,
+   "macro_f1": 0.944
+  },
+  {
+   "params": {
+    "leaves": 15,
+    "lr": 0.08,
+    "min_child": 10,
+    "balanced": false
+   },
+   "iterations": 83,
+   "precision": 0.992,
+   "recall": 0.975,
+   "f1": 0.983,
+   "level_accuracy": 0.934,
+   "parent_accuracy": 0.826,
+   "macro_f1": 0.937
+  },
+  {
+   "params": {
+    "leaves": 15,
+    "lr": 0.08,
+    "min_child": 10,
+    "balanced": true
+   },
+   "iterations": 210,
+   "precision": 0.984,
+   "recall": 0.992,
+   "f1": 0.988,
+   "level_accuracy": 0.942,
+   "parent_accuracy": 0.884,
+   "macro_f1": 0.938
+  },
+  {
+   "params": {
+    "leaves": 15,
+    "lr": 0.08,
+    "min_child": 25,
+    "balanced": false
+   },
+   "iterations": 104,
+   "precision": 0.992,
+   "recall": 0.975,
+   "f1": 0.983,
+   "level_accuracy": 0.926,
+   "parent_accuracy": 0.802,
+   "macro_f1": 0.925
+  },
+  {
+   "params": {
+    "leaves": 15,
+    "lr": 0.08,
+    "min_child": 25,
+    "balanced": true
+   },
+   "iterations": 232,
+   "precision": 0.992,
+   "recall": 0.992,
+   "f1": 0.992,
+   "level_accuracy": 0.95,
+   "parent_accuracy": 0.926,
+   "macro_f1": 0.944
+  },
+  {
+   "params": {
+    "leaves": 31,
+    "lr": 0.03,
+    "min_child": 10,
+    "balanced": false
+   },
+   "iterations": 250,
+   "precision": 0.992,
+   "recall": 0.975,
+   "f1": 0.983,
+   "level_accuracy": 0.917,
+   "parent_accuracy": 0.793,
+   "macro_f1": 0.912
+  },
+  {
+   "params": {
+    "leaves": 31,
+    "lr": 0.03,
+    "min_child": 10,
+    "balanced": true
+   },
+   "iterations": 425,
+   "precision": 0.984,
+   "recall": 0.992,
+   "f1": 0.988,
+   "level_accuracy": 0.95,
+   "parent_accuracy": 0.926,
+   "macro_f1": 0.942
+  },
+  {
+   "params": {
+    "leaves": 31,
+    "lr": 0.03,
+    "min_child": 25,
+    "balanced": false
+   },
+   "iterations": 394,
+   "precision": 0.992,
+   "recall": 0.975,
+   "f1": 0.983,
+   "level_accuracy": 0.926,
+   "parent_accuracy": 0.868,
+   "macro_f1": 0.921
+  },
+  {
+   "params": {
+    "leaves": 31,
+    "lr": 0.03,
+    "min_child": 25,
+    "balanced": true
+   },
+   "iterations": 443,
+   "precision": 0.992,
+   "recall": 0.992,
+   "f1": 0.992,
+   "level_accuracy": 0.95,
+   "parent_accuracy": 0.926,
+   "macro_f1": 0.944
+  },
+  {
+   "params": {
+    "leaves": 31,
+    "lr": 0.08,
+    "min_child": 10,
+    "balanced": false
+   },
+   "iterations": 116,
+   "precision": 0.992,
+   "recall": 0.975,
+   "f1": 0.983,
+   "level_accuracy": 0.926,
+   "parent_accuracy": 0.802,
+   "macro_f1": 0.925
+  },
+  {
+   "params": {
+    "leaves": 31,
+    "lr": 0.08,
+    "min_child": 10,
+    "balanced": true
+   },
+   "iterations": 204,
+   "precision": 0.984,
+   "recall": 0.992,
+   "f1": 0.988,
+   "level_accuracy": 0.942,
+   "parent_accuracy": 0.884,
+   "macro_f1": 0.938
+  },
+  {
+   "params": {
+    "leaves": 31,
+    "lr": 0.08,
+    "min_child": 25,
+    "balanced": false
+   },
+   "iterations": 90,
+   "precision": 0.992,
+   "recall": 0.975,
+   "f1": 0.983,
+   "level_accuracy": 0.917,
+   "parent_accuracy": 0.793,
+   "macro_f1": 0.921
+  },
+  {
+   "params": {
+    "leaves": 31,
+    "lr": 0.08,
+    "min_child": 25,
+    "balanced": true
+   },
+   "iterations": 232,
+   "precision": 0.992,
+   "recall": 0.992,
+   "f1": 0.992,
+   "level_accuracy": 0.942,
+   "parent_accuracy": 0.917,
+   "macro_f1": 0.94
+  }
+ ],
+ "best": {
+  "params": {
+   "leaves": 15,
+   "lr": 0.03,
+   "min_child": 25,
+   "balanced": true
+  },
+  "iterations": 425,
+  "precision": 0.992,
+  "recall": 0.992,
+  "f1": 0.992,
+  "level_accuracy": 0.95,
+  "parent_accuracy": 0.926,
+  "macro_f1": 0.944
+ },
+ "validation": {
+  "precision": 0.992,
+  "recall": 0.992,
+  "f1": 0.992,
+  "level_accuracy": 0.95,
+  "parent_accuracy": 0.926,
+  "macro_f1": 0.944
+ },
+ "test": {
+  "Cấp gốc của engine (MinerU)": {
+   "precision": 0.962,
+   "recall": 0.992,
+   "f1": 0.977,
+   "level_accuracy": 0.403,
+   "parent_accuracy": 0.116,
+   "macro_f1": 0.311
+  },
+  "Luật hierarchy-v2": {
+   "precision": 0.962,
+   "recall": 0.992,
+   "f1": 0.977,
+   "level_accuracy": 0.062,
+   "parent_accuracy": 0.116,
+   "macro_f1": 0.222
+  },
+  "LightGBM, bỏ đặc trưng luật": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "level_accuracy": 0.961,
+   "parent_accuracy": 0.93,
+   "macro_f1": 0.934
+  },
+  "LightGBM, đủ đặc trưng": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "level_accuracy": 0.953,
+   "parent_accuracy": 0.922,
+   "macro_f1": 0.93
+  },
+  "Hai tầng: luật phát hiện + LightGBM xếp cấp": {
+   "precision": 0.962,
+   "recall": 0.992,
+   "f1": 0.977,
+   "level_accuracy": 0.922,
+   "parent_accuracy": 0.876,
+   "macro_f1": 0.891
+  }
+ },
+ "ablation": {
+  "đầy đủ": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "level_accuracy": 0.953,
+   "parent_accuracy": 0.922,
+   "macro_f1": 0.93
+  },
+  "bỏ cỡ chữ (size)": {
+   "precision": 0.97,
+   "recall": 1.0,
+   "f1": 0.985,
+   "level_accuracy": 0.837,
+   "parent_accuracy": 0.783,
+   "macro_f1": 0.809
+  },
+  "bỏ hình học": {
+   "precision": 0.97,
+   "recall": 0.992,
+   "f1": 0.981,
+   "level_accuracy": 0.961,
+   "parent_accuracy": 0.938,
+   "macro_f1": 0.936
+  },
+  "bỏ văn bản": {
+   "precision": 0.992,
+   "recall": 1.0,
+   "f1": 0.996,
+   "level_accuracy": 0.961,
+   "parent_accuracy": 0.93,
+   "macro_f1": 0.921
+  },
+  "bỏ engine": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "level_accuracy": 0.953,
+   "parent_accuracy": 0.922,
+   "macro_f1": 0.93
+  },
+  "bỏ luật v2": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "level_accuracy": 0.961,
+   "parent_accuracy": 0.93,
+   "macro_f1": 0.934
+  }
+ },
+ "importance": [
+  [
+   "size",
+   0.3132
+  ],
+  [
+   "rule_pattern",
+   0.1741
+  ],
+  [
+   "gap_after",
+   0.1241
+  ],
+  [
+   "size_pct",
+   0.1019
+  ],
+  [
+   "gap_before",
+   0.0739
+  ],
+  [
+   "est_lines",
+   0.0609
+  ],
+  [
+   "prev_type",
+   0.0438
+  ],
+  [
+   "x0",
+   0.018
+  ],
+  [
+   "n_chars",
+   0.0165
+  ],
+  [
+   "rule_rank",
+   0.0137
+  ],
+  [
+   "y0",
+   0.0124
+  ],
+  [
+   "width",
+   0.0119
+  ],
+  [
+   "block_type",
+   0.0094
+  ],
+  [
+   "page_pos",
+   0.009
+  ],
+  [
+   "upper_ratio",
+   0.0059
+  ],
+  [
+   "title_ratio",
+   0.0042
+  ],
+  [
+   "indent",
+   0.0029
+  ],
+  [
+   "engine_level",
+   0.0014
+  ],
+  [
+   "commas",
+   0.0012
+  ],
+  [
+   "n_words",
+   0.0008
+  ],
+  [
+   "numbering_depth",
+   0.0004
+  ],
+  [
+   "ends_colon",
+   0.0002
+  ],
+  [
+   "next_type",
+   0.0002
+  ],
+  [
+   "centered",
+   0.0
+  ],
+  [
+   "first_on_page",
+   0.0
+  ],
+  [
+   "ends_period",
+   0.0
+  ],
+  [
+   "ends_question",
+   0.0
+  ],
+  [
+   "has_digit",
+   0.0
+  ],
+  [
+   "roman",
+   0.0
+  ],
+  [
+   "letter",
+   0.0
+  ],
+  [
+   "prefix_tier",
+   0.0
+  ]
+ ],
+ "confusion": [
+  [
+   546,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   8,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   50,
+   3,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   61,
+   2
+  ],
+  [
+   0,
+   0,
+   0,
+   1,
+   4
+  ]
+ ],
+ "per_subject": {
+  "dia": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "level_accuracy": 0.889,
+   "parent_accuracy": 0.889,
+   "macro_f1": 0.718
+  },
+  "hoa": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "level_accuracy": 0.944,
+   "parent_accuracy": 0.944,
+   "macro_f1": 0.776
+  },
+  "ly": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "level_accuracy": 1.0,
+   "parent_accuracy": 1.0,
+   "macro_f1": 0.6
+  },
+  "sinh": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "level_accuracy": 0.944,
+   "parent_accuracy": 0.833,
+   "macro_f1": 0.941
+  },
+  "su": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "level_accuracy": 1.0,
+   "parent_accuracy": 1.0,
+   "macro_f1": 0.8
+  },
+  "tin": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "level_accuracy": 1.0,
+   "parent_accuracy": 1.0,
+   "macro_f1": 0.8
+  },
+  "toan": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "level_accuracy": 0.938,
+   "parent_accuracy": 0.938,
+   "macro_f1": 0.79
+  },
+  "van": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "level_accuracy": 0.941,
+   "parent_accuracy": 0.941,
+   "macro_f1": 0.949
+  }
+ }
+}
