@@ -101,12 +101,12 @@ class EngineOrchestrator:
             raise ValueError(f"Engine {name} does not support document extraction for {input_type}.")
         unavailable = binding.unavailable_reason() if binding.unavailable_reason else None
         if unavailable:
-            if preferred_engine is None and name == "chandra":
-                alternative = self.registry.get("vintern")
-                if alternative and input_type in alternative.spec.input_types:
-                    fallback = self.plan(profile, "vintern")
-                    if fallback.status == "ready":
-                        return ExecutionPlan("vintern", "chandra_unavailable_using_vintern", input_type, "ready")
+            substitute = {"chandra": "vintern", "mineru": decision.get("fallback_engine")}.get(name) if preferred_engine is None else None
+            alternative = self.registry.get(substitute) if substitute else None
+            if alternative and input_type in alternative.spec.input_types:
+                fallback = self.plan(profile, substitute)
+                if fallback.status == "ready":
+                    return ExecutionPlan(substitute, f"{name}_unavailable_using_{substitute}", input_type, "ready")
             return ExecutionPlan(name, decision["reason"], input_type, "awaiting_engine", unavailable_reason=unavailable)
         return ExecutionPlan(name, decision["reason"], input_type, "ready")
 
@@ -154,7 +154,7 @@ def default_orchestrator() -> EngineOrchestrator:
 
     registry = EngineRegistry()
     registry.register(EngineBinding(
-        EngineSpec("mineru", "document_parsing", ("pdf", "docx")),
+        EngineSpec("mineru", "document_parsing", ("pdf", "docx", "jpg", "jpeg", "png", "webp")),
         MinerUAdapter(), MinerUAdapter.validate_output, Normalizer().normalize,
         lambda: unavailable_reason("mineru"),
     ))

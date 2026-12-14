@@ -10,7 +10,7 @@ from tests.pdf_fixtures import write_pdf
 
 @pytest.mark.parametrize("kinds,classification,ratio,scan,engine", [
     (("text", "rotated"), "digital_pdf", 1, 0, "mineru"),
-    (("scan", "scan"), "scanned_pdf", 0, 1, "paddleocr"),
+    (("scan", "scan"), "scanned_pdf", 0, 1, "mineru"),
     (("text", "scan"), "mixed", 0.5, 0.5, "mineru"),
     (("blank",), "sparse_or_blank", 0, 0, "mineru"),
 ])

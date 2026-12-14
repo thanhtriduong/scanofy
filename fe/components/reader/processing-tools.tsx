@@ -16,6 +16,8 @@ const reasonLabels: Record<string, string> = {
   explicit_handwriting_signal: "Có tín hiệu chữ viết tay",
   docx_document: "Tài liệu DOCX",
   pdf_sparse_or_unknown_requires_parser: "PDF cần phân tích cấu trúc",
+  mineru_unavailable_using_paddleocr: "MinerU chưa sẵn sàng, dùng PaddleOCR",
+  chandra_unavailable_using_vintern: "Chandra chưa sẵn sàng, dùng Vintern",
 };
 
 export function ProcessingTools({ document, onQueued }: { document: DocumentRecord; onQueued: () => void }) {

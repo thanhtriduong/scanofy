@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     mineru_output_dir: Path = Path("storage/mineru_outputs")
     mineru_ocr_mode: str = "auto"
     mineru_timeout_seconds: int = 900
+    # Photos reach MinerU as a one-page PDF, embedded at this DPI so its renderer reads them near their own pixel size.
+    mineru_image_dpi: int = Field(default=200, ge=72, le=600)
+    mineru_max_pixels: int = Field(default=25_000_000, ge=1)
     ocr_output_dir: Path = Path("storage/ocr_outputs")
     paddleocr_enabled: bool = True
     paddleocr_lang: str = "vi"

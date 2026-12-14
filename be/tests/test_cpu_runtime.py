@@ -169,3 +169,20 @@ def test_background_job_waits_before_opening_database(tmp_path, monkeypatch):
             assert not connected.wait(0.2)
         future.result(timeout=3)
     assert connected.is_set() and finished.is_set()
+
+
+@pytest.mark.parametrize("profile", [{"file_type": "png"}, {"file_type": "pdf", "scan_score": 1, "text_layer_ratio": 0}])
+def test_photos_and_scans_go_to_mineru_and_fall_back_to_paddleocr_only_in_auto(monkeypatch, profile):
+    monkeypatch.setattr(engine_readiness, "unavailable_reason", lambda name: None)
+    assert default_orchestrator().plan(profile).engine == "mineru"
+    monkeypatch.setattr(engine_readiness, "unavailable_reason", lambda name: "offline" if name == "mineru" else None)
+    plan = default_orchestrator().plan(profile)
+    assert (plan.engine, plan.status, plan.reason) == ("paddleocr", "ready", "mineru_unavailable_using_paddleocr")
+    # Asked for by name, MinerU is never swapped silently.
+    assert default_orchestrator().plan(profile, "mineru").status == "awaiting_engine"
+
+
+def test_digital_pdf_does_not_fall_back_to_paddleocr(monkeypatch):
+    monkeypatch.setattr(engine_readiness, "unavailable_reason", lambda name: "offline" if name == "mineru" else None)
+    plan = default_orchestrator().plan({"file_type": "pdf", "text_layer_ratio": 1, "scan_score": 0})
+    assert (plan.engine, plan.status) == ("mineru", "awaiting_engine")

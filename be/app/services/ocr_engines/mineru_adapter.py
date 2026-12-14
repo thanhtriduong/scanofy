@@ -13,6 +13,9 @@ from app.core.config import get_settings
 from app.services.ocr_engines.base import OCRAdapter
 
 
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
+
+
 class MinerUAdapter(OCRAdapter):
     engine_name = "mineru"
 
@@ -35,11 +38,17 @@ class MinerUAdapter(OCRAdapter):
         output_dir = settings.mineru_output_root / file_path.parent.name / str(uuid4())
         output_dir.mkdir(parents=True, exist_ok=True)
         archive_path = output_dir / "mineru_output.zip"
+        # The MinerU CLI takes documents; a photo goes in as a one-page PDF, upright as the viewer shows it.
+        image_size = None
+        parse_input = file_path
+        if file_path.suffix.lower() in IMAGE_SUFFIXES:
+            parse_input = output_dir / "input.pdf"
+            image_size = self.image_to_pdf(file_path, parse_input, settings.mineru_image_dpi, settings.mineru_max_pixels)
 
         command = [
             mineru_executable,
             "parse",
-            str(file_path),
+            str(parse_input),
             "--output",
             str(archive_path),
             "--format",
@@ -83,6 +92,10 @@ class MinerUAdapter(OCRAdapter):
         markdown_path = artifacts["markdown_path"]
         json_path = artifacts["json_path"]
         raw_output = artifacts["raw_output"]
+        if image_size is not None:
+            # Boxes are normalized; the page carries the photo's upright pixel size, as PaddleOCR's pages do.
+            for page in raw_output["pages"]:
+                page["width"], page["height"] = image_size
         source_version = self._cli_version(mineru_executable)
         manifest = []
         for path in sorted(artifact_dir.rglob("*")):
@@ -94,6 +107,8 @@ class MinerUAdapter(OCRAdapter):
             "markdown_artifact": markdown_path.relative_to(settings.mineru_output_root / file_path.parent.name).as_posix(),
             "json_artifact": json_path.relative_to(settings.mineru_output_root / file_path.parent.name).as_posix(),
             "artifacts": manifest,
+            **({"input_conversion": {"kind": "image_to_pdf", "exif_transposed": True, "dpi": settings.mineru_image_dpi,
+                                     "image_size": list(image_size)}} if image_size else {}),
         }
 
         return {
@@ -147,6 +162,19 @@ class MinerUAdapter(OCRAdapter):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with archive.open(member) as source, target.open("wb") as output:
                     shutil.copyfileobj(source, output)
+
+    @staticmethod
+    def image_to_pdf(source: Path, destination: Path, dpi: int, max_pixels: int) -> tuple[int, int]:
+        """Write `source` upright (EXIF applied, alpha on white) as a one-page PDF; return its pixel size."""
+        from PIL import Image, ImageOps
+        with Image.open(source) as original:
+            if original.width * original.height > max_pixels:
+                raise RuntimeError("Input image exceeds MINERU_MAX_PIXELS.")
+            image = ImageOps.exif_transpose(original).convert("RGBA")
+            page = Image.new("RGB", image.size, "white")
+            page.paste(image, mask=image.getchannel("A"))
+            page.save(destination, "PDF", resolution=dpi)
+            return page.size
 
     def load_artifacts(self, root: Path) -> dict:
         """Accept only the supported v4 contract, never an arbitrary JSON file."""
