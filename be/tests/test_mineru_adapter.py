@@ -142,3 +142,53 @@ def test_real_mineru_423_artifact_normalizes_without_model(tmp_path):
     assert block["bbox"] == [0.046, 0.111, 0.566, 0.13]
     assert len(block["spans"]) == 1
     assert block["spans"][0]["text"] == block["text"]
+
+
+@pytest.mark.anyio
+async def test_photo_reaches_mineru_as_an_upright_one_page_pdf(tmp_path, monkeypatch) -> None:
+    import pypdfium2 as pdfium
+    from PIL import Image
+    document_dir = tmp_path / "document-photo"
+    document_dir.mkdir()
+    source_path = document_dir / "original.jpg"
+    exif = Image.Exif()
+    exif[0x0112] = 6  # stored landscape, shown portrait
+    Image.new("RGB", (300, 200), "white").save(source_path, exif=exif)
+    settings = SimpleNamespace(mineru_enabled=True, mineru_command="mineru-kit", mineru_output_root=tmp_path / "out",
+                               mineru_ocr_mode="auto", mineru_timeout_seconds=30, mineru_image_dpi=200,
+                               mineru_max_pixels=25_000_000)
+    seen = {}
+    monkeypatch.setattr(adapter_module, "get_settings", lambda: settings)
+    monkeypatch.setattr(adapter_module.shutil, "which", lambda command: command)
+
+    def fake_run(command: list[str], **_kwargs) -> subprocess.CompletedProcess:
+        if command[-1] == "--version":
+            return subprocess.CompletedProcess(command, 0, "MinerU version: 4.2.3", "")
+        # pypdfium2, not pypdf: pypdf reads shutil.which (patched here) into its cached configuration.
+        with pdfium.PdfDocument(command[2]) as pdf:
+            seen.update(input=command[2], pages=len(pdf), size=tuple(pdf[0].get_size()))
+        archive_path = Path(command[command.index("--output") + 1])
+        with zipfile.ZipFile(archive_path, "w") as archive:
+            archive.writestr("markdown.md", "Ảnh")
+            archive.writestr("middle_json.json", '{"pages": [{"page_idx": 0, "blocks": []}]}')
+        return subprocess.CompletedProcess(command, 0, "Parsed 1 input(s).", "")
+
+    monkeypatch.setattr(adapter_module.subprocess, "run", fake_run)
+    result = await MinerUAdapter().parse(source_path)
+
+    assert seen["input"].endswith(".pdf") and seen["pages"] == 1
+    assert seen["size"] == pytest.approx((200 * 72 / 200, 300 * 72 / 200))
+    page = result["raw_output"]["pages"][0]
+    assert (page["width"], page["height"]) == (200, 300)
+    assert result["raw_output"]["_scanofy"]["input_conversion"]["exif_transposed"] is True
+    # Provenance stays the uploaded photo, not the PDF made from it.
+    import hashlib
+    assert result["raw_output"]["_scanofy"]["source_sha256"] == hashlib.sha256(source_path.read_bytes()).hexdigest()
+
+
+def test_oversized_photo_is_refused_before_mineru_runs(tmp_path):
+    from PIL import Image
+    source = tmp_path / "big.png"
+    Image.new("RGB", (100, 100)).save(source)
+    with pytest.raises(RuntimeError, match="MINERU_MAX_PIXELS"):
+        MinerUAdapter.image_to_pdf(source, tmp_path / "x.pdf", 200, 5_000)

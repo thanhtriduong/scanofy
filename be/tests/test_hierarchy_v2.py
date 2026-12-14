@@ -127,3 +127,89 @@ def test_marks_are_left_out_of_what_ai_reads_but_tables_of_numbers_stay():
     assert is_mark(block("q", "?", "heading")) and is_mark(block("n", "8", "page_number")) and is_mark(block("b", "•"))
     assert not is_mark(block("t", "12 34", "table")) and not is_mark(block("e", "1/2", "equation"))
     assert not is_mark(block("w", "Ví dụ")) and not is_mark(block("y", "1999 2000"))
+
+
+def test_legal_text_nests_chuong_muc_tieu_muc_dieu_and_keeps_references_to_articles_as_content():
+    nodes, by, up = tree([
+        block("name", "Luật Giáo dục 2019", "title", order=0, level=1),
+        h("c1", "Chương I: Những quy định chung", order=1),
+        h("d1", "Điều 1: Phạm vi điều chỉnh", order=2),
+        block("k1", "1. Luật này quy định về hệ thống giáo dục quốc dân.", order=3),
+        h("c2", "Chương II: Hệ thống giáo dục quốc dân", page=2, order=0),
+        h("m1", "Mục 1: Các cấp học và trình độ đào tạo", page=2, order=1),
+        h("t1", "Tiểu mục 1: Giáo dục mầm non", page=2, order=2),
+        h("d23", "Điều 23: Vị trí, vai trò của giáo dục mầm non", page=2, order=3),
+        block("ref", "Điều 49 của Luật này quy định điều kiện thành lập trường.", page=2, order=4),
+        block("goal", "Mục tiêu giáo dục mầm non là giúp trẻ em phát triển.", page=2, order=5),
+        h("m2", "Mục 2. Giáo dục thường xuyên", page=3, order=0),
+        h("d41", "Điều 41. Mục tiêu của giáo dục thường xuyên", page=3, order=1),
+    ])
+    assert up("d1") == "Chương I: Những quy định chung" and up("m1") == "Chương II: Hệ thống giáo dục quốc dân"
+    assert up("t1") == "Mục 1: Các cấp học và trình độ đào tạo" and up("d23") == "Tiểu mục 1: Giáo dục mầm non"
+    assert up("d41") == "Mục 2. Giáo dục thường xuyên"
+    # A sentence that cites an article, a paragraph that starts with "Mục tiêu", a numbered clause: all content.
+    assert {by[i].node_type for i in ("ref", "goal", "k1")} == {"block"} and up("ref") == up("goal") == "Điều 23: Vị trí, vai trò của giáo dục mầm non"
+
+
+def test_paper_title_does_not_make_flat_levels_meaningful_and_figure_text_stays_in_its_section():
+    nodes, by, up = tree([
+        block("name", "QUẢN LÍ GIÁO DỤC AI VÀ ROBOTICS", "title", order=0, level=1),
+        h("abs", "ABSTRACT", order=1),
+        h("s3", "3. Kết quả nghiên cứu", page=2, order=0),
+        h("s31", "3.1. Cơ sở lí luận", page=2, order=1),
+        h("fig", "QUẢN LÝ GIÁO DỤC AI THEO MÔ HÌNH XÃ HỘI HÓA", page=3, order=0),
+        h("s32", "3.2. Khung lí luận", page=3, order=1),
+        h("s4", "4. Kết luận", page=4, order=0),
+        h("refs", "Tài liệu tham khảo", page=4, order=1),
+    ])
+    assert up("s31") == up("s32") == "3. Kết quả nghiên cứu"
+    assert by["fig"].node_type == "block" and up("fig") == "3.1. Cơ sở lí luận"
+    assert up("s4") is None and up("refs") is None and by["refs"].node_type == "section"
+
+
+BODY = 0.0212  # line-height proxy of a body paragraph (see heading_model.features)
+
+
+def laid_out(id, text, kind, y, size, order, level=None):
+    """A block whose box makes its text `size` times the body text height, on a normalized page."""
+    line = BODY * size
+    tall = line if kind != "paragraph" else 0.06
+    wide = min(0.8, line * line * 0.5 * len(text) / (1.41 * tall))
+    return block(id, text, kind, order=order, level=level).model_copy(
+        update=dict(bbox=[0.1, y, 0.1 + wide, y + tall], coordinate_system="normalized_0_1"))
+
+
+def photosynthesis_page():
+    para = "Quang hợp là quá trình thu nhận và chuyển hóa năng lượng ánh sáng của sinh vật, " * 4
+    return [laid_out("t", "Quang hợp", "title", 0.05, 1.9, 0, level=1), laid_out("p0", para, "paragraph", 0.10, 1, 1),
+        laid_out("a", "Lục lạp", "heading", 0.20, 1.4, 2, level=2), laid_out("p1", para, "paragraph", 0.25, 1, 3),
+        laid_out("a1", "Cấu tạo của lục lạp", "heading", 0.35, 1.2, 4, level=2), laid_out("p2", para, "paragraph", 0.40, 1, 5),
+        laid_out("a2", "Sắc tố quang hợp", "heading", 0.50, 1.2, 6, level=2), laid_out("p3", para, "paragraph", 0.55, 1, 7),
+        laid_out("b", "Pha sáng", "heading", 0.65, 1.4, 8, level=2), laid_out("p4", para, "paragraph", 0.70, 1, 9),
+        laid_out("r", "Tham khảo", "heading", 0.80, 1.4, 10, level=2)]
+
+
+def test_unnumbered_headings_get_levels_from_layout_and_references_stay_beside_top_sections():
+    nodes, by, up = tree(photosynthesis_page())
+    assert by["a"].heading_basis == by["a1"].heading_basis == "layout_model"
+    assert up("a") == up("b") == up("r") == "Quang hợp"
+    assert up("a1") == up("a2") == "Lục lạp" and up("p2") == "Cấu tạo của lục lạp"
+    # Same source, same tree: ids and levels do not change between builds.
+    assert [(n.id, n.heading_level) for n in nodes] == [(n.id, n.heading_level) for n in tree(photosynthesis_page())[0]]
+
+
+def test_layout_model_is_not_asked_when_the_engine_levels_vary():
+    blocks = [b.model_copy(update=dict(heading_level={"a1": 3, "a2": 3}.get(b.id, b.heading_level))) for b in photosynthesis_page()]
+    _, by, up = tree(blocks)
+    assert by["a"].heading_basis == by["a1"].heading_basis == "engine_level" and up("a1") == "Lục lạp"
+
+
+def test_layout_size_rank_matches_its_definition_on_ties_and_scales_to_long_documents():
+    from app.services import heading_model
+    page = photosynthesis_page()
+    # Several pages of the same layout: equal line heights are ties, and the rank must count every one of them.
+    blocks = [b.model_copy(update=dict(id=f"{n}-{b.id}", page_number=n + 1)) for n in range(150) for b in page]
+    rows = heading_model.features(blocks, {})
+    ranked = sorted(r["size"] for r in rows.values())
+    for row in list(rows.values())[:40]:
+        assert row["size_pct"] == sum(s <= row["size"] for s in ranked) / len(ranked)

@@ -1,0 +1,2 @@
+# Training the heading-level model (ai/heading_levels). lightgbm itself is in requirements.txt.
+scikit-learn==1.9.1

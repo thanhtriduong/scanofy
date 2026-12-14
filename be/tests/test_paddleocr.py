@@ -145,7 +145,8 @@ def test_image_pipeline_and_renormalize_keep_span_ids(db_session, tmp_path, monk
     document = Document(filename=source.name, file_type="png", storage_url=str(source), status="uploaded")
     db_session.add(document)
     db_session.flush()
-    job = DocumentJob(document_id=document.id, status="queued")
+    # Photos route to MinerU now; this test is about the PaddleOCR pipeline, so it asks for PaddleOCR by name.
+    job = DocumentJob(document_id=document.id, status="queued", options={"engine": "paddleocr"})
     db_session.add(job)
     db_session.commit()
     orchestrator = default_orchestrator()

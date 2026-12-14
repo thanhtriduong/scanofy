@@ -15,11 +15,15 @@ from app.models.generated_feature import GeneratedFeature
 from app.schemas.document import DocumentPreviewResponse
 from app.schemas.hierarchy import DocumentTreeRead, TreeNodeRead
 
-VERSION = "hierarchy-v2"
+VERSION = "hierarchy-v3"
 # Named divisions, outermost first. Each kind present in a document takes the next rank, so "Bài" sits under
 # "Chủ đề"/"Chương" when the document has them and is the top level when it does not.
-PREFIX = re.compile(r"^(phần|chủ đề|chương|bài)\s+(\d{1,3}|[ivxlcdm]+)(?=[\s.:\-]|$)\s*[.:\-]?\s*(.*)$", re.I)
-TIERS = {"phần": 0, "chủ đề": 1, "chương": 1, "bài": 2}
+# Legal texts add Mục › Tiểu mục › Điều under Chương; textbooks use Chủ đề › Bài.
+PREFIX = re.compile(r"^(phần|chủ đề|chương|tiểu mục|mục|bài|điều)\s+(\d{1,3}|[ivxlcdm]+)(?=[\s.:\-]|$)\s*[.:\-]?\s*(.*)$", re.I)
+TIERS = {"phần": 0, "chủ đề": 1, "chương": 1, "mục": 2, "bài": 2, "tiểu mục": 3, "điều": 4}
+# "Điều 49 của Luật này…" opens many legal sentences: these words head a division only when the engine saw a heading
+# or the line is short and the name after the number starts with a capital.
+GUARDED = {"mục", "tiểu mục", "điều"}
 ROMAN = re.compile(r"^([IVXLC]{1,6})[.)]\s+(\S.*)$")
 NUMBERING = re.compile(r"^(\d{1,3}(?:\.\d{1,3}){0,5})[.)]?\s+(.+)$")
 LETTER = re.compile(r"^([a-zđ])\)\s+(\S.*)$")
@@ -31,6 +35,9 @@ CALLOUTS = re.compile(r"^(?:hoc xong bai nay,? em se|em co biet|ghi nho|mo dau|k
 # The practice part that closes a lesson sits beside its numbered sections, not inside the last one.
 CLOSING = re.compile(r"^(?:luyen tap va van dung|luyen tap|van dung|bai tap|bai tap cuoi (?:chuong|bai)(?: [a-z0-9]+)?|on tap)$")
 CALLOUT_RANK = 99
+# Front and back matter sits beside the document's top sections wherever it is printed, whatever its size on the page.
+FRAME = re.compile(r"^(?:tai lieu tham khao|tham khao|chu thich|ghi chu|xem them|lien ket ngoai|phu luc(?: [a-z0-9]{1,4})?"
+    r"|loi cam on|muc luc|loi noi dau|references|bibliography|acknowledge?ments?|appendix(?: [a-z0-9]{1,4})?)$")
 
 
 def ordered_blocks(preview):
@@ -89,7 +96,9 @@ def classify(block, banners=frozenset()):
             return "callout", None, "section"
     prefix = PREFIX.match(text)
     if prefix:
-        return "prefix", TIERS[prefix.group(1).lower()], "chapter"
+        word, rest = prefix.group(1).lower(), prefix.group(3)
+        if word not in GUARDED or kind == "heading" or (len(text) <= 120 and rest[:1].isupper()):
+            return "prefix", TIERS[word], "chapter"
     roman = ROMAN.match(text)
     if roman and (kind == "heading" or (len(text) <= 120 and roman.group(2)[0].isupper())):
         return "roman", None, "section"
@@ -107,8 +116,9 @@ def classify(block, banners=frozenset()):
 
 
 class Context:
-    """Document-wide facts the ranks depend on."""
-    def __init__(self, blocks):
+    """Document-wide facts the ranks depend on. With `pages` ({page_number: page}), headings without a number get
+    their level from the layout model (heading_model); without, they all sit at the top section rank."""
+    def __init__(self, blocks, pages=None):
         # A topic opener printed in the page banner is read as a page header. It counts as a heading only if its text
         # occurs once: running headers repeat on every page and must never become chapters.
         headers = [b for b in blocks if kind_of(b) == "header" and b.corrected_block_type is None]
@@ -124,10 +134,36 @@ class Context:
         # nothing about the rest, so only the remaining headings decide whether the engine's levels mean anything.
         named = {after.id for before, info, after in zip(blocks, found, blocks[1:])
                  if bare_prefix(before, info) and after.page_number == before.page_number}
+        # The document's own title (one "title" block at level 1) says nothing about how its sections nest either.
         levels = [b.heading_level for b, info in zip(blocks, found) if info and info[0] not in {"callout", "closing", "prefix"}
-                  and b.id not in named and kind_of(b) == "heading" and type(b.heading_level) is int and 1 <= b.heading_level <= 6]
+                  and b.id not in named and (b.corrected_block_type or b.block_type) != "title"
+                  and kind_of(b) == "heading" and type(b.heading_level) is int and 1 <= b.heading_level <= 6]
         self.engine_levels = not (len(levels) >= 2 and len(set(levels)) == 1)
         self.top = 1 + len(self.prefixes) + int(self.roman)
+        # A figure's caption or the text inside a chart read as a heading: an unnumbered heading between "3.1" and
+        # "3.2" cannot open a section, or it would swallow 3.2. It stays content of 3.1.
+        self.inline = set()
+        if not self.engine_levels:
+            numbers = [(i, NUMBERING.match(" ".join(effective_text(b).split())).group(1).rstrip(".").split("."))
+                       for i, (b, info) in enumerate(zip(blocks, found)) if info and info[0] == "numbered"]
+            for (a, before), (z, after) in zip(numbers, numbers[1:]):
+                if continues(before, after):
+                    self.inline.update(blocks[i].id for i in range(a + 1, z) if found[i] and found[i][0] == "plain")
+        # Levels the engine did not give: the layout model places each unnumbered heading. Numbered and named headings
+        # keep their rule ranks, and the model's level counts from the top section rank, so it never cuts above a
+        # Chương or Bài. A lesson name merged into "Bài N" is not asked about.
+        self.learned, self.frame = {}, set()
+        if not self.engine_levels and pages is not None:
+            from app.services.heading_model import levels
+            plain_ones = [i for i, (b, info) in enumerate(zip(blocks, found))
+                          if info and info[0] == "plain" and b.id not in self.inline and b.id not in named]
+            self.frame = {blocks[i].id for i in plain_ones
+                          if FRAME.match(plain(" ".join(effective_text(blocks[i]).split())).strip(" .:"))}
+            self.learned = levels(blocks, pages, [i for i in plain_ones if blocks[i].id not in self.frame])
+        # References, appendices…: beside the numbered sections, or beside the model's top sections (below a title).
+        numbered_outline = any(info and info[0] == "numbered" for info in found)
+        inner = [level for level in self.learned.values() if level >= 2]
+        self.frame_rank = self.top if numbered_outline or not inner else self.top + min(inner) - 1
 
     def rank(self, block, info):
         pattern, detail, kind = info
@@ -148,6 +184,10 @@ class Context:
             return min(6, self.top + detail), "numbered_prefix", "section"
         if pattern == "letter":
             return min(6, self.top + 1), "letter_prefix", "section"
+        if block.id in self.frame:
+            return self.frame_rank, "heading_without_level", "section"
+        if block.id in self.learned:
+            return min(6, self.top + self.learned[block.id] - 1), "layout_model", "section"
         return (self.top if not self.engine_levels else 1), "heading_without_level", "section"
 
 
@@ -183,6 +223,15 @@ def foreign(block, stack):
     return False
 
 
+def continues(before, after):
+    """"3.2" after "3.1", "3.1" after "3.": the outline goes on without a break."""
+    try:
+        before, after = [int(x) for x in before], [int(x) for x in after]
+    except ValueError:
+        return False
+    return after == before + [1] or (len(after) == len(before) and after[:-1] == before[:-1] and after[-1] == before[-1] + 1)
+
+
 def bare_prefix(block, info):
     """"Bài 1" alone on its line: the lesson title is the next heading."""
     match = PREFIX.match(" ".join(effective_text(block).split()))
@@ -201,13 +250,15 @@ def build_nodes(preview: DocumentPreviewResponse):
     root = node("root", parent_id=None, node_type="document", title=preview.document.filename[:512],
                 content=None, page_start=None, page_end=None, block_ids=[], level=0, order_index=0)
     nodes, stack = [root], [(0, root)]
-    context = Context(blocks)
+    context = Context(blocks, {page.page_number: page for page in preview.pages})
     labels = {"image":"Hình ảnh", "table":"Bảng", "equation":"Công thức", "header":"Đầu trang", "footer":"Chân trang"}
     merged = set()
     for index, block in enumerate(blocks, 1):
         if block.id in merged:
             continue
         found = classify(block, context.banners)
+        if block.id in context.inline:
+            found = None
         info = context.rank(block, found) if found else None
         # "Bài 1" followed by its title on the same page becomes one heading: "Bài 1. Hiện thực lịch sử…".
         partner = blocks[index] if index < len(blocks) else None

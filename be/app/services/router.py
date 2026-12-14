@@ -32,11 +32,16 @@ class DocumentRouter:
         if file_type == "pdf" and text_layer_ratio >= 0.6:
             return asdict(RouterDecision(engine="mineru", reason="digital_document_or_text_layer"))
 
+        # Photos and scans go to MinerU: on the locked Vietnamese pages PaddleOCR dropped every diacritic from 85.6% of
+        # marked letters (PP-OCRv3), and MinerU read the photographed pages far better (docs/TEXT8_FOUR_ENGINE_COMPARISON.md).
+        # PaddleOCR stays the fallback when MinerU is not available.
         if file_type in {"jpg", "jpeg", "png", "webp"}:
-            return asdict(RouterDecision(engine="paddleocr", reason="image_requires_ocr_handwriting_unknown"))
+            return asdict(RouterDecision(engine="mineru", reason="image_requires_ocr_handwriting_unknown",
+                                         fallback_engine="paddleocr"))
 
         if scan_score >= 0.5:
-            return asdict(RouterDecision(engine="paddleocr", reason="image_pages_without_useful_text"))
+            return asdict(RouterDecision(engine="mineru", reason="image_pages_without_useful_text",
+                                         fallback_engine="paddleocr"))
 
         return asdict(
             RouterDecision(
