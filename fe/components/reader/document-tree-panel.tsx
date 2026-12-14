@@ -142,7 +142,9 @@ export function DocumentTreePanel({ preview, selectedBlockId, onNavigate, onRefr
       {!current && <p role="status" className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />Đang tải cây nội dung…</p>}
       {current?.error && <div className="mt-3 text-sm"><p role="alert">{current.error}</p><button type="button" onClick={() => setRevision((r) => r+1)} className="mt-2 text-primary hover:underline">Thử tải lại cây</button></div>}
       {tree && !ready && <div className="mt-2">
-        <p className="text-xs leading-5 text-muted-foreground">{tree.status === "not_built" ? "Tạo cây để đọc theo chương, mục và nội dung nguồn." : "Nội dung đã thay đổi. Cập nhật cây để dùng đúng nguồn hiện tại."}</p>
+        <p className="text-xs leading-5 text-muted-foreground">{tree.status === "not_built" ? "Tạo cây để đọc theo chương, mục và nội dung nguồn."
+          : tree.built_source_fingerprint === tree.source_fingerprint ? "Cách dựng cây đã được nâng cấp. Dựng lại cây để dùng các công cụ AI."
+          : "Nội dung đã thay đổi. Cập nhật cây để dùng đúng nguồn hiện tại."}</p>
         {tree.status === "stale" && tree.has_manual_edits && <p className="mt-2 text-xs leading-5 text-muted-foreground">Dựng lại từ nguồn mới sẽ thay các tên mục và vị trí bạn đã chỉnh trong cây cũ.</p>}
         <button type="button" onClick={() => void build()} disabled={building || tree.block_count === 0}
           className="scanofy-control mt-3 inline-flex min-h-9 items-center gap-2 bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50">
