@@ -12,7 +12,7 @@ import { OverlayControls } from "@/components/reader/overlay-controls";
 import { hasGeometry } from "@/components/reader/block-region";
 import { formatEngine } from "@/components/reader/selected-block-card";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { DocumentCanvas, type CanvasHandle } from "./document-canvas";
+import { DocumentCanvas, isFigure, type CanvasHandle } from "./document-canvas";
 import { CanvasPlacementContext, type CanvasResult } from "./canvas-result-action";
 import { blockVersion, previewVersion } from "./canvas-model";
 import { WorkspacePanel, type PanelHandle } from "./workspace-panel";
@@ -21,6 +21,7 @@ import type { CanvasRef } from "./canvas-model";
 import type { TaskKind } from "./ai-results";
 import { resultKey } from "./ai-results";
 import { BlockAi } from "./block-ai";
+import { ReviewButton } from "./review-session";
 import "./reader-workspace.css";
 import "./workspace.css";
 import { documentStatusLabel } from "@/lib/document-ui";
@@ -73,6 +74,15 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
   const [canvasTask, setCanvasTask] = useState<TaskRequest | null>(null);
   const [notice, setNotice] = useState("");
   const [leftOpen, setLeftOpen] = useState(false);
+  /** Canvas keeps one left column: opening its catalog folds the docked outline, closing it brings the outline back. */
+  const outlineFolded = useRef(false);
+  const onCatalogChange = useCallback((open: boolean) => {
+    const docked = window.innerWidth >= 1280;
+    if (open && docked && explorer.current && document.querySelector('.ws-panel-left[data-open="true"][data-docked="true"]')) { outlineFolded.current = true; explorer.current.toggle(); }
+    else if (!open && outlineFolded.current) { outlineFolded.current = false; if (docked) explorer.current?.open(); }
+  }, []);
+  // Back in the reader, an outline the catalog folded comes back.
+  useEffect(() => { if (workspaceView !== "canvas" && outlineFolded.current) { outlineFolded.current = false; explorer.current?.open(); } }, [workspaceView]);
   const [rightOpen, setRightOpen] = useState(false);
   const canvas = useRef<CanvasHandle>(null);
   const explorer = useRef<PanelHandle>(null);
@@ -158,6 +168,9 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
       return;
     }
     setSelectedBlockId(id);
+    // Clicking a passage on the page scopes the AI panel to its section; choosing a scope never calls AI.
+    const section = nodeForBlock(tree, id);
+    if (section) setScopeNodeId(section.id);
   }
 
   async function saveCorrection(block: DocumentPreviewBlock, text: string | null, type: string | null) {
@@ -267,12 +280,22 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
   }
 
   function placeBlocks(ids: string[]) {
-    const sources = ids.map((id) => preview?.blocks.find((block) => block.id === id)).filter((block): block is DocumentPreviewBlock => !!block && !!(block.corrected_text ?? block.text)?.trim());
+    const sources = ids.map((id) => preview?.blocks.find((block) => block.id === id)).filter((block): block is DocumentPreviewBlock => !!block && (!!(block.corrected_text ?? block.text)?.trim() || (isFigure(block) && preview?.document.file_type !== "docx")));
     if (!sources.length) { setNotice("Mục này chưa có đoạn văn để đặt lên Canvas."); return; }
     setWorkspaceView("canvas");
     explorer.current?.closeDrawer(); dock.current?.closeDrawer();
     canvas.current?.placeBlocks(sources.slice(0, 8));
     if (sources.length > 8) requestAnimationFrame(() => canvas.current?.notify(`Đã đặt 8/${sources.length} đoạn đầu của mục. Kéo thêm đoạn từ Mục lục nếu cần.`));
+  }
+
+  /** From review: read the section a card came from. */
+  function openStudySection(nodeId: string) {
+    setScopeNodeId(nodeId);
+    const node = tree?.nodes.find((item) => item.id === nodeId);
+    const block = node && preview?.blocks.find((item) => node.block_ids.includes(item.id));
+    if (block) navigateToBlock(block);
+    setWorkspaceView("reader");
+    dock.current?.open();
   }
 
   function openSection() {
@@ -316,8 +339,9 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
           <button type="button" aria-label="Canvas" aria-pressed={canvasView} onClick={() => { setWorkspaceView("canvas"); requestAnimationFrame(() => canvas.current?.focus()); }}><LayoutDashboard size={16} aria-hidden="true"/><span>Canvas</span></button>
         </div>}
         <div className="ws-header-tools">
+          {ready && <ReviewButton documentId={documentId} refreshKey={Object.values(resultCounts).reduce((a, b) => a + b, 0)} onOpenSection={openStudySection} />}
           <a href={fileUrl} target="_blank" rel="noreferrer" className="ws-icon-button" aria-label="Mở file gốc" title="Mở file gốc"><ExternalLink size={16} aria-hidden="true" /></a>
-          <button type="button" className="ws-icon-button" aria-label="Mục lục" aria-expanded={leftOpen} title="Mục lục" onClick={() => explorer.current?.toggle()}><PanelLeft size={17} aria-hidden="true" /></button>
+          <button type="button" className="ws-icon-button" aria-label="Mục lục" aria-expanded={leftOpen} title="Mục lục" onClick={() => { if (canvasView && !leftOpen) { outlineFolded.current = false; canvas.current?.closeCatalog(); } explorer.current?.toggle(); }}><PanelLeft size={17} aria-hidden="true" /></button>
           <button type="button" className="ws-icon-button ws-ai-toggle" aria-label="Bảng AI" aria-expanded={rightOpen} title="Bảng AI" onClick={() => dock.current?.toggle()}><PanelRight size={17} aria-hidden="true" /><span>AI</span></button>
           <button type="button" className="ws-icon-button" aria-label="Đổi giao diện sáng tối" title="Đổi giao diện sáng tối" onClick={() => {
             document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -332,7 +356,7 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
             onNavigateTree={(detail, blockId) => { navigateToTreeSource(detail, blockId); setScopeNodeId(detail.node.id); explorer.current?.closeDrawer(); }}
             onTree={onTree} scopeNodeId={scopeNodeId} resultCounts={resultCounts}
             pageNumber={pageNumber} blocks={visibleBlocks} selectedBlock={selectedBlock} sourceEngine={preview.source_engine}
-            onNavigate={(block) => { navigateToBlock(block); setWorkspaceView("reader"); explorer.current?.closeDrawer(); }} />
+            onNavigate={(block) => { navigateToBlock(block); const section = nodeForBlock(tree, block.id); if (section) setScopeNodeId(section.id); setWorkspaceView("reader"); explorer.current?.closeDrawer(); }} />
             : <p className="ws-muted p-4">Mục lục xuất hiện khi phân tích hoàn tất.</p>}
           {ready && <details className="ws-display-options"><summary>Hiển thị vùng nội dung</summary>
             <OverlayControls blocks={displayBlocks} hiddenTypes={hiddenTypes} showSpans={showSpans} onHiddenTypesChange={changeHiddenTypes} onShowSpansChange={setShowSpans} />
@@ -349,7 +373,7 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
           {ready && <DocumentCanvas key={previewVersion(preview)} ref={canvas} preview={preview} snapshot={previewVersion(preview)} active={canvasView}
             resolveResult={(key) => knownResults.current.get(key)}
             resolveNode={(nodeId) => sectionBlocks(tree, nodeId).slice(0, 8)}
-            scopeNodeId={scopeNodeId} aiBusy={canvasTask} onPick={pickOnCanvas} onAiTask={runFromCanvas}
+            scopeNodeId={scopeNodeId} aiBusy={canvasTask} onPick={pickOnCanvas} onAiTask={runFromCanvas} onCatalogChange={onCatalogChange}
             onSource={(detail, blockId) => { navigateToTreeSource(detail, blockId); setWorkspaceView("reader"); }}
             onBlockSource={block => { setHiddenTypes(types => { const next=new Set(types); next.delete(block.corrected_block_type ?? block.block_type); return next; }); setShowGeometry(true); navigateToBlock(block); setWorkspaceView("reader"); }} />}
           <div className="ws-reader" hidden={canvasView}>
@@ -389,7 +413,7 @@ export function DocumentReader({ documentId }: DocumentReaderProps) {
         </main>
 
         <WorkspacePanel ref={dock} side="right" label="Bảng AI" title="AI theo phạm vi" dockFrom={900} onOpenChange={setRightOpen}>
-          {ready ? <AiDock tree={tree} node={scopeNode} sourceCount={scopeNode ? sectionBlocks(tree, scopeNode.id).length : 0} selectedBlock={selectedBlock} blockNode={blockNode} sourceEngine={preview.source_engine}
+          {ready ? <AiDock tree={tree} node={scopeNode} sourceCount={scopeNode ? sectionBlocks(tree, scopeNode.id).length : 0} selectedBlock={canvasView ? null : selectedBlock} blockNode={canvasView ? null : blockNode} sourceEngine={preview.source_engine}
             onSaveCorrection={saveCorrection} onClearSelection={() => setSelectedBlockId(null)}
             onChooseNode={(nodeId) => { setScopeNodeId(nodeId); dock.current?.open(); }}
             onDropBlock={(blockId) => { const block = displayBlocks.find((item) => item.id === blockId); if (!block) return; navigateToBlock(block); const owner = nodeForBlock(tree, blockId); if (owner) setScopeNodeId(owner.id); }}

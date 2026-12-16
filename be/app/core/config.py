@@ -28,11 +28,18 @@ class Settings(BaseSettings):
     summary_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
     summary_timeout_seconds: int = Field(default=90, ge=1, le=300)
-    summary_max_input_chars: int = Field(default=24000, ge=256, le=100000)
-    summary_max_output_tokens: int = Field(default=8000, ge=512, le=16000)
+    # Sized for free API tiers, which count input plus the reserved output against a per-minute token budget:
+    # ~1900 tokens of source text + ~700 of instructions and schema + 4000 reserved for reasoning and the reply.
+    # (3000 was too little once: reasoning used it up and the JSON was cut.) A request the provider still calls too
+    # large is retried once with the reply budget that fits.
+    summary_max_input_chars: int = Field(default=6000, ge=256, le=100000)
+    summary_max_output_tokens: int = Field(default=4000, ge=512, le=16000)
     # gpt-oss reasons before answering; source-grounded tasks need little of it, and less keeps the JSON within budget.
     # Below this much source text an AI task has nothing to work on (e.g. a figure or an author line); refuse before paying.
     summary_min_source_chars: int = Field(default=200, ge=1)
+    # Chat answers stay small: free API tiers count input plus the reserved output against a per-minute token budget.
+    answer_max_input_chars: int = Field(default=4000, ge=256, le=100000)
+    answer_max_output_tokens: int = Field(default=1500, ge=256, le=16000)
     # A single selected paragraph can be short and still worth explaining.
     summary_min_selection_chars: int = Field(default=40, ge=1)
     # Some networks route IPv6 to the AI API into a ~20 s timeout per address before falling back.

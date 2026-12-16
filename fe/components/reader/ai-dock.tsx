@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { AlignLeft, ArrowUpRight, ChevronDown, Crosshair, GripVertical, Languages, LayoutDashboard, Lightbulb, ListChecks, LoaderCircle, PenLine, SquareStack, X } from "lucide-react";
+import { AlignLeft, ArrowUpRight, Check, ChevronDown, Crosshair, GripVertical, Languages, LayoutDashboard, Lightbulb, ListChecks, LoaderCircle, PenLine, SquareStack, X } from "lucide-react";
 
 import { ApiError, buildNodeChunks, buildNodeLearning, buildNodeSummary, getNodeChunks, getNodeLearning, getNodeSummaries } from "@/lib/api";
 import { NodeExportActions } from "@/components/reader/node-export-actions";
+import { NodeAsk } from "./node-ask";
+import { markRead, sectionStatus, STATUS_LABEL, useStudy } from "@/lib/study-progress";
 import { SelectedBlockPanel } from "@/components/reader/selected-block-card";
 import { hasGeometry } from "@/components/reader/block-region";
 import type { SaveCorrection } from "@/components/reader/block-editor";
@@ -70,6 +72,8 @@ export function AiDock(props: Props) {
   const live = useRef(key);
   useEffect(() => { live.current = key; }, [key]);
   const current = data && data.key === key ? data : null;
+  const study = useStudy(tree?.document_id ?? "");
+  const status = node ? sectionStatus(study, node.id) : "unread";
 
   useEffect(() => {
     if (!tree || !node || !key) return;
@@ -100,10 +104,10 @@ export function AiDock(props: Props) {
   }
 
   /** Prepare the section's source text for AI. Local work on the backend; never calls the AI service. */
-  async function ensureChunks() {
+  async function ensureChunks(allowEmpty = false) {
     if (!current || !node || !tree) throw new Error("Chưa chọn mục.");
     let chunks = current.chunks;
-    if (chunks.status === "empty") throw new Error("Mục này chưa có chữ để gửi cho AI.");
+    if (chunks.status === "empty") { if (allowEmpty) return chunks; throw new Error("Mục này chưa có chữ để gửi cho AI."); }
     if (chunks.status !== "ready") {
       chunks = await buildNodeChunks(tree.document_id, node.id, tree.source_fingerprint, tree.tree_fingerprint!);
       if (chunks.source_fingerprint !== tree.source_fingerprint || chunks.tree_fingerprint !== tree.tree_fingerprint || chunks.status !== "ready") throw new ApiError("Changed source", 409);
@@ -220,6 +224,10 @@ export function AiDock(props: Props) {
         <div className="ws-scope-actions">
           <button type="button" onClick={() => void props.onRevealSource(node.id).catch(reason => setError(errorText(reason, "Không thể mở nguồn.")))}><ArrowUpRight size={15} aria-hidden="true" />Mở nguồn</button>
           <button type="button" onClick={() => props.onPlaceNode(node)}><LayoutDashboard size={15} aria-hidden="true" />Lên Canvas</button>
+          <button type="button" className="ws-read-toggle" data-status={status} aria-pressed={status !== "unread"}
+            title={status === "mastered" ? "Đã làm trắc nghiệm đạt từ 80%" : undefined}
+            onClick={() => markRead(tree.document_id, node.id, status === "unread")}>
+            <Check size={15} aria-hidden="true" />{status === "unread" ? "Đánh dấu đã đọc" : STATUS_LABEL[status]}</button>
         </div>
       </>}
     </section>
@@ -237,6 +245,10 @@ export function AiDock(props: Props) {
       <button type="button" className="ws-selected-close" onClick={props.onClearSelection} aria-label="Đóng chi tiết block"><X size={14} aria-hidden="true" /></button>
       </div>
     </section>}
+
+    {tree && node && <NodeAsk key={key ?? node.id} nodeTitle={node.title} disabled={!current || !configuredFor("summary")}
+      ensureChunks={() => ensureChunks(true)} errorText={errorText}
+      onSource={(scope, blockId) => void props.onRevealSource(scope, blockId).catch(reason => setError(errorText(reason, "Không thể mở nguồn.")))} />}
 
     {tree && node && <section className="ws-tasks" aria-label="Tạo từ phạm vi này">
       <h3>Tạo từ phạm vi này</h3>

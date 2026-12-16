@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight, ListTree, LoaderCircle, RefreshCw, Pencil, S
 
 import { ApiError, buildDocumentTree, getDocumentTree, getTreeNode, updateTreeNode } from "@/lib/api";
 import { TreeNodeEditor } from "@/components/reader/tree-node-editor";
+import { sectionStatus, STATUS_LABEL, useStudy } from "@/lib/study-progress";
 import type { DocumentPreviewResponse, DocumentTree, DocumentTreeNode, TreeNodeDetail, TreeNodeUpdate } from "@/types/documents";
 
 type Props = {
@@ -155,6 +156,7 @@ export function DocumentTreePanel({ preview, selectedBlockId, onNavigate, onRefr
       </div>}
       {ready && tree && <>
         <p className="mb-2 mt-1 text-xs text-muted-foreground">{tree.heading_count} mục · {tree.block_count} block nguồn</p>
+        <StudySummary tree={tree} />
         <label className="ws-filter"><span className="sr-only">Lọc mục</span><Search size={15} aria-hidden="true" />
           <input type="search" value={filter} onChange={event => setFilter(event.target.value)} placeholder="Lọc mục" /></label>
         <TreeList key={tree.tree_fingerprint ?? `${tree.source_fingerprint}:${tree.builder_version}`} tree={tree} filter={filter}
@@ -203,6 +205,7 @@ function TreeList({ tree, selectedBlockId, opening, onNavigate, onEdit, focusNod
       while (current && !shown.has(current.id)) { shown.add(current.id); current = current.parent_id ? indexed.get(current.parent_id) : undefined; }
     }
   }
+  const study = useStudy(tree.document_id);
   function row(node: DocumentTreeNode, depth: number): ReactNode {
     if (query && !shown.has(node.id)) return null;
     const nested = children.get(node.id) ?? [];
@@ -210,6 +213,7 @@ function TreeList({ tree, selectedBlockId, opening, onNavigate, onEdit, focusNod
     const scoped = node.id === scopeNodeId;
     const selected = scoped || (!!selectedBlockId && node.block_ids.includes(selectedBlockId));
     const count = resultCounts[node.id] ?? 0;
+    const status = node.node_type === "block" ? null : sectionStatus(study, node.id);
     const pages = node.page_start === null ? "" : `${node.page_start}${node.page_end !== node.page_start ? `–${node.page_end}` : ""}`;
     // Depth drives weight and tone: chapters read first, sections next, source blocks recede.
     const tier = node.node_type === "block" ? "block" : depth <= 1 ? "1" : depth === 2 ? "2" : "3";
@@ -224,6 +228,8 @@ function TreeList({ tree, selectedBlockId, opening, onNavigate, onEdit, focusNod
           draggable data-tree-node={node.id}
           onDragStart={event => { event.dataTransfer.setData("application/x-scanofy-node", node.id); event.dataTransfer.setData("text/plain", node.title); event.dataTransfer.effectAllowed = "copy"; }}
           className="ws-tree-label">
+          {status && <span className="ws-study-dot" data-status={status} title={STATUS_LABEL[status]} aria-hidden="true" />}
+          {status && status !== "unread" && <span className="sr-only">{STATUS_LABEL[status]}: </span>}
           <span className="ws-tree-title" title={node.title}>{node.title}</span>
           {count > 0 && <span className="ws-tree-count"><span className="sr-only"> · </span>{count}<span className="sr-only"> kết quả AI</span></span>}
           {opening === node.id
@@ -239,4 +245,17 @@ function TreeList({ tree, selectedBlockId, opening, onNavigate, onEdit, focusNod
   }
   const rows = (children.get(null) ?? []).map(node => row(node, 0));
   return <nav aria-label="Cây nội dung"><ul>{rows}</ul>{query && !shown.size && <p className="px-2 py-3 text-xs text-muted-foreground">Không có mục khớp “{filter.trim()}”.</p>}</nav>;
+}
+
+/** How far the reader is through this document's sections, from their own study record in this browser. */
+function StudySummary({ tree }: { tree: DocumentTree }) {
+  const study = useStudy(tree.document_id);
+  const sections = tree.nodes.filter(node => node.node_type !== "block" && node.id !== tree.root_id);
+  if (!sections.length) return null;
+  const mastered = sections.filter(node => sectionStatus(study, node.id) === "mastered").length;
+  const read = sections.filter(node => sectionStatus(study, node.id) !== "unread").length;
+  return <div className="ws-study-summary" aria-label="Tiến độ học">
+    <div className="ws-study-bar" aria-hidden="true"><span className="is-read" style={{ width: `${read / sections.length * 100}%` }} /><span className="is-mastered" style={{ width: `${mastered / sections.length * 100}%` }} /></div>
+    <p>Đã đọc {read}/{sections.length} mục · nắm bài {mastered}</p>
+  </div>;
 }

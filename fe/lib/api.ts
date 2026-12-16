@@ -15,6 +15,7 @@ import type {
   NodeLearning,
   LearningKind,
   LearningFeature,
+  NodeAnswer,
   SelectionKind,
   SelectionResult,
   SelectionResults,
@@ -187,6 +188,20 @@ export function buildNodeLearning(chunks: NodeChunkSet, kind: LearningKind, targ
       expected_chunk_set_id: chunks.set_id, max_chars: chunks.max_chars, kind, target_language: targetLanguage, item_count: itemCount,
     }),
   });
+}
+
+/** Ask about one section, tutor-style: general knowledge plus the section, with citations for what comes from it. Not stored; each call may be billed. */
+export function askNode(chunks: NodeChunkSet, question: string, history: { question: string; answer: string }[] = []): Promise<NodeAnswer> {
+  return request<NodeAnswer>(`/documents/${chunks.document_id}/tree/nodes/${encodeURIComponent(chunks.node_id)}/ask`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      expected_source_fingerprint: chunks.source_fingerprint, expected_tree_fingerprint: chunks.tree_fingerprint,
+      expected_chunk_set_id: chunks.set_id, max_chars: chunks.max_chars, question, history }),
+  });
+}
+
+/** Every current quiz and flashcard set of the document, for review. No AI call. */
+export function getReviewCards(id: string, signal?: AbortSignal): Promise<LearningFeature[]> {
+  return request<LearningFeature[]>(`/documents/${id}/review-cards`, { cache: "no-store", signal });
 }
 
 async function downloadExport(path: string, format: "markdown" | "json") {

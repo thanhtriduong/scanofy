@@ -13,7 +13,7 @@ from app.schemas.node_learning import (
 )
 from app.services.node_chunks import digest, metadata
 from app.services.node_summary import resolve_points, snapshot
-from app.services.text_generation import configured, generate_summary, GenerationError
+from app.services.text_generation import POLICY_OUTPUT_TOKENS, configured, generate_summary, GenerationError
 
 VERSION = "node-learning-v1"
 KINDS = {"translation", "multiple_choice", "essay", "explanation", "flashcards"}
@@ -38,7 +38,7 @@ def policy(settings, request):
 
 def policy_for_options(settings, kind, language, count):
     parts = [VERSION, kind, language, count,
-        settings.summary_base_url.rstrip("/"), settings.summary_model, settings.summary_max_output_tokens]
+        settings.summary_base_url.rstrip("/"), settings.summary_model, POLICY_OUTPUT_TOKENS]
     if kind in PROMPT_REVISIONS:
         parts.append(PROMPT_REVISIONS[kind])
     return digest(json.dumps(parts))

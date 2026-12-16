@@ -180,3 +180,89 @@
  .canvas-connect input { font-size:16px; }
 }
 @media(prefers-reduced-motion:reduce) { .canvas-object,.canvas-frame { transition:none; } }
+
+/* Figure cards: a crop of the source page, never stored, redrawn from the file. */
+.canvas-figure { margin:0; display:grid; place-items:center; min-height:80px; background:var(--surface); border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+.canvas-figure canvas { display:block; width:100%; height:auto; max-height:360px; object-fit:contain; background:#fff; }
+.canvas-figure[data-state="loading"] canvas { display:none; }
+.canvas-figure-note { font-size:12px; color:var(--muted-foreground); padding:24px 12px; text-align:center; }
+.canvas-figure-caption { margin-top:8px; font-size:12px; line-height:1.55; color:var(--muted-foreground); white-space:pre-wrap; overflow-wrap:anywhere; }
+
+/* Exercise cards: work through a saved quiz, flashcard set or essay prompt on the board. */
+.canvas-exercise { display:grid; gap:10px; font-size:13px; line-height:1.55; }
+.canvas-exercise ol { display:grid; gap:14px; margin:0; padding:0; list-style:none; counter-reset:q; max-height:420px; overflow:auto; }
+.canvas-exercise li { counter-increment:q; }
+.canvas-exercise-prompt { font-weight:600; color:var(--foreground); margin-bottom:6px; }
+.canvas-exercise-prompt::before { content:counter(q) ". "; color:var(--muted-foreground); }
+.canvas-exercise-score { font-size:12px; color:var(--muted-foreground); }
+.canvas-exercise-options { display:grid; gap:4px; }
+.canvas-exercise-options button { display:flex; justify-content:flex-start; align-items:baseline; gap:6px; width:100%; white-space:normal; text-align:left; padding:6px 8px; min-height:32px; border:1px solid var(--border); border-radius:6px; background:var(--background); color:var(--foreground); }
+.canvas-exercise-options button:not(:disabled):hover { border-color:var(--primary); }
+.canvas-exercise-options button:disabled { cursor:default; opacity:1; }
+.canvas-exercise-options button b { color:var(--muted-foreground); flex:none; }
+.canvas-exercise-options button.is-correct { border-color:var(--success); background:var(--success-soft); }
+.canvas-exercise-options button.is-wrong { border-color:var(--danger); background:var(--danger-soft); }
+.canvas-exercise-answer { font-size:12px; color:var(--muted-foreground); margin-top:6px; white-space:pre-wrap; }
+.canvas-exercise details summary { cursor:pointer; color:var(--primary); font-size:12px; min-height:28px; display:flex; align-items:center; }
+.canvas-exercise-reset { justify-self:start; color:var(--primary); font-size:12px; min-height:30px; }
+.canvas-flashcard { display:grid; justify-items:start; width:100%; white-space:normal; gap:8px; min-height:120px; padding:14px; text-align:left; border:1px solid var(--border); border-radius:8px; background:var(--background); color:var(--foreground); font-size:14px; }
+.canvas-flashcard.is-flipped { background:var(--info-soft); border-color:var(--primary); }
+.canvas-flashcard-side { font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted-foreground); }
+.canvas-exercise-nav { display:flex; align-items:center; justify-content:space-between; font-size:12px; color:var(--muted-foreground); }
+.canvas-exercise-nav button { min-height:30px; padding:2px 10px; color:var(--primary); }
+.canvas-exercise-nav button:disabled { color:var(--muted-foreground); }
+
+/* One colour per kind of card: the left edge, the header icon and the kind badge share it. */
+.canvas-object[data-kind="root"] { --kind:var(--foreground); }
+.canvas-object[data-kind="chapter"] { --kind:#3b5bdb; }
+.canvas-object[data-kind="section"] { --kind:#0c8599; }
+.canvas-object[data-kind="subsection"] { --kind:#7048e8; }
+.canvas-object[data-kind="quote"] { --kind:#b7791f; }
+.canvas-object[data-kind="figure"] { --kind:#2b8a3e; }
+.canvas-object[data-kind="result"] { --kind:#5f3dc4; }
+.canvas-object[data-kind="exercise"] { --kind:#d6336c; }
+[data-theme=dark] .canvas-object[data-kind="chapter"] { --kind:#748ffc; }
+[data-theme=dark] .canvas-object[data-kind="section"] { --kind:#3bc9db; }
+[data-theme=dark] .canvas-object[data-kind="subsection"] { --kind:#9775fa; }
+[data-theme=dark] .canvas-object[data-kind="quote"] { --kind:#fcc419; }
+[data-theme=dark] .canvas-object[data-kind="figure"] { --kind:#69db7c; }
+[data-theme=dark] .canvas-object[data-kind="result"] { --kind:#b197fc; }
+[data-theme=dark] .canvas-object[data-kind="exercise"] { --kind:#f783ac; }
+.canvas-object[data-kind] { border-left:3px solid var(--kind); }
+.canvas-node.canvas-object[data-kind] { border-left-color:var(--kind); }
+.canvas-object[data-kind]:not(.canvas-node) header>svg { color:var(--kind); }
+.canvas-object[data-kind="chapter"].canvas-node { background:color-mix(in srgb,var(--kind) 6%,var(--canvas-card)); }
+.canvas-kind-badge { display:inline-flex; align-items:center; padding:1px 7px; border-radius:999px; font-size:10px; font-weight:600; letter-spacing:.04em; text-transform:uppercase;
+  color:color-mix(in srgb,var(--kind,var(--muted-foreground)) 80%,var(--foreground)); background:color-mix(in srgb,var(--kind,var(--muted-foreground)) 14%,transparent); }
+.canvas-card-kind { display:flex; align-items:center; gap:8px; }
+
+/* Source peek: the page behind a card, sliding over the right of the board instead of leaving it. */
+.canvas-peek { position:absolute; top:0; right:0; bottom:0; z-index:6; width:min(460px,100%); display:flex; flex-direction:column; background:var(--background); border-left:1px solid var(--border);
+  box-shadow:-12px 0 32px color-mix(in srgb,var(--foreground) 10%,transparent); outline:none; animation:canvas-peek-in .2s cubic-bezier(.2,.8,.2,1); }
+@keyframes canvas-peek-in { from { transform:translateX(24px); opacity:0; } }
+.canvas-peek-head { display:flex; align-items:flex-start; gap:10px; padding:14px 14px 10px 16px; border-bottom:1px solid var(--border); }
+.canvas-peek-head>div { flex:1; min-width:0; }
+.canvas-peek-kicker { font-size:11px; color:var(--muted-foreground); }
+.canvas-peek-head h2 { font-size:14px; font-weight:600; line-height:1.4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.canvas-peek-head button { min-height:32px; min-width:32px; padding:0; color:var(--muted-foreground); }
+.canvas-peek-tools { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 12px; border-bottom:1px solid var(--border); font-size:12px; }
+.canvas-peek-tools>button { min-height:32px; min-width:32px; padding:0 6px; border:1px solid var(--border); border-radius:6px; }
+.canvas-peek-pages { display:flex; align-items:center; gap:4px; color:var(--muted-foreground); }
+.canvas-peek-pages button { min-height:26px; min-width:26px; padding:0 6px; border-radius:6px; font-size:12px; }
+.canvas-peek-pages button[aria-pressed="true"] { background:var(--info-soft); color:var(--primary); font-weight:600; }
+.canvas-peek-tools .canvas-peek-reader { margin-left:auto; display:inline-flex; align-items:center; gap:6px; padding:0 10px; color:var(--primary); }
+.canvas-peek-body { flex:1; min-height:0; overflow:auto; padding:14px; display:grid; align-content:start; gap:14px; }
+.canvas-peek-page { position:relative; box-shadow:0 1px 4px color-mix(in srgb,var(--foreground) 12%,transparent); }
+.canvas-peek-page .canvas-figure { border:0; border-radius:0; }
+.canvas-peek-page .canvas-figure canvas { max-height:none; }
+.canvas-peek-box { position:absolute; border:2px solid var(--primary); background:color-mix(in srgb,var(--primary) 12%,transparent); border-radius:2px; pointer-events:none; }
+.canvas-peek-text { display:grid; gap:10px; margin:0; padding:0; list-style:none; font-size:13px; line-height:1.7; }
+.canvas-peek-text li { padding:8px 10px; border-left:3px solid var(--primary); background:var(--surface); border-radius:0 6px 6px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.canvas-peek-text mark { background:color-mix(in srgb,#fcc419 45%,transparent); color:inherit; border-radius:2px; }
+.canvas-peek-empty { font-size:12px; color:var(--muted-foreground); }
+@media(prefers-reduced-motion:reduce) { .canvas-peek { animation:none; } }
+
+/* Study progress on section cards: a read section gets a quiet check, a mastered one a green edge. */
+.canvas-study-badge { margin-left:6px; padding:1px 7px; border-radius:999px; font-size:10px; font-weight:600; color:var(--muted-foreground); background:var(--surface); }
+.canvas-study-badge[data-status="mastered"] { color:var(--success); background:var(--success-soft); }
+.canvas-node[data-study="mastered"] { box-shadow:inset 0 -3px 0 var(--success), var(--canvas-card-shadow, 0 1px 2px rgb(0 0 0 / .06)); }

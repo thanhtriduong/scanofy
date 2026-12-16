@@ -1,5 +1,5 @@
 /* Workspace v3: outline | document or canvas | AI for the chosen scope. */
-.ws-shell { height: 100dvh; min-height: 420px; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; background: var(--background); color: var(--foreground); }
+.ws-shell { height: 100dvh; min-height: 420px; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); overflow: hidden; background: var(--background); color: var(--foreground); }
 
 /* Header: one row. */
 .ws-header { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 10px 6px 8px; border-bottom: 1px solid var(--border); background: var(--background); }
@@ -230,3 +230,90 @@
   .ws-popover { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 75vh; border-radius: var(--radius-surface) var(--radius-surface) 0 0; padding-bottom: env(safe-area-inset-bottom); }
 }
 @media (prefers-reduced-motion: reduce) { [data-block-id].ws-block-flash { animation: none; outline: 3px solid var(--warning); } }
+
+/* On the canvas the outline is for finding and dragging sections; page lists and overlay options belong to reading. */
+.ws-shell[data-workspace-view="canvas"] .ws-page-blocks,
+.ws-shell[data-workspace-view="canvas"] .ws-display-options,
+.ws-shell[data-workspace-view="canvas"] .reader-processing-tools { display:none; }
+
+/* Review: header toggle with the due count, and the session dialog. */
+.ws-review-toggle { display:inline-flex; align-items:center; gap:6px; width:auto; padding:0 10px; position:relative; }
+.ws-review-toggle span { font-size:13px; }
+.ws-review-count { min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#d6336c; color:#fff; font-size:11px; line-height:18px; text-align:center; }
+.review-dialog { margin:auto; width:min(560px,calc(100vw - 24px)); max-height:calc(100dvh - 48px); padding:0; border:1px solid var(--border); border-radius:12px; background:var(--background); color:var(--foreground); box-shadow:var(--shadow-dialog); }
+.review-dialog::backdrop { background:color-mix(in srgb,#000 40%,transparent); }
+.review-head { display:flex; align-items:flex-start; gap:12px; padding:18px 18px 12px 22px; }
+.review-head>div { flex:1; min-width:0; }
+.review-kicker { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted-foreground); }
+.review-head h2 { font-size:18px; font-weight:650; line-height:1.35; }
+.review-head button { min-width:36px; min-height:36px; padding:0; color:var(--muted-foreground); }
+.review-progress { height:3px; margin:0 22px; background:var(--surface); border-radius:2px; overflow:hidden; }
+.review-progress span { display:block; height:100%; background:var(--primary); transition:width .2s; }
+.review-start, .review-card { display:grid; gap:14px; padding:18px 22px 22px; }
+.review-start p, .review-empty { font-size:14px; line-height:1.6; }
+.review-empty { padding:6px 22px 24px; color:var(--muted-foreground); }
+.review-start .review-empty { padding:0; }
+.review-note { font-size:12px !important; color:var(--muted-foreground); }
+.review-primary { justify-self:start; min-height:40px; padding:0 18px; border-radius:8px; background:var(--primary); color:var(--primary-foreground,#fff); font-weight:600; }
+.review-secondary { justify-self:start; min-height:36px; padding:0 4px; color:var(--primary); }
+.review-meta { display:flex; align-items:center; gap:10px; min-width:0; font-size:12px; }
+.review-kind { flex:none; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+.review-kind.kind-multiple_choice { color:#c2255c; background:color-mix(in srgb,#d6336c 14%,transparent); }
+.review-kind.kind-flashcards { color:#5f3dc4; background:color-mix(in srgb,#7048e8 14%,transparent); }
+.review-section { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted-foreground); text-decoration:underline; text-underline-offset:3px; }
+.review-prompt { font-size:17px; font-weight:600; line-height:1.5; }
+.review-options { display:grid; gap:6px; }
+.review-options button { display:flex; gap:10px; align-items:baseline; width:100%; text-align:left; padding:10px 12px; min-height:44px; border:1px solid var(--border); border-radius:8px; background:var(--background); color:var(--foreground); white-space:normal; }
+.review-options button:not(:disabled):hover { border-color:var(--primary); }
+.review-options button b { color:var(--muted-foreground); }
+.review-options button.is-correct { border-color:var(--success); background:var(--success-soft); }
+.review-options button.is-wrong { border-color:var(--danger); background:var(--danger-soft); }
+.review-answer { display:grid; gap:6px; padding:12px 14px; border-radius:8px; background:var(--surface); font-size:14px; line-height:1.6; white-space:pre-wrap; }
+.review-answer .is-right { color:var(--success); font-weight:600; } .review-answer .is-miss { color:var(--danger); font-weight:600; }
+.review-rate { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; padding:0 22px 22px; }
+.review-rate button { display:grid; gap:2px; min-height:52px; border:1px solid var(--border); border-radius:8px; font-weight:600; }
+.review-rate small { font-size:11px; font-weight:400; color:var(--muted-foreground); }
+.review-rate .rate-again { color:var(--danger); } .review-rate .rate-good { color:var(--success); }
+@media (max-width:767px) {
+  .ws-review-toggle { padding:0 8px; }
+  .ws-review-toggle span { display:none; }
+  .ws-review-count { position:absolute; top:3px; right:1px; min-width:16px; height:16px; padding:0 4px; font-size:10px; line-height:16px; }
+}
+@media (max-width:640px) {
+  .ws-header-tools { gap:0; }
+  .ws-header-tools .ws-ai-toggle span { display:none; }
+}
+
+/* Study progress: a dot per outline section, a summary bar, and the scope's read toggle. */
+.ws-study-dot { flex:none; width:8px; height:8px; margin-right:6px; border-radius:50%; border:1.5px solid var(--border-strong, #adb5bd); align-self:center; }
+.ws-study-dot[data-status="read"] { border-color:var(--primary); background:color-mix(in srgb,var(--primary) 35%,transparent); }
+.ws-study-dot[data-status="mastered"] { border-color:var(--success); background:var(--success); }
+.ws-study-summary { display:grid; gap:4px; margin:0 0 10px; }
+.ws-study-summary p { font-size:11px; color:var(--muted-foreground); }
+.ws-study-bar { position:relative; height:4px; border-radius:2px; background:var(--surface); overflow:hidden; }
+.ws-study-bar span { position:absolute; inset:0 auto 0 0; border-radius:2px; transition:width .2s; }
+.ws-study-bar .is-read { background:color-mix(in srgb,var(--primary) 40%,transparent); }
+.ws-study-bar .is-mastered { background:var(--success); }
+.ws-read-toggle[aria-pressed="true"] { color:var(--primary); }
+.ws-read-toggle[data-status="mastered"] { color:var(--success); }
+
+/* Grounded Q&A on the selected section. */
+.ws-ask { display:grid; gap:10px; padding:14px 16px; border-top:1px solid var(--border); }
+.ws-ask h3 { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; }
+.ws-ask-thread { display:grid; gap:14px; max-height:360px; overflow:auto; }
+.ws-ask-q { justify-self:end; margin-left:24px; padding:7px 11px; border-radius:10px 10px 2px 10px; background:var(--info-soft); font-size:13px; line-height:1.5; white-space:pre-wrap; }
+.ws-ask-thread>li { display:grid; gap:6px; }
+.ws-ask-a { display:grid; gap:6px; padding-left:16px; list-style:disc; font-size:14px; line-height:1.6; }
+.ws-ask-cite { margin-left:2px; padding:0 5px; border-radius:4px; font-size:11px; font-weight:600; color:var(--primary); background:var(--info-soft); white-space:nowrap; vertical-align:1px; }
+.ws-ask-cite:hover { text-decoration:underline; }
+.ws-ask-none, .ws-ask-wait, .ws-ask-note { font-size:12px; color:var(--muted-foreground); line-height:1.5; }
+.ws-ask-wait { display:flex; align-items:center; gap:6px; }
+.ws-ask-error { font-size:12px; color:var(--danger); }
+.ws-ask-form { display:flex; gap:6px; align-items:flex-end; }
+.ws-ask-form textarea { flex:1; min-height:40px; max-height:140px; resize:vertical; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--background); font-size:13px; line-height:1.45; }
+.ws-ask-form textarea:focus-visible { outline:2px solid var(--primary); outline-offset:-1px; }
+.ws-ask-form button { flex:none; width:38px; height:38px; display:grid; place-items:center; border-radius:8px; background:var(--primary); color:var(--primary-foreground,#fff); }
+.ws-ask-form button:disabled { opacity:.45; }
+.ws-ask-wider { font-size:12px; line-height:1.5; color:var(--muted-foreground); padding-left:8px; border-left:2px solid var(--border); }
+.ws-ask-general { margin-left:2px; padding:0 5px; border-radius:4px; font-size:10px; font-weight:600; white-space:nowrap; color:var(--muted-foreground); background:var(--surface); border:1px dashed var(--border); vertical-align:1px; }
+.ws-ask-a li > span:first-child { white-space:pre-wrap; }

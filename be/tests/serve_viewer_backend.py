@@ -99,7 +99,7 @@ def main():
                      "viewer-summary-error", "viewer-summary-mobile", "viewer-summary-unconfigured",
                      "viewer-learning-ui", "viewer-learning-mobile", "viewer-learning-history", "viewer-learning-error",
                      "viewer-learning-policy", "viewer-canvas-ui", "viewer-canvas-ai", "viewer-canvas-mobile",
-                     "viewer-canvas-draft", "viewer-canvas-stale", "viewer-canvas-map", "viewer-canvas-task", "viewer-workspace-scope", "viewer-workspace-drag",
+                     "viewer-canvas-draft", "viewer-canvas-stale", "viewer-canvas-map", "viewer-canvas-task", "viewer-workspace-scope", "viewer-workspace-drag", "viewer-canvas-exercise", "viewer-study",
                      "viewer-tree-draft-ui"):
             tree_doc = Document(id=name, filename="Giáo trình cây.pdf", file_type="pdf", storage_url=str(pdf), status="parsed")
             db.add(tree_doc)
@@ -117,6 +117,12 @@ def main():
                     block_type=kind, text=text, heading_level=level, bbox=bbox,
                     coordinate_system="normalized_0_1" if bbox else None,
                     raw_json={"coordinate_system":"normalized_0_1" if bbox else None}))
+            if name == "viewer-canvas-exercise":
+                # A figure inside 1.1 and its caption: the canvas shows it as a crop of page 3.
+                for suffix, order, kind, text, bbox in (("figure", 3, "image", None, [0.1,0.62,0.6,0.85]),
+                                                        ("caption", 4, "caption", "Hình 1. Sơ đồ khái niệm", [0.1,0.86,0.6,0.9])):
+                    db.add(Block(id=f"{name}-{suffix}", document_id=name, page_number=3, reading_order=order, block_type=kind,
+                        text=text, bbox=bbox, coordinate_system="normalized_0_1", raw_json={"coordinate_system":"normalized_0_1"}))
             if name == "viewer-canvas-map":
                 # A textbook box label: it stays in the outline but the map must not draw it.
                 db.add(Block(id=f"{name}-box", document_id=name, page_number=3, reading_order=3, block_type="heading",

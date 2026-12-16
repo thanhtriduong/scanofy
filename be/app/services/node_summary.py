@@ -9,14 +9,14 @@ from app.models.chunk import Chunk
 from app.models.generated_feature import GeneratedFeature
 from app.schemas.node_summary import NodeSummaries, SavedPoint, SummaryCitation, SummaryRead, SummarySnapshot
 from app.services.node_chunks import digest, metadata
-from app.services.text_generation import configured
+from app.services.text_generation import POLICY_OUTPUT_TOKENS, configured
 
 VERSION = "node-summary-v1"
 
 
 def policy_fingerprint(settings):
     return digest(json.dumps([VERSION, settings.summary_base_url.rstrip("/"), settings.summary_model,
-        settings.summary_max_output_tokens], ensure_ascii=False))
+        POLICY_OUTPUT_TOKENS], ensure_ascii=False))
 
 
 def summary_id(chunks, settings):

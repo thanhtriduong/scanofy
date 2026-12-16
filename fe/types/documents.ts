@@ -243,3 +243,14 @@ export type SelectionResult = {
   points: NodeSummary["points"];
 };
 export type SelectionResults = { document_id: string; source_fingerprint: string; configured: boolean; min_text_chars: number; results: SelectionResult[] };
+
+export type NodeAnswer = {
+  document_id: string; node_id: string; node_title: string; question: string;
+  /** The section that was read: the asked one, or the nearest enclosing one when it is mostly a figure. */
+  scope_node_id: string; scope_title: string;
+  /** True when at least one point is backed by a citation from the document. */
+  cited: boolean;
+  /** A point with no citations is general knowledge, not from the document. */
+  points: { text: string; citations: NodeSummary["points"][number]["citations"] }[];
+  response_model: string; input_tokens: number | null; output_tokens: number | null;
+};
