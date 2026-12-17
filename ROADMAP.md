@@ -29,6 +29,14 @@ Tài liệu đầu vào
 
 ## 2. Quyết định kỹ thuật đã thống nhất
 
+- Ngày 17/12/2026: hoàn tất nghiên cứu Heading Levels v2 và đánh giá 5 nguồn
+  giữ ngoài (25 trang, 55 heading, 8 phương pháp). Nhãn do trợ lý tự kiểm,
+  chưa có duyệt độc lập; các nguồn đã mở điểm. Hybrid đạt PaddleOCR F1
+  0,804/đúng cha 0,275 và MinerU 0,945/0,960. Chưa thay model production.
+  Xem [trạng thái hiện tại](docs/HEADING_LEVELS_V2_STATUS.md) và
+  [kết quả đánh giá](docs/HEADING_LEVELS_V2_HELDOUT_ASSESSMENT.md).
+  Báo cáo xuất trong `outputs/` được giữ local, ngoài commit code.
+
 - Ngày 10/12/2026: theo yêu cầu người dùng, chuyển cấu hình sinh nội dung sang
   Groq `openai/gpt-oss-120b`; giữ Responses adapter/OCR/API contracts. Sáu tác vụ
   smoke thật 200 trên 404 ký tự tổng hợp, cache/citation/history/export qua,

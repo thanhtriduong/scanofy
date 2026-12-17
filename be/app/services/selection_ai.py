@@ -16,7 +16,7 @@ from app.services.hierarchy import ordered_blocks
 from app.services.node_chunks import chunk_parts, digest
 from app.services.node_summary import resolve_points
 from app.schemas.node_learning import LearningPoint
-from app.services.text_generation import generate_summary
+from app.services.text_generation import POLICY_OUTPUT_TOKENS, generate_summary
 
 VERSION = "selection-ai-v1"
 FEATURE_TYPE = "selection_ai"
@@ -44,7 +44,7 @@ def selected_blocks(preview, block_ids):
 def policy(settings, request):
     revision = node_learning.PROMPT_REVISIONS.get(request.kind, "")
     return digest(json.dumps([VERSION, settings.summary_base_url.rstrip("/"), settings.summary_model,
-        settings.summary_max_output_tokens, request.kind, request.target_language, revision], ensure_ascii=False))
+        POLICY_OUTPUT_TOKENS, request.kind, request.target_language, revision], ensure_ascii=False))
 
 
 def feature_id(document_id, source_fingerprint, block_ids, settings, request):

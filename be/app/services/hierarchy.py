@@ -327,6 +327,13 @@ def tree_response(preview, nodes):
         nodes=[TreeNodeRead.model_validate(n) for n in nodes] if ready else [], warnings=warnings)
 
 
+def builder_outdated(preview, nodes):
+    """Only the builder moved on: same source and no manual edits, so a rebuild discards nothing the user made."""
+    tree = tree_response(preview, nodes)
+    return tree.status == "stale" and not tree.has_manual_edits and tree.built_source_fingerprint == tree.source_fingerprint \
+        and all(n.source_fingerprint == tree.source_fingerprint for n in nodes)
+
+
 def tree_fingerprint(nodes):
     fields = ("id", "parent_id", "node_type", "title", "content", "page_start", "page_end", "block_ids",
               "level", "order_index", "heading_level", "heading_basis", "source_fingerprint", "builder_version")

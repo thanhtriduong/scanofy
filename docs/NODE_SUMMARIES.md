@@ -1,5 +1,10 @@
 # Tóm tắt theo node v1 — 09/12/2026
 
+**Cập nhật 17/12/2026:** Cấu hình Qwen và quy tắc thử lại transport hiện tại ở
+[QWEN_API](QWEN_API.md). Có một lần thử lại cho 429 theo phút nếu thời gian chờ
+không quá 10 giây và còn ngân sách thời gian; mô tả “không tự retry” bên dưới là
+trạng thái lịch sử trước cập nhật này. Kiểm tra và lưu trích nguồn không đổi.
+
 Đã triển khai luồng backend và reader để tóm tắt mục có trích nguồn, cache và lịch
 sử. Đã thử API thật ngày 09/12/2026: khóa được nhận, GET models trả 200 và có
 `gpt-4.1-mini`; POST tóm tắt trả HTTP 429, chưa có kết quả model thật thành công.

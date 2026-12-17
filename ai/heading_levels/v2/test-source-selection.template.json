@@ -1,0 +1,34 @@
+{
+  "dataset_id": "heading-v2-test-r1",
+  "purpose": "Locked test revision for heading-v2-freeze-r1. Fill URLs/paths only from public or authorised sources; do not reuse a pilot family, parent PDF, template listed in freeze.json, the v1 OOD sources or Wikipedia.",
+  "targets": {
+    "documents": "8-12, about 5 pages each, every document its own family",
+    "mix": "3-4 textbook (prefer depth 3-4: Chuong/Bai/numbered/a)), 2-3 paper, 2 report, 2 legal",
+    "textbook": "another series than Ket noi tri thuc (e.g. Canh Dieu, Chan troi sang tao), other grades/subjects",
+    "paper": "journals other than DTHU and VJE Tap chi Giao duc (e.g. a university journal with a different layout)",
+    "report": "organisations other than UNICEF Viet Nam; World Bank only with a clearly different report design",
+    "legal": "Nghi dinh / Thong tu / Quy che with Chuong-Muc-Dieu; a Quoc hoi law shares the pilot template, record that risk",
+    "scan": "at least 1/3 raster or photographed pages if available"
+  },
+  "procedure": [
+    "fetch-sources <this file> datasets/local/heading-v2-test-inbox (public URLs only; needs the user's go-ahead to download)",
+    "register datasets/local/heading-v2-test-r1 <selection>; split every source to test",
+    "run --engines mineru paddleocr --timeout 600 --retry (no fallback)",
+    "label sources in review/<id>/index.html; second person reviews every test source (review_queue packet/agreement)",
+    "align; review alignments; then final_test lock, then final_test run once"
+  ],
+  "sources": [
+    {
+      "source_id": "textbook-XX",
+      "family_id": "textbook-XX",
+      "url": "",
+      "path": "",
+      "pages": [1, 2, 3, 4, 5],
+      "domain": "textbook",
+      "layout": "",
+      "input_kind": "digital|raster_published|photo",
+      "development_only": false,
+      "provenance": {"origin": "", "retrieved": "", "redistribution": "not_declared"}
+    }
+  ]
+}

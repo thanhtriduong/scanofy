@@ -1,5 +1,9 @@
 # heading_levels — dữ liệu cho LightGBM dự đoán cấp tiêu đề
 
+V2 có workspace nghiên cứu riêng tại [v2/README.md](v2/README.md), gồm nhãn nguồn
+độc lập engine, runner/aligner, feature ngữ cảnh, LightGBM và decoder. Theo dõi
+[trạng thái hiện tại](../../docs/HEADING_LEVELS_V2_STATUS.md); kết quả nghiên cứu chưa thay v1.
+
 Engine OCR không cho cấp tiêu đề đáng tin (MinerU gán cấp 2 cho mọi tiêu đề). Gói này dựng bộ dữ liệu có nhãn
 tự động: bản PDF của một bài Wikipedia tiếng Việt cho MinerU đọc, bản HTML cùng phiên bản (revid) cho cấp thật.
 

@@ -1,0 +1,8 @@
+{
+  "scope": "one self-authored synthetic source; six uncached service calls; schema and quote validation only",
+  "database_writes": false,
+  "passed": 1,
+  "attempted": 2,
+  "model": "qwen/qwen3.8-27b",
+  "reasoning_effort": "none"
+}

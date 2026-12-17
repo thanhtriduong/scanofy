@@ -1,6 +1,9 @@
 """Cited learning outputs using the same immutable source and publication guards as summaries."""
 import json
+from functools import lru_cache
 from uuid import NAMESPACE_URL, uuid5
+
+from pydantic import Field, create_model
 
 from sqlalchemy import select
 
@@ -13,7 +16,7 @@ from app.schemas.node_learning import (
 )
 from app.services.node_chunks import digest, metadata
 from app.services.node_summary import resolve_points, snapshot
-from app.services.text_generation import configured, generate_summary, GenerationError
+from app.services.text_generation import POLICY_OUTPUT_TOKENS, configured, generate_summary, GenerationError
 
 VERSION = "node-learning-v1"
 KINDS = {"translation", "multiple_choice", "essay", "explanation", "flashcards"}
@@ -38,7 +41,7 @@ def policy(settings, request):
 
 def policy_for_options(settings, kind, language, count):
     parts = [VERSION, kind, language, count,
-        settings.summary_base_url.rstrip("/"), settings.summary_model, settings.summary_max_output_tokens]
+        settings.summary_base_url.rstrip("/"), settings.summary_model, POLICY_OUTPUT_TOKENS]
     if kind in PROMPT_REVISIONS:
         parts.append(PROMPT_REVISIONS[kind])
     return digest(json.dumps(parts))
@@ -59,6 +62,13 @@ def validate_items(kind, items, count):
                 raise ValueError("Câu trắc nghiệm phải có bốn lựa chọn khác nhau và một đáp án đúng.")
         elif item.options or item.correct_option is not None:
             raise ValueError("Kết quả có trường lựa chọn không phù hợp tác vụ.")
+
+
+@lru_cache(maxsize=24)
+def counted_draft(base, count):
+    """Send the requested count as a schema constraint, rather than prose alone."""
+    return create_model(f"{base.__name__}Count{count}", __base__=base,
+                        items=(base.model_fields["items"].annotation, Field(min_length=count, max_length=count)))
 
 
 def generate(settings, sources, request):
@@ -111,6 +121,8 @@ def generate(settings, sources, request):
     )
     try:
         draft_type = {"essay": EssayDraft, "explanation": ExplanationDraft}.get(request.kind, LearningDraft)
+        if request.kind in {"multiple_choice", "essay", "flashcards"}:
+            draft_type = counted_draft(draft_type, request.item_count)
         draft, provider = generate_summary(settings, sources, draft_type=draft_type,
             instructions=instructions, format_name="node_learning")
     except GenerationError as exc:

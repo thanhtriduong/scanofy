@@ -2,17 +2,21 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
-import { Plus, Minus, Scan, Undo2, Redo2, BookOpen, X, Quote, FileText, PanelLeft, Link2, Hand, MousePointer2, ArrowUpRight, Network, StickyNote, LayoutGrid, Focus, ChevronLeft, LoaderCircle, Sparkles } from "lucide-react";
-import { getDocumentPreview, getDocumentTree, getNodeLearning, getNodeSummaries, getTreeNode } from "@/lib/api";
+import { Plus, Minus, Scan, Undo2, Redo2, BookOpen, X, Quote, FileText, PanelLeft, Link2, Hand, MousePointer2, ArrowUpRight, Network, StickyNote, LayoutGrid, Focus, ChevronLeft, LoaderCircle, Sparkles, ImageIcon, ListChecks } from "lucide-react";
+import { getDocumentFileUrl, getDocumentPreview, getDocumentTree, getNodeLearning, getNodeSummaries, getTreeNode } from "@/lib/api";
 import type { DocumentPreviewBlock, DocumentPreviewResponse, DocumentTree, DocumentTreeNode, TreeNodeDetail } from "@/types/documents";
 import type { CanvasResult } from "./canvas-result-action";
 import { blockVersion, EMPTY_BOARD, INITIAL_CAMERA, LABEL_MAX, linkKey, MAX_ITEMS, NOTE_COLORS, NOTE_MAX, previewVersion, refKey, restoreBoard } from "./canvas-model";
 import type { Board, Camera, CanvasRef, NoteColor, Placement } from "./canvas-model";
 import { childrenOf, DEPTHS, folded, KIND_LABEL, layoutMap, mapSections, NODE_H, NODE_W, NOTE_W, noteHeight } from "./canvas-map";
 import { TASK_LABELS, type TaskKind } from "./ai-results";
+import { FigureCrop } from "./canvas-figure";
+import { CanvasSourcePeek, type SourcePeek } from "./canvas-source-peek";
+import { ExerciseCard, isExercise } from "./canvas-exercise";
+import { recordQuiz, sectionStatus, STATUS_LABEL, useStudy } from "@/lib/study-progress";
 import "./document-canvas.css";
 
-export type CanvasHandle = { placeResult: (result: CanvasResult) => void; placeBeside: (result: CanvasResult, nodeId: string) => void; placeBlock: (block: DocumentPreviewBlock) => void; placeBlocks: (blocks: DocumentPreviewBlock[]) => void; notify: (message: string) => void; focus: () => void };
+export type CanvasHandle = { placeResult: (result: CanvasResult) => void; placeBeside: (result: CanvasResult, nodeId: string) => void; placeBlock: (block: DocumentPreviewBlock) => void; placeBlocks: (blocks: DocumentPreviewBlock[]) => void; notify: (message: string) => void; focus: () => void; closeCatalog: () => void };
 type Props = { preview: DocumentPreviewResponse; snapshot: string; active: boolean; onSource: (detail: TreeNodeDetail, blockId: string) => void; onBlockSource: (block: DocumentPreviewBlock) => void;
   /** Saved AI results the workspace already loaded, by result key, for drops from the AI panel. */
   resolveResult: (key: string) => CanvasResult | undefined;
@@ -25,7 +29,9 @@ type Props = { preview: DocumentPreviewResponse; snapshot: string; active: boole
   /** One card chosen: the AI panel follows it. */
   onPick?: (ref: CanvasRef) => void;
   /** Run an AI task for a section card. The result comes back through placeBeside. */
-  onAiTask?: (nodeId: string, kind: TaskKind) => void };
+  onAiTask?: (nodeId: string, kind: TaskKind) => void;
+  /** The catalog opened or closed: the workspace keeps one left column at a time. */
+  onCatalogChange?: (open: boolean) => void };
 const AI_TASKS: TaskKind[] = ["summary", "explanation", "multiple_choice", "flashcards", "essay", "translation"];
 const DROP_TYPES = ["application/x-scanofy-canvas", "application/x-scanofy-result", "application/x-scanofy-node"];
 const labels: Record<string,string> = { summary: "Tóm tắt", translation: "Bản dịch", multiple_choice: "Trắc nghiệm", essay: "Tự luận", explanation: "Giải thích", flashcards: "Flashcards" };
@@ -33,13 +39,19 @@ const resultRef = (r: CanvasResult): CanvasRef => ({ kind: "kind" in r ? "learni
 const content = (r: CanvasResult) => "items" in r ? r.items.map(i => `${i.prompt}\n${i.options.map((v,n) => `${String.fromCharCode(65+n)}. ${v}`).join("\n")}\n${i.correct_option!==null?`Đáp án: ${String.fromCharCode(65+i.correct_option)}\n`:""}${i.answer}`).join("\n\n") : r.points.map(p => p.text).join("\n\n");
 function subscribeCardWidth(callback:()=>void){const query=window.matchMedia("(max-width:767px)");query.addEventListener("change",callback);return()=>query.removeEventListener("change",callback);}
 function cardWidthSnapshot(){return window.matchMedia("(max-width:767px)").matches?300:310;}
+/** Card colour by what the card is: a level of the tree, a quote, a figure, an AI result or an exercise. */
+const NODE_KIND = ["root","chapter","section","subsection"] as const;
 const NOTE_LABEL: Record<NoteColor,string> = { yellow:"vàng", green:"xanh lá", blue:"xanh dương", pink:"hồng" };
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu,"").replace(/đ/gi,"d").toLocaleLowerCase();
 const isResult = (ref: CanvasRef): ref is Extract<CanvasRef,{kind:"summary"|"learning"}> => ref.kind==="summary"||ref.kind==="learning";
 function pruneLabels(labels: Board["labels"], links: Board["links"]) { const keep=new Set(links.map(([a,b])=>linkKey(a,b))); return Object.fromEntries(Object.entries(labels??{}).filter(([k])=>keep.has(k))); }
+/** A picture region the OCR engine marked on a page: shown on the board as a crop of the source page. */
+export const isFigure = (b: DocumentPreviewBlock) => (b.corrected_block_type ?? b.block_type) === "image" && b.coordinate_system === "normalized_0_1"
+  && b.bbox?.length === 4 && b.bbox.every(Number.isFinite) && b.bbox[2] > b.bbox[0] && b.bbox[3] > b.bbox[1];
 type NoteDraft = { key: string; id: string; text: string; color: NoteColor; x: number; y: number; isNew: boolean };
 
-export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentCanvas({ preview, snapshot, active, onSource, onBlockSource, resolveResult, resolveNode, scopeNodeId, aiBusy, onPick, onAiTask }, handle) {
+export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentCanvas({ preview, snapshot, active, onSource, onBlockSource, resolveResult, resolveNode, scopeNodeId, aiBusy, onPick, onAiTask, onCatalogChange }, handle) {
+  const study = useStudy(preview.document.id);
   const cardWidth=useSyncExternalStore(subscribeCardWidth,cardWidthSnapshot,()=>310);
   const [board, setBoard] = useState<Board>(EMPTY_BOARD);
   const [camera, setCamera] = useState<Camera>(INITIAL_CAMERA);
@@ -49,7 +61,7 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
   const [results, setResults] = useState<Record<string, CanvasResult>>({});
   const [tree, setTree] = useState<DocumentTree | null>(null);
   const [nodeId, setNodeId] = useState("");
-  const [category, setCategory] = useState<"blocks" | "results" | "board">("blocks");
+  const [category, setCategory] = useState<"blocks" | "figures" | "results" | "board">("blocks");
   const [query, setQuery] = useState("");
   const [catalog, setCatalog] = useState(false);
   const [message, setMessage] = useState("");
@@ -70,11 +82,17 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [newIds, setNewIds] = useState<string[]>([]);
   const [treeNoticeFor, setTreeNoticeFor] = useState("");
+  const [peek, setPeek] = useState<SourcePeek | null>(null);
+  const catalogChange = useRef(onCatalogChange);
+  useEffect(() => { catalogChange.current = onCatalogChange; }, [onCatalogChange]);
+  useEffect(() => { catalogChange.current?.(catalog); }, [catalog]);
+  const peekId = useRef(0);
   const focusCamera = useRef<Camera | null>(null);
   const linkDragged = useRef(false);
   const spacePan=useRef(false);
+  const fileUrl=getDocumentFileUrl(preview.document.id);
   const blockIndex=useMemo(()=>new Map(preview.blocks.map(block=>[block.id,{block,version:blockVersion(block)}])),[preview.blocks]);
-  const blockRefs=useMemo<CanvasRef[]>(()=>Array.from(blockIndex.values()).filter(({block:b})=>(b.corrected_text??b.text)?.trim()).map(({block:b,version})=>({kind:"block",id:b.id,version})),[blockIndex]);
+  const blockRefs=useMemo<CanvasRef[]>(()=>Array.from(blockIndex.values()).filter(({block:b})=>(b.corrected_text??b.text)?.trim()||(isFigure(b)&&preview.document.file_type!=="docx")).map(({block:b,version})=>({kind:"block",id:b.id,version})),[blockIndex,preview.document.file_type]);
   const nodeById=useMemo(()=>new Map((tree?.nodes??[]).map(n=>[n.id,n])),[tree]);
   // Paragraphs under each section, for the card's "N đoạn".
   const blockCount=useMemo(()=>{
@@ -297,6 +315,7 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
     placeBlocks(blocks) { const refs=blocks.map(blockRefFor).filter((ref): ref is CanvasRef => !!ref); if (refs.length===1) requestAnimationFrame(()=>{if(alive.current)place(refs[0]);}); else if (refs.length) requestAnimationFrame(()=>{if(alive.current)placeMany(refs);}); },
     notify(text) { setMessage(text); },
     focus() { focus(selected[0]); },
+    closeCatalog() { setCatalog(false); },
   }));
 
   useEffect(() => {
@@ -374,6 +393,13 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
     return () => controller.abort();
   },[active,loaded,nodeId,preview.document.id,preview.parse_run_id,reload]);
 
+  /** The figure's own text, else the caption the engine put right after it on the same page. */
+  function captionOf(block: DocumentPreviewBlock) {
+    const own=(block.corrected_text??block.text)?.trim(); if(own)return own;
+    const onPage=preview.blocks.filter(b=>b.page_number===block.page_number).sort((a,b)=>(a.reading_order??0)-(b.reading_order??0));
+    const next=onPage[onPage.findIndex(b=>b.id===block.id)+1];
+    return next&&(next.corrected_block_type??next.block_type)==="caption"?(next.corrected_text??next.text)?.trim()||undefined:undefined;
+  }
   function blockFor(ref: CanvasRef) { const entry=blockIndex.get(ref.id);return ref.kind==="block"&&entry?.version===ref.version?entry.block:undefined; }
   function object(ref: CanvasRef) {
     if (ref.kind==="note") return { title:ref.text.split("\n").find(l=>l.trim())?.slice(0,80)||"Ghi chú",text:ref.text,block:undefined,result:undefined };
@@ -381,6 +407,8 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
       return n ? { title:n.title,text:`${KIND_LABEL[Math.min(n.level,3)]} · ${pages(n)} · ${blockCount.get(n.id)??0} đoạn`,block:undefined,result:undefined }
         : { title:tree?"Mục không còn trong cây":"Đang tải cây nội dung…",text:"Mục này đã bị xoá hoặc gộp khi sửa cây. Có thể dỡ thẻ khỏi canvas.",block:undefined,result:undefined }; }
     const block = blockFor(ref), result = results[refKey(ref)];
+    if (block&&isFigure(block)) { const caption=captionOf(block);
+      return { title:caption?.split(/\r?\n/)[0].slice(0,80)||`Hình · Trang ${block.page_number}`,text:caption??"",block,result:undefined }; }
     if (block) { const text=block.corrected_text??block.text??"";return { title:text.split(/\r?\n/).find(line=>line.trim())?.replace(/^[#*\s]+/,"").slice(0,80)||`Đoạn trích · Trang ${block.page_number}`,text,block,result:undefined }; }
     if (ref.kind!=="block" && result) return { title:`${labels["kind" in result?result.kind:"summary"]} · ${result.node_title}`,text:content(result),block:undefined,result };
     return { title: loading?"Đang xác minh đối tượng…":"Đối tượng chưa khả dụng",text:"Nguồn đã thay đổi hoặc kết quả chưa tải được. Thử tải lại kết quả; có thể dỡ đối tượng khỏi canvas.",block:undefined,result:undefined };
@@ -395,14 +423,14 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
         if (!alive.current || ticket!==sourceRequest.current) return;
         if (detail.tree_fingerprint!==tree?.tree_fingerprint) throw new Error("Cây nội dung đã thay đổi. Hãy tải lại tài liệu.");
         const first=detail.source_blocks[0]; if (!first) throw new Error("Mục này chưa có đoạn nguồn.");
-        onSource(detail,first.id);
+        setPeek({id:++peekId.current,title:nodeById.get(ref.id)?.title??"Mục",page:first.page_number,ids:detail.source_blocks.map(b=>b.id),openInReader:()=>{setPeek(null);onSource(detail,first.id);}});
       }
       else if (ref.kind==="block") {
         const block=blockFor(ref); if (!block) throw new Error("Đoạn trích không còn khớp phiên bản nguồn.");
         const fresh=await getDocumentPreview(preview.document.id);
         if(!alive.current||ticket!==sourceRequest.current)return;
         if(previewVersion(fresh)!==snapshot||!["parsed","completed"].includes(fresh.document.status))throw new Error("Nguồn đã thay đổi. Hãy tải lại tài liệu trước khi mở đoạn trích.");
-        onBlockSource(block);
+        setPeek({id:++peekId.current,title:object(ref).title,page:block.page_number,ids:[block.id],openInReader:()=>{setPeek(null);onBlockSource(block);}});
       }
       else {
         const r=results[refKey(ref)]; if (!r?.is_current) throw new Error("Kết quả thuộc nguồn/cây cũ. Không thể mở nguồn hiện tại.");
@@ -414,7 +442,7 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
         if (!cite || !block || block.page_number!==cite.page_number || (block.source_fingerprint??null)!==cite.source_fingerprint
           || (block.correction_revision??0)!==cite.correction_revision
           || Array.from(block.corrected_text??block.text??"").slice(cite.quote_block_start,cite.quote_block_end).join("")!==cite.quote) throw new Error("Trích dẫn không còn khớp nguồn. Hãy tải lại tài liệu.");
-        onSource(detail,cite.block_id);
+        setPeek({id:++peekId.current,title:`${labels[r&&"kind" in r?r.kind:"summary"]} · ${r.node_title}`,page:block.page_number,ids:[cite.block_id],quote:cite.quote,openInReader:()=>{setPeek(null);onSource(detail,cite.block_id);}});
       }
       dialog.current?.close(); setReading(null); setMenu(null);
     } catch(e) { if(alive.current&&ticket===sourceRequest.current) setMessage(e instanceof Error?e.message:"Không thể mở nguồn."); }
@@ -463,6 +491,7 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
     if(mod && event.key.toLowerCase()==="z"){event.preventDefault();if(event.shiftKey)redo();else undo();return;}
     if(mod && !["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key))return;
     if(event.key==="Escape"){cancelGesture();setMenu(null);return;}
+    if((event.target as HTMLElement).closest(".canvas-exercise"))return;
     const card=(event.target as HTMLElement).closest<HTMLElement>("[data-canvas-card]")?.dataset.canvasCard;
     if(!mod&&event.key.toLowerCase()==="n"){event.preventDefault();startNote();return;}
     if(!mod&&event.key.toLowerCase()==="f"&&(card??selected[0])){event.preventDefault();focusOn((card??selected[0])!);return;}
@@ -478,7 +507,7 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
       else setCamera(c=>({...c,x:c.x-dx*50,y:c.y-dy*50}));}
   }
   const resultRefs=Object.values(results).filter(r=>r.node_id===(nodeId||tree?.root_id)).map(resultRef);
-  const list=(category==="blocks"?blockRefs:category==="results"?resultRefs:board.items.map(p=>p.ref)).filter(ref=>{const o=object(ref);return `${o.title} ${o.text}`.toLocaleLowerCase().includes(query.toLocaleLowerCase());});
+  const list=(category==="blocks"?blockRefs.filter(r=>{const b=blockFor(r);return !b||!isFigure(b);}):category==="figures"?blockRefs.filter(r=>{const b=blockFor(r);return !!b&&isFigure(b);}):category==="results"?resultRefs:board.items.map(p=>p.ref)).filter(ref=>{const o=object(ref);return `${o.title} ${o.text}`.toLocaleLowerCase().includes(query.toLocaleLowerCase());});
   const selectedItem=board.items.find(p=>refKey(p.ref)===menu);
   const readingObject=reading?object(reading):null;
   const related=selected.length===2&&board.links.some(l=>l.every(k=>selected.includes(k)));
@@ -525,9 +554,9 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
     if(p.ref.kind!=="node")return null;
     const key=refKey(p.ref),id=p.ref.id,n=nodeById.get(id),o=object(p.ref),isFolded=!!board.map?.collapsed.includes(id);
     const kids=tree?childrenOf(tree,id).filter(k=>board.items.some(q=>q.ref.kind==="node"&&q.ref.id===k.id)):[];
-    return <article tabIndex={0} data-canvas-card={key} key={key} aria-label={`${n?KIND_LABEL[Math.min(n.level,3)]:"Mục"}: ${o.title}`} className={`canvas-object canvas-node level-${Math.min(n?.level??3,3)} ${selected.includes(key)?"is-selected":""} ${dim(key)?"is-dim":""} ${n?"":"is-gone"} ${scopeNodeId===id?"is-scope":""}`} aria-busy={aiBusy?.nodeId===id||undefined}
+    return <article tabIndex={0} data-canvas-card={key} key={key} aria-label={`${n?KIND_LABEL[Math.min(n.level,3)]:"Mục"}: ${o.title}`} className={`canvas-object canvas-node level-${Math.min(n?.level??3,3)} ${selected.includes(key)?"is-selected":""} ${dim(key)?"is-dim":""} ${n?"":"is-gone"} ${scopeNodeId===id?"is-scope":""}`} aria-busy={aiBusy?.nodeId===id||undefined} data-kind={NODE_KIND[Math.min(n?.level??3,3)]} data-study={n?sectionStatus(study,id):undefined}
       style={{left:p.x,top:p.y,width:NODE_W,height:NODE_H}} onPointerDown={e=>start(e,key)} onFocus={()=>{if(!selected.includes(key))setSelected([key]);}} onContextMenu={e=>{e.preventDefault();setSelected([key]);setMenu(key);}} onDoubleClick={e=>{if(!(e.target as HTMLElement).closest("button"))void reveal(p.ref);}}>
-      <p className="canvas-node-kind">{n?KIND_LABEL[Math.min(n.level,3)]:"Không còn trong cây"}{newIds.includes(id)&&<span className="canvas-badge">Mới</span>}</p>
+      <p className="canvas-node-kind"><span className="canvas-kind-badge">{n?KIND_LABEL[Math.min(n.level,3)]:"Không còn trong cây"}</span>{n&&sectionStatus(study,id)!=="unread"&&<span className="canvas-study-badge" data-status={sectionStatus(study,id)}>{STATUS_LABEL[sectionStatus(study,id)]}</span>}{newIds.includes(id)&&<span className="canvas-badge">Mới</span>}</p>
       <h2 title={o.title}>{o.title}</h2>
       {aiBusy?.nodeId===id?<p className="canvas-node-meta canvas-node-busy" role="status"><LoaderCircle className="animate-spin" size={12} aria-hidden="true"/>Đang tạo {TASK_LABELS[aiBusy.kind].toLocaleLowerCase("vi")}…</p>
         :<p className="canvas-node-meta">{n?`${pages(n)} · ${blockCount.get(id)??0} đoạn`:"Có thể dỡ thẻ này"}{scopeNodeId===id&&<span className="canvas-scope-tag" title="Bảng AI đang làm việc với mục này"><Sparkles size={11} aria-hidden="true"/>AI</span>}</p>}
@@ -570,14 +599,14 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
       {catalog&&<aside className="canvas-catalog" aria-label="Danh mục canvas">
         <header className="canvas-panel-heading"><strong>Nguồn & kết quả</strong><button type="button" className="canvas-catalog-close" aria-label="Đóng danh mục" onClick={()=>setCatalog(false)}><X size={17}/></button></header>
         <label className="canvas-search">Tìm đối tượng<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tìm trong nội dung…"/></label>
-        <div className="canvas-categories" role="group" aria-label="Loại đối tượng">{([["blocks","Đoạn trích"],["results","Kết quả AI"],["board","Trên canvas"]] as const).map(([key,label])=><button type="button" key={key} aria-pressed={category===key} onClick={()=>setCategory(key)}>{label}</button>)}</div>
+        <div className="canvas-categories" role="group" aria-label="Loại đối tượng">{([["blocks","Đoạn trích"],["figures","Hình ảnh"],["results","Kết quả AI"],["board","Trên canvas"]] as const).map(([key,label])=><button type="button" key={key} aria-pressed={category===key} onClick={()=>setCategory(key)}>{label}</button>)}</div>
         {category==="results"&&<div className="canvas-result-controls"><label>Mục tài liệu<select value={nodeId||tree?.root_id||""} onChange={e=>setNodeId(e.target.value)}><option value="" disabled>Chọn mục</option>{tree?.nodes.map(n=><option key={n.id} value={n.id}>{n.title}</option>)}</select></label><button type="button" disabled={loading} onClick={()=>setReload(r=>r+1)}>Tải lại kết quả đã lưu</button><p>Để tạo kết quả mới, mở Đọc & tác vụ AI. Thêm lên canvas không gọi AI.</p></div>}
         {loadError&&<p role="alert" className="canvas-feedback text-danger">{loadError}<button type="button" onClick={()=>setReload(r=>r+1)}>Thử tải lại</button></p>}
         {loading&&category==="results"&&<p role="status" className="canvas-feedback">Đang tải kết quả đã lưu…</p>}
         <div className="canvas-catalog-list">{list.slice(0,60).map(ref=>{const o=object(ref),key=refKey(ref);return <div className="canvas-catalog-row" draggable={!!(o.block||o.result)} key={key} onDragStart={e=>{e.dataTransfer.setData("application/x-scanofy-canvas",JSON.stringify(ref));e.dataTransfer.effectAllowed="copy";}}>
           <p className="canvas-object-label">{o.title}</p><p className="canvas-excerpt">{o.text}</p>
           <div><span className="canvas-catalog-page">{o.block?`Tr. ${o.block.page_number}`:o.result?"Kết quả AI đã lưu":""}</span><button type="button" disabled={!loaded||!(o.block||o.result)} onClick={()=>{place(ref);if(window.innerWidth<1024)setCatalog(false);}}><Plus size={14}/> {board.items.some(p=>refKey(p.ref)===key)?"Tìm trên canvas":"Thêm"}</button><button type="button" className="canvas-catalog-open" onClick={()=>open(ref)}>Mở</button></div>
-        </div>;})}{!list.length&&!loading&&<p className="canvas-feedback">{category==="results"?"Mục này chưa có kết quả đã lưu. Chọn mục khác hoặc tạo trong Đọc & tác vụ AI.":category==="board"?"Chưa có đối tượng. Thêm một đoạn trích để bắt đầu.":"Không có đoạn trích phù hợp."}</p>}{list.length>60&&<p className="canvas-feedback">Hiện 60/{list.length} đối tượng. Dùng tìm kiếm để thu hẹp.</p>}</div>
+        </div>;})}{!list.length&&!loading&&<p className="canvas-feedback">{category==="results"?"Mục này chưa có kết quả đã lưu. Chọn mục khác hoặc tạo trong Đọc & tác vụ AI.":category==="board"?"Chưa có đối tượng. Thêm một đoạn trích để bắt đầu.":category==="figures"?"Engine OCR không đánh dấu hình nào trong tài liệu này.":"Không có đoạn trích phù hợp."}</p>}{list.length>60&&<p className="canvas-feedback">Hiện 60/{list.length} đối tượng. Dùng tìm kiếm để thu hẹp.</p>}</div>
         <footer className="canvas-catalog-foot">Kéo một mục vào canvas, hoặc bấm <strong>Thêm</strong>.<br/>Mỗi khối luôn giữ nguồn của nó.</footer>
       </aside>}
       <div ref={area} tabIndex={0} className="canvas-viewport" aria-label="Vùng canvas" onPointerDown={e=>{if(!(e.target as HTMLElement).closest("[data-canvas-card],button,input,select,details"))start(e);}} onPointerMove={move} onPointerUp={finish} onPointerCancel={cancelGesture} onLostPointerCapture={()=>{if(gesture.current)cancelGesture();}}
@@ -610,10 +639,15 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
             {linking&&(()=>{const from=visible.find(p=>refKey(p.ref)===linking.from);if(!from)return null;return <path className="canvas-linking-edge" d={`M${from.x+size(from).w},${anchorY(from)} L${linking.x},${linking.y}`} markerEnd="url(#canvas-arrowhead)"/>;})()}
           </svg>
           {draft?.isNew&&<article className={`canvas-object canvas-note note-${draft.color} is-draft`} style={{left:draft.x,top:draft.y,width:NOTE_W}} aria-label="Ghi chú mới">{noteEditor(draft)}</article>}
-          {visible.map(p=>{if(p.ref.kind==="node")return nodeCard(p);if(p.ref.kind==="note")return noteCard(p);const key=refKey(p.ref),o=object(p.ref);const citations=o.result?.points.flatMap(point=>point.citations).filter((cite,index,all)=>all.findIndex(c=>c.block_id===cite.block_id)===index)??[];return <article tabIndex={0} data-canvas-card={key} aria-label={o.title} key={key} className={`canvas-object ${o.result?"is-result":""} ${selected.includes(key)?"is-selected":""} ${dim(key)?"is-dim":""}`} style={{left:p.x,top:p.y}} onFocus={()=>{if(!selected.includes(key))setSelected([key]);}} onContextMenu={e=>{e.preventDefault();setSelected([key]);setMenu(key);}} onDoubleClick={e=>{if(!(e.target as HTMLElement).closest("button,input"))open(p.ref);}}>
-            <header onPointerDown={e=>start(e,key)}>{o.result?<FileText size={16} aria-hidden="true"/>:<Quote size={16} aria-hidden="true"/>}<h2 title={o.title}>{o.title}</h2><button type="button" aria-label="Thao tác đối tượng" aria-expanded={menu===key} onClick={()=>{setSelected([key]);setMenu(menu===key?null:key);}}>···</button></header>
+          {visible.map(p=>{if(p.ref.kind==="node")return nodeCard(p);if(p.ref.kind==="note")return noteCard(p);const key=refKey(p.ref),o=object(p.ref);const citations=o.result?.points.flatMap(point=>point.citations).filter((cite,index,all)=>all.findIndex(c=>c.block_id===cite.block_id)===index)??[];const kind=o.result?(isExercise(o.result)?"exercise":"result"):o.block&&isFigure(o.block)?"figure":"quote";return <article tabIndex={0} data-canvas-card={key} aria-label={o.title} key={key} data-kind={kind} className={`canvas-object ${o.result?"is-result":""} ${selected.includes(key)?"is-selected":""} ${dim(key)?"is-dim":""}`} style={{left:p.x,top:p.y}} onFocus={()=>{if(!selected.includes(key))setSelected([key]);}} onContextMenu={e=>{e.preventDefault();setSelected([key]);setMenu(key);}} onDoubleClick={e=>{if(!(e.target as HTMLElement).closest("button,input"))open(p.ref);}}>
+            <header onPointerDown={e=>start(e,key)}>{o.result&&isExercise(o.result)?<ListChecks size={16} aria-hidden="true"/>:o.result?<FileText size={16} aria-hidden="true"/>:o.block&&isFigure(o.block)?<ImageIcon size={16} aria-hidden="true"/>:<Quote size={16} aria-hidden="true"/>}<h2 title={o.title}>{o.title}</h2><button type="button" aria-label="Thao tác đối tượng" aria-expanded={menu===key} onClick={()=>{setSelected([key]);setMenu(menu===key?null:key);}}>···</button></header>
             {o.result&&!o.result.is_current&&<p className="canvas-stale">Nguồn/cây cũ · chỉ đọc</p>}{o.result&&"is_policy_current" in o.result&&o.result.is_policy_current===false&&<p className="canvas-stale">Yêu cầu tạo đã cập nhật</p>}
-            {!p.collapsed&&<div className="canvas-card-body"><p className="canvas-card-kind">{o.block?`Đoạn trích · Trang ${o.block.page_number}`:"Kết quả AI · Đã lưu"}</p><p className="canvas-card-content">{o.text}</p></div>}
+            {!p.collapsed&&<div className="canvas-card-body">{o.block&&isFigure(o.block)?<>
+              <p className="canvas-card-kind"><span className="canvas-kind-badge">Hình ảnh</span>Trang {o.block.page_number}</p>
+              <FigureCrop fileUrl={fileUrl} isPdf={preview.document.file_type==="pdf"} page={o.block.page_number} bbox={o.block.bbox!} label={o.title} width={cardWidth-32}/>
+              {o.text&&<p className="canvas-figure-caption">{o.text}</p>}</>
+            :o.result&&isExercise(o.result)&&o.result.is_current?<><p className="canvas-card-kind"><span className="canvas-kind-badge">Bài tập</span>{labels[o.result.kind]} · Đã lưu</p><ExerciseCard result={o.result} onScore={(right,total)=>{if(o.result)recordQuiz(preview.document.id,o.result.node_id,right,total);}}/></>
+            :<><p className="canvas-card-kind">{o.block?<><span className="canvas-kind-badge">Đoạn trích</span>Trang {o.block.page_number}</>:<><span className="canvas-kind-badge">Kết quả AI</span>Đã lưu</>}</p><p className="canvas-card-content">{o.text}</p></>}</div>}
             <footer>{citations.length?citations.map((cite,i)=><button type="button" key={cite.block_id} aria-label={i===0?"Xem nguồn":`Xem nguồn trích dẫn ${i+1} · Trang ${cite.page_number}`} title={cite.quote} disabled={sourceBusy||!o.result?.is_current} onClick={()=>void reveal(p.ref,cite.block_id)}><ArrowUpRight size={13}/>[{i+1}] Tr. {cite.page_number}</button>):<button type="button" aria-label="Xem nguồn" disabled={sourceBusy||!(o.block||o.result?.is_current)} onClick={()=>void reveal(p.ref)}><ArrowUpRight size={13}/>{o.block?`Tr. ${o.block.page_number}`:"Nguồn"}</button>}<button type="button" className="canvas-open-card" aria-label="Mở đầy đủ" onClick={()=>open(p.ref)}>Mở <BookOpen size={13}/></button></footer>
             {linkHandle(key)}
           </article>;})}
@@ -649,6 +683,8 @@ export const DocumentCanvas = forwardRef<CanvasHandle, Props>(function DocumentC
         <div className="canvas-camera" role="group" aria-label="Điều khiển canvas"><button type="button" onClick={()=>zoom(camera.zoom/1.2)} aria-label="Thu nhỏ canvas"><Minus size={16}/></button><button type="button" onClick={()=>zoom(1)} aria-label="Zoom canvas 100%">{Math.round(camera.zoom*100)}%</button><button type="button" onClick={()=>zoom(camera.zoom*1.2)} aria-label="Phóng to canvas"><Plus size={16}/></button><button type="button" onClick={()=>frame()} aria-label="Vừa khung canvas"><Scan size={16}/></button></div>
         <span className="canvas-pan-hint">Kéo nền để di chuyển · Alt + cuộn để zoom</span>
       </div>
+      {peek&&active&&<CanvasSourcePeek key={peek.id} peek={peek} blocks={preview.blocks} pageCount={Math.max(preview.pages.length,...preview.blocks.map(b=>b.page_number),1)}
+        fileUrl={fileUrl} isPdf={preview.document.file_type==="pdf"} onClose={()=>setPeek(null)}/>}
     </div>
     <div className="canvas-bottom"><span role="status">{message||"Kéo nền để di chuyển · Alt + cuộn để zoom · Mũi tên di chuyển khối"}</span><details><summary>Phím & lưu bố cục</summary><p>Enter mở · Shift+F10 thao tác · N ghi chú · C nối tới… · F tập trung · Shift+1 vừa khung · Shift+2 vùng chọn · Delete dỡ · Ctrl/Cmd+Z hoàn tác. Shift+bấm tiêu đề chọn nhiều. Đường đứt: nguồn; mũi tên: quan hệ bạn tự nối, không phải chứng cứ. Nhấp đúp chỗ trống để viết ghi chú.</p><p>Bố cục lưu trong trình duyệt này theo tài liệu/phiên bản nguồn. Không đồng bộ thiết bị. Không lưu nội dung OCR/AI.</p><button type="button" onClick={()=>{if(window.confirm("Dỡ mọi đối tượng khỏi canvas? Tài liệu và kết quả vẫn được giữ.")){commit(EMPTY_BOARD);setSelected([]);setCamera(INITIAL_CAMERA);}}}>Đặt lại bố cục</button></details></div>
     <dialog ref={dialog} className="canvas-read-dialog" aria-label="Nội dung đối tượng" onClose={()=>{setReading(null);const el=focusBeforeDialog.current;if(el?.isConnected)el.focus();else focus(selected[0]);}}>

@@ -35,6 +35,9 @@ ai/.cache/
 ai/datasets/local/
 ai/evaluation_runs/
 
+# Local report exports and intermediate revisions (kept on disk)
+/outputs/
+
 # Git migration backups
 .git-migration/
 *.bundle

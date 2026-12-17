@@ -33,6 +33,27 @@ def get_learning(document_id: str, node_id: str, db: Session = Depends(get_db)):
         raise HTTPException(409, "Kết quả học tập đã lưu thiếu nguồn hợp lệ.") from None
 
 
+@router.get("/{document_id}/review-cards", response_model=list[LearningRead])
+def get_review_cards(document_id: str, db: Session = Depends(get_db)):
+    """Every current quiz and flashcard set of the document, for spaced review. No AI call."""
+    preview = get_document_preview(document_id, db)
+    tree = tree_response(preview, stored_nodes(db, document_id))
+    if tree.status != "ready":
+        return []
+    rows = db.scalars(select(GeneratedFeature).where(GeneratedFeature.document_id == document_id,
+        GeneratedFeature.feature_type.in_(("multiple_choice", "flashcards")))
+        .order_by(GeneratedFeature.created_at.desc(), GeneratedFeature.id)).all()
+    settings, cards = get_settings(), []
+    for row in rows:
+        try:
+            item = feature_read(db, row, tree, settings)
+        except (ValueError, TypeError):
+            continue  # a snapshot whose sources are gone is not reviewable
+        if item.is_current:
+            cards.append(item)
+    return cards
+
+
 @router.post("/{document_id}/tree/nodes/{node_id}/learning/build", response_model=LearningRead)
 def build_learning(document_id: str, node_id: str, request: LearningBuildRequest, db: Session = Depends(get_db)):
     settings = get_settings()

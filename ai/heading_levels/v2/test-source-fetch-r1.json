@@ -1,0 +1,129 @@
+{
+  "purpose": "heading-v2-test-r1 fetch batch 1: the 5 sources with direct public links, approved by the user 2026-12-17",
+  "sources": [
+    {
+      "source_id": "legal-tt32-2020-dieu-le-truong",
+      "family_id": "legal-tt32-2020-dieu-le-truong",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2020/09/32-bgddt.signed.pdf",
+      "landing": "https://vanban.chinhphu.vn/default.aspx?pageid=27160&docid=201098",
+      "pages": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "domain": "legal",
+      "layout": "Thong tu ban hanh Dieu le: Chuong - Dieu - khoan - diem",
+      "input_kind": "expected raster_published (signed copy)",
+      "development_only": false,
+      "head_check": "200 application/pdf 1.3 MB",
+      "provenance": {
+        "origin": "Cong TTDT Chinh phu, vanban.chinhphu.vn",
+        "issuer": "Bo GD&DT",
+        "redistribution": "public legal document (Luat SHTT Dieu 15)"
+      },
+      "page_note": "p1 is the circular itself; Dieu le Chuong I starts p2; Chuong II on p5"
+    },
+    {
+      "source_id": "legal-nd81-2021-hoc-phi",
+      "family_id": "legal-nd81-2021-hoc-phi",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2021/08/81.signed.pdf",
+      "landing": "https://vanban.chinhphu.vn/default.aspx?pageid=27160&docid=203950",
+      "pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "domain": "legal",
+      "layout": "Nghi dinh Chinh phu: Chuong - Dieu - khoan - diem",
+      "input_kind": "expected raster_published (signed copy)",
+      "development_only": false,
+      "head_check": "200 application/pdf 2.7 MB",
+      "provenance": {
+        "origin": "Cong TTDT Chinh phu, vanban.chinhphu.vn",
+        "issuer": "Chinh phu",
+        "redistribution": "public legal document (Luat SHTT Dieu 15)"
+      },
+      "page_note": "Chuong I starts at the bottom of p1; Chuong II on p5"
+    },
+    {
+      "source_id": "paper-ctu-7031",
+      "family_id": "ctujs-giao-duc",
+      "url": "https://ctujsvn.ctu.edu.vn/index.php/ctujsvn/article/download/7031/4992",
+      "landing": "https://ctujsvn.ctu.edu.vn/index.php/ctujsvn/article/view/7031",
+      "title": "Bien phap khai thac ChatGPT trong hoc tap va giang day: Thuc tien va kinh nghiem tu sinh vien Su pham Dai hoc Can Tho",
+      "pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "domain": "paper",
+      "layout": "Tap chi Khoa hoc Dai hoc Can Tho, 2 cot, tieng Viet",
+      "input_kind": "digital",
+      "development_only": false,
+      "head_check": "200 application/pdf 0.7 MB",
+      "provenance": {
+        "origin": "Tap chi Khoa hoc Dai hoc Can Tho 61(5) 2025",
+        "license": "CC BY-NC 4.0",
+        "redistribution": "allowed non-commercial with attribution"
+      },
+      "page_note": "1. GIOI THIEU on p1; 2. and 3. with subsections on p2-p5"
+    },
+    {
+      "source_id": "paper-udjst-9661",
+      "family_id": "udjst-xa-hoi",
+      "url": "https://jst-ud.vn/jst-ud/article/download/9661/6580/28379",
+      "landing": "https://jst-ud.vn/jst-ud/article/view/9661",
+      "title": "Nghien cuu mo hinh ung dung tri tue nhan tao (AI) ChatGPT nham cai thien ki nang viet cho sinh vien nganh tieng Han",
+      "pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "domain": "paper",
+      "layout": "Tap chi KH&CN Dai hoc Da Nang 23(8A) 2025, tieng Viet",
+      "input_kind": "digital",
+      "development_only": false,
+      "head_check": "200 application/pdf 0.6 MB",
+      "provenance": {
+        "origin": "Tap chi Khoa hoc va Cong nghe Dai hoc Da Nang",
+        "license": "CC BY-NC 4.0",
+        "redistribution": "allowed non-commercial with attribution"
+      },
+      "page_note": "1. Dat van de on p1; numbered subsections 2.1-3.x on p2-p5"
+    },
+    {
+      "source_id": "report-unesco-srgbv-vn-2016",
+      "family_id": "unesco-hanoi-srgbv",
+      "url": "https://www.ungei.org/sites/default/files/Reaching-out-Preventing-and-Addressing-School-related-Gender-based-Violence-in-Viet-Nam-UNESCO-Viet-Nam-Volume-2-Vie-2016-vie.pdf",
+      "landing": "https://unesdoc.unesco.org/ark:/48223/pf0000246927_vie",
+      "title": "Huong toi moi truong hoc duong an toan, binh dang va hoa nhap (UNESCO Ha Noi, 2016, tap 2)",
+      "pages": [
+        14,
+        15,
+        16,
+        18,
+        19
+      ],
+      "domain": "report",
+      "layout": "bao cao to chuc quoc te, tieng Viet",
+      "input_kind": "digital",
+      "development_only": false,
+      "head_check": "200 application/pdf 21.8 MB (mirror on ungei.org)",
+      "provenance": {
+        "origin": "UNESCO Ha Noi, mirror UNGEI",
+        "license": "not confirmed on the record page; UNESCO usually CC BY-SA 3.0 IGO",
+        "redistribution": "not_declared_verify_before_redistribution"
+      },
+      "page_note": "chapter 1 starts p14 (after cover, TOC, glossary, summary p1-p13); p17 is a full-page photo without text and is skipped; chapter 2 on p18"
+    }
+  ],
+  "page_rule": "Fixed before OCR, labels or model output: take 5 pages in order from the first page where the body's first top-level section starts (Chuong I / 1. / chapter 1), skipping cover, front matter, table of contents and full-page photographs without text. Chosen 2026-12-17 from page thumbnails only."
+}

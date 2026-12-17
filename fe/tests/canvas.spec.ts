@@ -49,7 +49,7 @@ test("canvas: real excerpt placement, zoom-correct dragging, undo, persistence a
   expect(stored).not.toContain("Nội dung mục");expect(stored).not.toContain("api_key");
   await page.waitForTimeout(300);await page.reload();await expect(canvas(page)).toBeVisible();
   await expect(card).toHaveCSS("left",placedX);
-  await card.getByRole("button",{name:"Xem nguồn",exact:true}).click();
+  await card.getByRole("button",{name:"Xem nguồn",exact:true}).click();await expect(page.getByRole("complementary",{name:"Xem nguồn",exact:true})).toBeVisible();await page.getByRole("button",{name:"Mở trong Đọc",exact:true}).click();
   await expect(page.locator(`[data-block-id="${id}-body"]`)).toHaveAttribute("aria-pressed","true");
   await expect(page.locator(`[data-block-id="${id}-body"]`)).toBeInViewport();
   expect(await page.locator("[data-pdf-scroll]").count()).toBe(1);
@@ -77,7 +77,7 @@ test("canvas: actual saved summary and learning results keep citations after exc
   let writes=0;page.on("request",r=>{if(["POST","PATCH","DELETE"].includes(r.method()))writes++;});
   await results.getByRole("button",{name:"Lên Canvas",exact:true}).click();
   const card=page.locator('[data-canvas-card^="summary:"]');await expect(card).toBeVisible();
-  await card.getByRole("button",{name:"Xem nguồn",exact:true}).click();
+  await card.getByRole("button",{name:"Xem nguồn",exact:true}).click();await expect(page.getByRole("complementary",{name:"Xem nguồn",exact:true})).toBeVisible();await page.getByRole("button",{name:"Mở trong Đọc",exact:true}).click();
   await expect(page.locator(`[data-block-id="${id}-body"]`)).toHaveAttribute("aria-pressed","true");
   await page.locator(".ws-selection-bar").getByRole("button",{name:"Lên Canvas",exact:true}).click();
   await expect(page.locator(".canvas-source-edge")).toHaveCount(1);
@@ -94,7 +94,7 @@ test("canvas: actual saved summary and learning results keep citations after exc
   await page.screenshot({path:info.outputPath("canvas-linked-source-light.png"),fullPage:true,animations:"disabled"});
   const excerpt=page.locator(`[data-canvas-card="block:${id}-body"]`);await excerpt.focus();await page.keyboard.press("Delete");await expect(excerpt).toHaveCount(0);
   await card.getByRole("button",{name:"Mở đầy đủ",exact:true}).click();
-  await page.getByRole("dialog",{name:"Nội dung đối tượng",exact:true}).getByRole("button",{name:"Xem nguồn · Trang 3",exact:true}).click();
+  await page.getByRole("dialog",{name:"Nội dung đối tượng",exact:true}).getByRole("button",{name:"Xem nguồn · Trang 3",exact:true}).click();await expect(page.getByRole("complementary",{name:"Xem nguồn",exact:true})).toBeVisible();await page.getByRole("button",{name:"Mở trong Đọc",exact:true}).click();
   await expect(page.locator(`[data-block-id="${id}-body"]`)).toBeInViewport();
   expect(writes).toBe(0);
   await tasks.getByRole("button",{name:/^Giải thích/}).click();
@@ -104,7 +104,7 @@ test("canvas: actual saved summary and learning results keep citations after exc
   await page.waitForTimeout(350);await page.reload();
   await expect(page.locator('[data-canvas-card^="learning:"]')).toContainText("Giải thích và đáp án");
   await expect(card).toContainText("Mục này trình bày");
-  await page.locator('[data-canvas-card^="learning:"]').getByRole("button",{name:"Xem nguồn",exact:true}).click();
+  await page.locator('[data-canvas-card^="learning:"]').getByRole("button",{name:"Xem nguồn",exact:true}).click();await expect(page.getByRole("complementary",{name:"Xem nguồn",exact:true})).toBeVisible();await page.getByRole("button",{name:"Mở trong Đọc",exact:true}).click();
   await expect(page.locator(`[data-block-id="${id}-body"]`)).toHaveAttribute("aria-pressed","true");
   await backToCanvas(page);
   await canvas(page).getByRole("button",{name:"Vừa khung canvas",exact:true}).click();
@@ -145,7 +145,7 @@ test("canvas: native drop, keyboard alternatives, touch layout and storage failu
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     if(width===390)await page.screenshot({path:info.outputPath("canvas-mobile.png"),fullPage:true,animations:"disabled"});
   }
-  await page.setViewportSize({width:390,height:844});await card.getByRole("button",{name:"Xem nguồn",exact:true}).click();
+  await page.setViewportSize({width:390,height:844});await card.getByRole("button",{name:"Xem nguồn",exact:true}).click();await expect(page.getByRole("complementary",{name:"Xem nguồn",exact:true})).toBeVisible();await page.getByRole("button",{name:"Mở trong Đọc",exact:true}).click();
   await expect(canvas(page)).not.toBeVisible();await expect(page.locator('[data-block-id="viewer-canvas-mobile-body"]')).toBeInViewport();
   await backToCanvas(page);await expect(card).toBeFocused();
   const viewport=canvas(page).getByLabel("Vùng canvas",{exact:true});
@@ -187,12 +187,20 @@ test("canvas: three-zone composition keeps outline and AI beside the board, with
   await expect(page.locator(".app-sidebar")).toHaveCount(0);
   const box=async(selector:string)=>(await page.locator(selector).boundingBox())!;
   expect((await box(".ws-header")).height).toBeLessThanOrEqual(56);
+  // With the catalog open the outline folds: one left column. Closing the catalog brings the outline back.
+  await expect(page.locator(".ws-panel-left")).toHaveAttribute("data-open","false");
+  expect((await box(".canvas-catalog")).x).toBeLessThan(10);
+  await canvas(page).getByRole("button",{name:"Nguồn và kết quả",exact:true}).click();
+  await expect(page.locator(".ws-panel-left")).toHaveAttribute("data-open","true");
+  // Reading-only tools stay out of the outline while on the canvas.
+  await expect(page.locator(".ws-panel-left .ws-display-options")).toBeHidden();
   const outline=await box(".ws-panel-left"),dock=await box(".ws-panel-right"),board=await box(".canvas-viewport");
   expect(outline).toMatchObject({x:0,width:280});
   expect(dock.width).toBe(360);expect(dock.x+dock.width).toBe(1440);
   expect(board.x).toBeGreaterThanOrEqual(outline.width);expect(board.x+board.width).toBeLessThanOrEqual(dock.x);
   expect(board.height).toBeGreaterThan(800);
   await expect(page.locator(".canvas-topbar .canvas-selection")).toHaveCount(1);
+  await openCatalog(page);
   const row=canvas(page).locator(".canvas-catalog-row").filter({hasText:"Nội dung mục khái niệm"});await row.getByRole("button",{name:"Thêm",exact:true}).click();
   const card=page.locator('[data-canvas-card="block:viewer-canvas-ui-body"]');
   await expect(card.locator("h2")).toHaveText("Nội dung mục khái niệm");

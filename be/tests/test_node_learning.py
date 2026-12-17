@@ -59,6 +59,9 @@ async def test_learning_roundtrip_cache_citations_export_and_scope(client, db_se
     if kind != "translation":
         assert (await client.post(base + "/learning/build", json={**payload, "kind":kind, "target_language":"vi"})).json() == data
     assert len(calls) == 1 and calls[0]["store"] is False
+    if kind in {"multiple_choice", "essay", "flashcards"}:
+        item_schema = calls[0]["text"]["format"]["schema"]["properties"]["items"]
+        assert item_schema["minItems"] == item_schema["maxItems"] == 3
     assert (await client.get(base + "/learning")).json()["features"] == [data]
     assert (await client.get(f"/documents/{doc.id}/learning/{data['id']}")).json() == data
     exported = await client.get(f"/documents/{doc.id}/learning/{data['id']}/export")
@@ -244,9 +247,12 @@ def test_prompt_revision_changes_only_essay_explanation_cache(monkeypatch, kind)
     request = LearningBuildRequest(kind=kind, expected_source_fingerprint="a"*64,
         expected_tree_fingerprint="b"*64, expected_chunk_set_id="c")
     legacy = digest(json.dumps(["node-learning-v1",kind,request.target_language,request.item_count,
-        settings.summary_base_url.rstrip('/'),settings.summary_model,settings.summary_max_output_tokens]))
+        settings.summary_base_url.rstrip('/'),settings.summary_model,8000]))  # results saved under the old 8000-token cap
     current = node_learning.policy(settings, request)
     assert (current != legacy) == (kind in {"essay","explanation"})
+    # The output cap only bounds reply length: lowering it to fit a provider's minute budget keeps saved results current.
+    monkeypatch.setattr(settings, "summary_max_output_tokens", 1000)
+    assert node_learning.policy(settings, request) == current
 
 
 @pytest.mark.anyio

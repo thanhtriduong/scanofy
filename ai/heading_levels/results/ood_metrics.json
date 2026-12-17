@@ -1,0 +1,163 @@
+{
+ "seed": 13,
+ "params": {
+  "leaves": 15,
+  "lr": 0.03,
+  "min_child": 25,
+  "balanced": true
+ },
+ "results": {
+  "lich-su-10": {
+   "Cấp gốc của engine": {
+    "headings": 20,
+    "predicted": 34,
+    "precision": 0.471,
+    "recall": 0.8,
+    "f1": 0.593,
+    "parent_accuracy": 0.05,
+    "depth_accuracy": 0.05
+   },
+   "Luật (hierarchy-v2)": {
+    "headings": 20,
+    "predicted": 26,
+    "precision": 0.615,
+    "recall": 0.8,
+    "f1": 0.696,
+    "parent_accuracy": 0.75,
+    "depth_accuracy": 0.8
+   },
+   "LightGBM một tầng": {
+    "headings": 20,
+    "predicted": 12,
+    "precision": 0.667,
+    "recall": 0.4,
+    "f1": 0.5,
+    "parent_accuracy": 0.15,
+    "depth_accuracy": 0.25
+   },
+   "Hai tầng (hierarchy-v3, app)": {
+    "headings": 20,
+    "predicted": 26,
+    "precision": 0.615,
+    "recall": 0.8,
+    "f1": 0.696,
+    "parent_accuracy": 0.75,
+    "depth_accuracy": 0.8
+   }
+  },
+  "bao-tcgd": {
+   "Cấp gốc của engine": {
+    "headings": 11,
+    "predicted": 12,
+    "precision": 0.917,
+    "recall": 1.0,
+    "f1": 0.957,
+    "parent_accuracy": 0.636,
+    "depth_accuracy": 0.636
+   },
+   "Luật (hierarchy-v2)": {
+    "headings": 11,
+    "predicted": 11,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "parent_accuracy": 0.455,
+    "depth_accuracy": 0.091
+   },
+   "LightGBM một tầng": {
+    "headings": 11,
+    "predicted": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "parent_accuracy": 0.0,
+    "depth_accuracy": 0.0
+   },
+   "Hai tầng (hierarchy-v3, app)": {
+    "headings": 11,
+    "predicted": 11,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "parent_accuracy": 0.545,
+    "depth_accuracy": 0.182
+   }
+  },
+  "wiki-lsvn": {
+   "Cấp gốc của engine": {
+    "headings": 21,
+    "predicted": 20,
+    "precision": 1.0,
+    "recall": 0.952,
+    "f1": 0.976,
+    "parent_accuracy": 0.048,
+    "depth_accuracy": 0.048
+   },
+   "Luật (hierarchy-v2)": {
+    "headings": 21,
+    "predicted": 20,
+    "precision": 1.0,
+    "recall": 0.952,
+    "f1": 0.976,
+    "parent_accuracy": 0.048,
+    "depth_accuracy": 0.048
+   },
+   "LightGBM một tầng": {
+    "headings": 21,
+    "predicted": 20,
+    "precision": 1.0,
+    "recall": 0.952,
+    "f1": 0.976,
+    "parent_accuracy": 0.524,
+    "depth_accuracy": 0.857
+   },
+   "Hai tầng (hierarchy-v3, app)": {
+    "headings": 21,
+    "predicted": 20,
+    "precision": 1.0,
+    "recall": 0.952,
+    "f1": 0.976,
+    "parent_accuracy": 0.524,
+    "depth_accuracy": 0.857
+   }
+  },
+  "luat-giao-duc": {
+   "Cấp gốc của engine": {
+    "headings": 142,
+    "predicted": 141,
+    "precision": 0.993,
+    "recall": 0.986,
+    "f1": 0.989,
+    "parent_accuracy": 0.063,
+    "depth_accuracy": 0.063
+   },
+   "Luật (hierarchy-v2)": {
+    "headings": 142,
+    "predicted": 141,
+    "precision": 1.0,
+    "recall": 0.993,
+    "f1": 0.996,
+    "parent_accuracy": 0.93,
+    "depth_accuracy": 0.007
+   },
+   "LightGBM một tầng": {
+    "headings": 142,
+    "predicted": 138,
+    "precision": 1.0,
+    "recall": 0.972,
+    "f1": 0.986,
+    "parent_accuracy": 0.563,
+    "depth_accuracy": 0.007
+   },
+   "Hai tầng (hierarchy-v3, app)": {
+    "headings": 142,
+    "predicted": 141,
+    "precision": 1.0,
+    "recall": 0.993,
+    "f1": 0.996,
+    "parent_accuracy": 0.93,
+    "depth_accuracy": 0.007
+   }
+  }
+ }
+}

@@ -1,0 +1,300 @@
+[
+  {
+    "task": "summary",
+    "document": "synthetic-photosynthesis",
+    "node_title": "Quang hợp",
+    "source_chars": 644,
+    "requested_model": "qwen/qwen3.8-27b",
+    "reasoning_effort": "none",
+    "cached": false,
+    "ok": true,
+    "evidence_count": 8,
+    "metadata": {
+      "response_model": "qwen/qwen3.8-27b",
+      "response_id": "resp_01ma1qgesverhbxqzqmxf04vgc",
+      "input_tokens": 337,
+      "output_tokens": 597
+    },
+    "draft": {
+      "points": [
+        {
+          "text": "Quang hợp là quá trình thực vật dùng năng lượng ánh sáng để tổng hợp chất hữu cơ.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Quang hợp là quá trình thực vật sử dụng năng lượng ánh sáng để tổng hợp chất hữu cơ."
+            }
+          ]
+        },
+        {
+          "text": "Lục lạp là bào quan chịu trách nhiệm thực hiện quang hợp ở thực vật.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Lục lạp là bào quan thực hiện quang hợp ở thực vật."
+            }
+          ]
+        },
+        {
+          "text": "Diệp lục có vai trò hấp thụ năng lượng ánh sáng.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Diệp lục hấp thụ năng lượng ánh sáng."
+            }
+          ]
+        },
+        {
+          "text": "Khí carbon dioxide đi vào lá thông qua các khí khổng.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Lá cây có các khí khổng, qua đó khí carbon dioxide đi vào lá."
+            }
+          ]
+        },
+        {
+          "text": "Nước được rễ hấp thụ và vận chuyển lên lá để cung cấp cho quang hợp.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Nước được rễ hấp thụ và vận chuyển lên lá."
+            }
+          ]
+        },
+        {
+          "text": "Quang hợp tiêu thụ nước và carbon dioxide, sản xuất chất hữu cơ và giải phóng oxygen.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Quá trình quang hợp sử dụng nước và carbon dioxide, tạo ra chất hữu cơ và giải phóng oxygen."
+            }
+          ]
+        },
+        {
+          "text": "Pha sáng diễn ra ở màng thylakoid, còn chu trình Calvin diễn ra trong chất nền của lục lạp.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Pha sáng diễn ra ở màng thylakoid của lục lạp. Chu trình Calvin diễn ra trong chất nền của lục lạp."
+            }
+          ]
+        },
+        {
+          "text": "Cường độ ánh sáng, lượng nước và nồng độ carbon dioxide ảnh hưởng đến quang hợp.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Cường độ ánh sáng, lượng nước và nồng độ carbon dioxide có ảnh hưởng đến quá trình quang hợp."
+            }
+          ]
+        }
+      ]
+    },
+    "seconds": 1.72
+  },
+  {
+    "task": "translation",
+    "document": "synthetic-photosynthesis",
+    "node_title": "Quang hợp",
+    "source_chars": 644,
+    "requested_model": "qwen/qwen3.8-27b",
+    "reasoning_effort": "none",
+    "cached": false,
+    "ok": true,
+    "evidence_count": 1,
+    "metadata": {
+      "response_model": "qwen/qwen3.8-27b",
+      "response_id": "resp_01ma1qjbste0ka12d933b6v8nn",
+      "input_tokens": 364,
+      "output_tokens": 324
+    },
+    "draft": {
+      "items": [
+        {
+          "prompt": "Dịch đoạn văn về quang hợp sang tiếng Việt",
+          "answer": "Quang hợp là quá trình thực vật sử dụng năng lượng ánh sáng để tổng hợp chất hữu cơ. Lục lạp là bào quan thực hiện quang hợp ở thực vật. Diệp lục hấp thụ năng lượng ánh sáng. Lá cây có các khí khổng, qua đó khí carbon dioxide đi vào lá. Nước được rễ hấp thụ và vận chuyển lên lá. Quá trình quang hợp sử dụng nước và carbon dioxide, tạo ra chất hữu cơ và giải phóng oxygen. Pha sáng diễn ra ở màng thylakoid của lục lạp. Chu trình Calvin diễn ra trong chất nền của lục lạp. Cường độ ánh sáng, lượng nước và nồng độ carbon dioxide có ảnh hưởng đến quá trình quang hợp. Đoạn văn này không cung cấp công thức hoặc ngưỡng tối ưu của các yếu tố trên.",
+          "options": [],
+          "correct_option": null,
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Quang hợp là quá trình thực vật sử dụng năng lượng ánh sáng để tổng hợp chất hữu cơ. Lục lạp là bào quan thực hiện quang hợp ở thực vật. Diệp lục hấp thụ năng lượng ánh sáng. Lá cây có các khí khổng, qua đó khí carbon dioxide đi vào lá. Nước được rễ hấp thụ và vận chuyển lên lá. Quá trình quang hợp sử dụng nước và carbon dioxide, tạo ra chất hữu cơ và giải phóng oxygen. Pha sáng diễn ra ở màng th"
+            }
+          ]
+        }
+      ]
+    },
+    "seconds": 2.47
+  },
+  {
+    "task": "multiple_choice",
+    "document": "synthetic-photosynthesis",
+    "node_title": "Quang hợp",
+    "source_chars": 644,
+    "requested_model": "qwen/qwen3.8-27b",
+    "reasoning_effort": "none",
+    "cached": false,
+    "ok": true,
+    "evidence_count": 3,
+    "metadata": {
+      "response_model": "qwen/qwen3.8-27b",
+      "response_id": "resp_01ma1qm8cvegtve4335543h55d",
+      "input_tokens": 356,
+      "output_tokens": 449
+    },
+    "draft": {
+      "items": [
+        {
+          "prompt": "Theo đoạn văn, bào quan nào có vai trò thực hiện quang hợp ở thực vật?",
+          "answer": "Đáp án đúng là B vì nội dung nguồn chỉ ra tường tận: 'Lục lạp là bào quan thực hiện quang hợp ở thực vật.'",
+          "options": [
+            "Ti thể",
+            "Lục lạp",
+            "Nhân tế bào",
+            "Màng tế bào"
+          ],
+          "correct_option": 1,
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Lục lạp là bào quan thực hiện quang hợp ở thực vật."
+            }
+          ]
+        },
+        {
+          "prompt": "Nơi diễn ra pha sáng của quá trình quang hợp được xác định như thế nào trong tài liệu?",
+          "answer": "Đáp án đúng là A vì văn bản ghi rõ: 'Pha sáng diễn ra ở màng thylakoid của lục lạp.'",
+          "options": [
+            "Ở màng thylakoid của lục lạp",
+            "Trong chất nền của lục lạp",
+            "Ở màng tế bào",
+            "Trong nhân tế bào"
+          ],
+          "correct_option": 0,
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Pha sáng diễn ra ở màng thylakoid của lục lạp."
+            }
+          ]
+        },
+        {
+          "prompt": "Theo nguồn, các yếu tố nào có ảnh hưởng đến quá trình quang hợp?",
+          "answer": "Đáp án đúng là C vì nguồn nêu: 'Cường độ ánh sáng, lượng nước và nồng độ carbon dioxide có ảnh hưởng đến quá trình quang hợp.'",
+          "options": [
+            "Nhiệt độ",
+            "Áp suất",
+            "Cường độ ánh sáng, lượng nước và nồng độ carbon dioxide",
+            "Lượng chất khoáng"
+          ],
+          "correct_option": 2,
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Cường độ ánh sáng, lượng nước và nồng độ carbon dioxide có ảnh hưởng đến quá trình quang hợp."
+            }
+          ]
+        }
+      ]
+    },
+    "seconds": 2.04
+  },
+  {
+    "task": "essay",
+    "document": "synthetic-photosynthesis",
+    "node_title": "Quang hợp",
+    "source_chars": 644,
+    "requested_model": "qwen/qwen3.8-27b",
+    "reasoning_effort": "none",
+    "cached": false,
+    "ok": false,
+    "error": "Số lượng kết quả không đúng yêu cầu; chưa lưu.",
+    "seconds": 1.77
+  },
+  {
+    "task": "explanation",
+    "document": "synthetic-photosynthesis",
+    "node_title": "Quang hợp",
+    "source_chars": 644,
+    "requested_model": "qwen/qwen3.8-27b",
+    "reasoning_effort": "none",
+    "cached": false,
+    "ok": false,
+    "error": "Trích dẫn không khớp nguồn smoke.",
+    "seconds": 1.01
+  },
+  {
+    "task": "flashcards",
+    "document": "synthetic-photosynthesis",
+    "node_title": "Quang hợp",
+    "source_chars": 644,
+    "requested_model": "qwen/qwen3.8-27b",
+    "reasoning_effort": "none",
+    "cached": false,
+    "ok": true,
+    "evidence_count": 3,
+    "metadata": {
+      "response_model": "qwen/qwen3.8-27b",
+      "response_id": "resp_01ma1qsvxked8b9622p7p2bqd3",
+      "input_tokens": 341,
+      "output_tokens": 296
+    },
+    "draft": {
+      "items": [
+        {
+          "prompt": "Quang hợp được định nghĩa như thế nào theo nguồn?",
+          "answer": "Quá trình thực vật sử dụng năng lượng ánh sáng để tổng hợp chất hữu cơ",
+          "options": [],
+          "correct_option": null,
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Quang hợp là quá trình thực vật sử dụng năng lượng ánh sáng để tổng hợp chất hữu cơ"
+            }
+          ]
+        },
+        {
+          "prompt": "Bào quan nào thực hiện quang hợp ở thực vật?",
+          "answer": "Bào quan thực hiện quang hợp ở thực vật",
+          "options": [],
+          "correct_option": null,
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Lục lạp là bào quan thực hiện quang hợp ở thực vật"
+            }
+          ]
+        },
+        {
+          "prompt": "Những yếu tố nào ảnh hưởng đến quá trình quang hợp?",
+          "answer": "Cường độ ánh sáng, lượng nước và nồng độ carbon dioxide",
+          "options": [],
+          "correct_option": null,
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Cường độ ánh sáng, lượng nước và nồng độ carbon dioxide có ảnh hưởng đến quá trình quang hợp"
+            }
+          ]
+        }
+      ]
+    },
+    "seconds": 1.06
+  }
+]

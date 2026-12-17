@@ -269,3 +269,46 @@ def test_hierarchy_migration_preserves_nodes_and_roundtrips(tmp_path, monkeypatc
     assert "source_fingerprint" not in {c["name"] for c in inspect(engine).get_columns("document_tree_nodes")}
     command.upgrade(config, "head")
     engine.dispose()
+
+
+def age_tree(db, document_id, edit_revision=0):
+    """Make the stored tree look like an older builder made it."""
+    for node in db.scalars(select(DocumentTreeNode).where(DocumentTreeNode.document_id == document_id)).all():
+        node.builder_version = "hierarchy-v2"
+        if node.parent_id is None:
+            node.edit_revision = edit_revision
+    db.commit()
+
+
+@pytest.mark.anyio
+async def test_reading_a_tree_from_an_older_builder_rebuilds_it_over_the_same_source(client, db_session):
+    from app.services.hierarchy import VERSION
+    doc = seed(db_session)
+    base = f"/documents/{doc.id}/tree"
+    old = (await client.post(base+"/build", json={})).json()
+    age_tree(db_session, doc.id)
+    tree = (await client.get(base)).json()
+    assert tree["status"] == "ready" and tree["builder_version"] == VERSION
+    assert tree["source_fingerprint"] == old["source_fingerprint"] and tree["heading_count"] == old["heading_count"]
+    assert {n.builder_version for n in db_session.scalars(select(DocumentTreeNode)).all()} == {VERSION}
+    assert (await client.get(base+"/nodes/"+tree["root_id"])).status_code == 200
+    assert (await client.get(base)).json() == tree
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("change", ["manual_edit", "source", "processing", "unversioned_work"])
+async def test_older_tree_is_left_stale_when_a_rebuild_would_lose_something(client, db_session, change):
+    doc = seed(db_session)
+    base = f"/documents/{doc.id}/tree"
+    old = (await client.post(base+"/build", json={})).json()
+    age_tree(db_session, doc.id, edit_revision=1 if change == "manual_edit" else 0)
+    if change == "source":
+        db_session.scalars(select(Block).where(Block.document_id == doc.id)).first().text = "Chương II. Đã thay đổi"
+    elif change == "processing":
+        doc.status = "processing"
+    elif change == "unversioned_work":
+        db_session.add(Chunk(document_id=doc.id, node_id=old["root_id"], text="Existing work"))
+    db_session.commit()
+    response = await client.get(base)
+    assert response.status_code == 200 and response.json()["status"] == "stale"
+    assert {n.id for n in db_session.scalars(select(DocumentTreeNode)).all()} == {n["id"] for n in old["nodes"]}

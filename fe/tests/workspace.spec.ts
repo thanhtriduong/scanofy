@@ -15,6 +15,17 @@ test("desktop shows outline, document and AI together; choosing or dragging only
   await outline.getByRole("button", { name: "Dựng cây nội dung", exact: true }).click();
   const nav = outline.getByRole("navigation", { name: "Cây nội dung", exact: true });
   await expect(ai.getByRole("region", { name: "Phạm vi AI", exact: true })).toContainText("Chọn một mục");
+  // Clicking a passage puts its section in scope straight away, with no extra "use AI for this section" click.
+  await (await pageBlocks(page, 1)).getByRole("button").first().click();
+  await expect(ai.getByRole("region", { name: "Phạm vi AI", exact: true })).not.toContainText("Chọn một mục");
+  await expect(ai.locator(".ws-use-block-node")).toHaveCount(0);
+  // The selected passage belongs to the reading view: Canvas hides it, coming back to Đọc shows it again.
+  const views = page.getByRole("group", { name: "Chế độ làm việc", exact: true });
+  await expect(ai.getByRole("region", { name: "Đoạn đang chọn", exact: true })).toBeVisible();
+  await views.getByRole("button", { name: "Canvas", exact: true }).click();
+  await expect(ai.getByRole("region", { name: "Đoạn đang chọn", exact: true })).toHaveCount(0);
+  await views.getByRole("button", { name: "Đọc", exact: true }).click();
+  await expect(ai.getByRole("region", { name: "Đoạn đang chọn", exact: true })).toBeVisible();
   await nav.getByRole("button", { name: "Mở rộng Chương I. Cơ sở", exact: true }).click();
   // A real mouse drag from the outline onto the AI panel (dragstart → dragover → drop).
   await nav.getByRole("button", { name: /1.1 Khái niệm Trang 3/ }).dragTo(ai.locator(".ws-dock"));

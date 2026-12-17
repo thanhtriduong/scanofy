@@ -1,0 +1,245 @@
+{
+  "dataset_id": "heading-v2-test-r1",
+  "status": "batch1_downloaded_pages_chosen",
+  "note": "Proposed 2026-12-17. Nothing downloaded. Links checked with header-only requests on 2026-12-17. Needs the user's approval before fetch-sources; textbook reader ids must be filled when taphuan.nxbgd.vn answers again. Pages are chosen after download (first 5 pages that carry section headings), before any OCR or labelling. Batch 1 (5 sources) downloaded with the user's approval on 2026-12-17; see test-source-fetch-r1.json and the inbox fetch-ledger.json.",
+  "checks": {
+    "excluded_families": "none of the 11 pilot families; no Wikipedia, no Wikisource, no v1 OOD source",
+    "templates_avoided": [
+      "DTHU journal",
+      "VJE Tap chi Giao duc",
+      "UNICEF Viet Nam report design",
+      "World Bank report",
+      "Ket noi tri thuc SGK series",
+      "Quoc hoi law (Luat) template"
+    ],
+    "scan_target": "the 3 signed decree/circular PDFs and the textbook page images are expected to be raster; confirm after download"
+  },
+  "sources": [
+    {
+      "source_id": "legal-tt32-2020-dieu-le-truong",
+      "family_id": "legal-tt32-2020-dieu-le-truong",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2020/09/32-bgddt.signed.pdf",
+      "landing": "https://vanban.chinhphu.vn/default.aspx?pageid=27160&docid=201098",
+      "pages": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "domain": "legal",
+      "layout": "Thong tu ban hanh Dieu le: Chuong - Dieu - khoan - diem",
+      "input_kind": "raster_published",
+      "development_only": false,
+      "head_check": "200 application/pdf 1.3 MB",
+      "provenance": {
+        "origin": "Cong TTDT Chinh phu, vanban.chinhphu.vn",
+        "issuer": "Bo GD&DT",
+        "redistribution": "public legal document (Luat SHTT Dieu 15)"
+      },
+      "fetched": "downloaded 2026-12-17 to datasets/local/heading-v2-test-inbox; 22 pages, no text layer on any page (scanned signed copy)",
+      "page_note": "p1 is the circular itself; Dieu le Chuong I starts p2; Chuong II on p5"
+    },
+    {
+      "source_id": "legal-nd81-2021-hoc-phi",
+      "family_id": "legal-nd81-2021-hoc-phi",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2021/08/81.signed.pdf",
+      "landing": "https://vanban.chinhphu.vn/default.aspx?pageid=27160&docid=203950",
+      "pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "domain": "legal",
+      "layout": "Nghi dinh Chinh phu: Chuong - Dieu - khoan - diem",
+      "input_kind": "raster_published",
+      "development_only": false,
+      "head_check": "200 application/pdf 2.7 MB",
+      "provenance": {
+        "origin": "Cong TTDT Chinh phu, vanban.chinhphu.vn",
+        "issuer": "Chinh phu",
+        "redistribution": "public legal document (Luat SHTT Dieu 15)"
+      },
+      "fetched": "downloaded 2026-12-17 to datasets/local/heading-v2-test-inbox; 48 pages, no text layer on any page (scanned signed copy)",
+      "page_note": "Chuong I starts at the bottom of p1; Chuong II on p5"
+    },
+    {
+      "source_id": "paper-ctu-7031",
+      "family_id": "ctujs-giao-duc",
+      "url": "https://ctujsvn.ctu.edu.vn/index.php/ctujsvn/article/download/7031/4992",
+      "landing": "https://ctujsvn.ctu.edu.vn/index.php/ctujsvn/article/view/7031",
+      "title": "Bien phap khai thac ChatGPT trong hoc tap va giang day: Thuc tien va kinh nghiem tu sinh vien Su pham Dai hoc Can Tho",
+      "pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "domain": "paper",
+      "layout": "Tap chi Khoa hoc Dai hoc Can Tho, 2 cot, tieng Viet",
+      "input_kind": "digital",
+      "development_only": false,
+      "head_check": "200 application/pdf 0.7 MB",
+      "provenance": {
+        "origin": "Tap chi Khoa hoc Dai hoc Can Tho 61(5) 2025",
+        "license": "CC BY-NC 4.0",
+        "redistribution": "allowed non-commercial with attribution"
+      },
+      "fetched": "downloaded 2026-12-17 to datasets/local/heading-v2-test-inbox; 10 pages, text layer on all pages",
+      "page_note": "1. GIOI THIEU on p1; 2. and 3. with subsections on p2-p5"
+    },
+    {
+      "source_id": "paper-udjst-9661",
+      "family_id": "udjst-xa-hoi",
+      "url": "https://jst-ud.vn/jst-ud/article/download/9661/6580/28379",
+      "landing": "https://jst-ud.vn/jst-ud/article/view/9661",
+      "title": "Nghien cuu mo hinh ung dung tri tue nhan tao (AI) ChatGPT nham cai thien ki nang viet cho sinh vien nganh tieng Han",
+      "pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "domain": "paper",
+      "layout": "Tap chi KH&CN Dai hoc Da Nang 23(8A) 2025, tieng Viet",
+      "input_kind": "digital",
+      "development_only": false,
+      "head_check": "200 application/pdf 0.6 MB",
+      "provenance": {
+        "origin": "Tap chi Khoa hoc va Cong nghe Dai hoc Da Nang",
+        "license": "CC BY-NC 4.0",
+        "redistribution": "allowed non-commercial with attribution"
+      },
+      "fetched": "downloaded 2026-12-17 to datasets/local/heading-v2-test-inbox; 6 pages, text layer on all pages",
+      "page_note": "1. Dat van de on p1; numbered subsections 2.1-3.x on p2-p5"
+    },
+    {
+      "source_id": "report-unesco-srgbv-vn-2016",
+      "family_id": "unesco-hanoi-srgbv",
+      "url": "https://www.ungei.org/sites/default/files/Reaching-out-Preventing-and-Addressing-School-related-Gender-based-Violence-in-Viet-Nam-UNESCO-Viet-Nam-Volume-2-Vie-2016-vie.pdf",
+      "landing": "https://unesdoc.unesco.org/ark:/48223/pf0000246927_vie",
+      "title": "Huong toi moi truong hoc duong an toan, binh dang va hoa nhap (UNESCO Ha Noi, 2016, tap 2)",
+      "pages": [
+        14,
+        15,
+        16,
+        18,
+        19
+      ],
+      "domain": "report",
+      "layout": "bao cao to chuc quoc te, tieng Viet",
+      "input_kind": "digital",
+      "development_only": false,
+      "head_check": "200 application/pdf 21.8 MB (mirror on ungei.org)",
+      "provenance": {
+        "origin": "UNESCO Ha Noi, mirror UNGEI",
+        "license": "CC BY-SA 3.0 IGO (stated inside the PDF)",
+        "redistribution": "allowed with attribution, share-alike"
+      },
+      "fetched": "downloaded 2026-12-17 to datasets/local/heading-v2-test-inbox; 70 pages, text layer on all pages",
+      "page_note": "chapter 1 starts p14 (after cover, TOC, glossary, summary p1-p13); p17 is a full-page photo without text and is skipped; chapter 2 on p18"
+    },
+    {
+      "source_id": "report-adb-secondary-vn",
+      "family_id": "adb-sector-assessment",
+      "url": "https://www.adb.org/sites/default/files/institutional-document/561121/viet-nam-secondary-education-assessment.pdf",
+      "title": "Viet Nam Secondary Education Sector Assessment, Strategy, and Road Map (ADB)",
+      "pages": "after_download",
+      "domain": "report",
+      "layout": "ADB sector assessment, English, numbered sections",
+      "input_kind": "digital",
+      "development_only": false,
+      "head_check": "403 to scripts: the user saves it from a browser and fills path",
+      "path": "",
+      "provenance": {
+        "origin": "Asian Development Bank",
+        "license": "CC BY 3.0 IGO",
+        "redistribution": "allowed with attribution"
+      }
+    },
+    {
+      "source_id": "textbook-ctst-a",
+      "family_id": "ctst-sgk-a",
+      "url": "",
+      "listing": "https://taphuan.nxbgd.vn/tap-huan/cac-bo-sach-khac?grade=11&id_book=3",
+      "proposal": "Chan troi sang tao, Sinh hoc 11 (Chu de/Bai/1./a) depth 3-4)",
+      "pages": "after_download",
+      "domain": "textbook",
+      "input_kind": "raster_published",
+      "development_only": false,
+      "head_check": "site did not answer on 2026-12-17; reader id to fill",
+      "provenance": {
+        "origin": "NXB Giao duc Viet Nam, taphuan.nxbgd.vn",
+        "terms": "mien phi cho giang day, hoc tap; khong kinh doanh",
+        "redistribution": "not allowed"
+      }
+    },
+    {
+      "source_id": "textbook-ctst-b",
+      "family_id": "ctst-sgk-b",
+      "url": "",
+      "listing": "https://taphuan.nxbgd.vn/tap-huan/cac-bo-sach-khac?grade=12&id_book=3",
+      "proposal": "Chan troi sang tao, Vat li 12 or Hoa hoc 12",
+      "pages": "after_download",
+      "domain": "textbook",
+      "input_kind": "raster_published",
+      "development_only": false,
+      "head_check": "site did not answer on 2026-12-17; reader id to fill",
+      "provenance": {
+        "origin": "NXB Giao duc Viet Nam, taphuan.nxbgd.vn",
+        "terms": "mien phi cho giang day, hoc tap; khong kinh doanh",
+        "redistribution": "not allowed"
+      }
+    },
+    {
+      "source_id": "textbook-ctst-c",
+      "family_id": "ctst-sgk-c",
+      "url": "",
+      "listing": "https://taphuan.nxbgd.vn/tap-huan/cac-bo-sach-khac?grade=11&id_book=3",
+      "proposal": "Chan troi sang tao, Giao duc kinh te va phap luat 11",
+      "pages": "after_download",
+      "domain": "textbook",
+      "input_kind": "raster_published (or a phone photo of 1-2 pages if the user has the printed book)",
+      "development_only": false,
+      "head_check": "site did not answer on 2026-12-17; reader id to fill",
+      "provenance": {
+        "origin": "NXB Giao duc Viet Nam, taphuan.nxbgd.vn",
+        "terms": "mien phi cho giang day, hoc tap; khong kinh doanh",
+        "redistribution": "not allowed"
+      }
+    }
+  ],
+  "backups": [
+    {
+      "source_id": "legal-tt08-2021-quy-che-dao-tao",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2021/04/08-bgd.signed.pdf",
+      "domain": "legal",
+      "head_check": "200 application/pdf 1.1 MB",
+      "risk": "same topic as pilot higher-education law, different template (Thong tu)"
+    },
+    {
+      "source_id": "paper-vnu-er-5527",
+      "url": "https://js.vnu.edu.vn/ER/article/download/5527/4178",
+      "domain": "paper",
+      "risk": "copyright journal, no CC licence; English title, body language to check"
+    },
+    {
+      "source_id": "report-unesco-gem-sea-2023-vie",
+      "landing": "https://unesdoc.unesco.org/ark:/48223/pf0000387824_vie",
+      "domain": "report",
+      "license": "CC BY-SA 3.0 IGO",
+      "risk": "403 to scripts, browser download only"
+    },
+    {
+      "source_id": "textbook-canh-dieu",
+      "landing": "https://www.hoc10.vn/tu-sach/",
+      "domain": "textbook",
+      "risk": "reader page failed to render on 2026-12-17; no download function seen"
+    }
+  ],
+  "page_rule": "Fixed before OCR, labels or model output: take 5 pages in order from the first page where the body's first top-level section starts (Chuong I / 1. / chapter 1), skipping cover, front matter, table of contents and full-page photographs without text. Chosen 2026-12-17 from page thumbnails only."
+}

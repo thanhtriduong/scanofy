@@ -1,5 +1,10 @@
 # Interactive AI Workspace v1 — tuần 7
 
+**Cập nhật transport 17/12/2026:** Xem [QWEN_API](QWEN_API.md) cho cấu hình Qwen
+và ngoại lệ thử lại một lần khi 429 theo phút yêu cầu chờ tối đa 10 giây. Các mô tả
+không retry ở nhật ký cũ bên dưới cần đọc cùng cập nhật này. Không tự chạy lại kết
+quả đã lưu khi mở giao diện.
+
 **Cập nhật bám nguồn 10/12/2026:** essay/explanation dùng prompt/schema grounded-v4.
 Provider trả các phần riêng (rubric bắt buộc, giới hạn enum); backend ghép lại
 answer theo contract cũ. Metadata `is_policy_current` tách khỏi trạng thái nguồn,

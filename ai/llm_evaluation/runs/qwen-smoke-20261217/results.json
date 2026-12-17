@@ -1,0 +1,116 @@
+[
+  {
+    "task": "summary",
+    "document": "synthetic-photosynthesis",
+    "node_title": "Quang hợp",
+    "source_chars": 644,
+    "requested_model": "qwen/qwen3.8-27b",
+    "reasoning_effort": "none",
+    "cached": false,
+    "ok": true,
+    "evidence_count": 8,
+    "metadata": {
+      "response_model": "qwen/qwen3.8-27b",
+      "response_id": "resp_01ma1qe1k5eym92y521pd5g6c0",
+      "input_tokens": 337,
+      "output_tokens": 582
+    },
+    "draft": {
+      "points": [
+        {
+          "text": "Quang hợp là quá trình thực vật dùng ánh sáng tổng hợp chất hữu cơ.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Quang hợp là quá trình thực vật sử dụng năng lượng ánh sáng để tổng hợp chất hữu cơ."
+            }
+          ]
+        },
+        {
+          "text": "Lục lạp là bào quan chịu trách nhiệm thực hiện quang hợp.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Lục lạp là bào quan thực hiện quang hợp ở thực vật."
+            }
+          ]
+        },
+        {
+          "text": "Diệp lục có chức năng hấp thụ năng lượng ánh sáng.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Diệp lục hấp thụ năng lượng ánh sáng."
+            }
+          ]
+        },
+        {
+          "text": "Carbon dioxide đi vào lá cây qua các khí khổng.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Lá cây có các khí khổng, qua đó khí carbon dioxide đi vào lá."
+            }
+          ]
+        },
+        {
+          "text": "Rễ hấp thụ nước và vận chuyển lên lá để quang hợp.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Nước được rễ hấp thụ và vận chuyển lên lá."
+            }
+          ]
+        },
+        {
+          "text": "Quang hợp dùng nước và CO2 để tạo chất hữu cơ và giải phóng oxygen.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Quá trình quang hợp sử dụng nước và carbon dioxide, tạo ra chất hữu cơ và giải phóng oxygen."
+            }
+          ]
+        },
+        {
+          "text": "Pha sáng ở màng thylakoid, Chu trình Calvin ở chất nền lục lạp.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Pha sáng diễn ra ở màng thylakoid của lục lạp. Chu trình Calvin diễn ra trong chất nền của lục lạp."
+            }
+          ]
+        },
+        {
+          "text": "Ánh sáng, nước và nồng độ CO2 ảnh hưởng đến quang hợp.",
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Cường độ ánh sáng, lượng nước và nồng độ carbon dioxide có ảnh hưởng đến quá trình quang hợp."
+            }
+          ]
+        }
+      ]
+    },
+    "seconds": 2.42
+  },
+  {
+    "task": "translation",
+    "document": "synthetic-photosynthesis",
+    "node_title": "Quang hợp",
+    "source_chars": 644,
+    "requested_model": "qwen/qwen3.8-27b",
+    "reasoning_effort": "none",
+    "cached": false,
+    "ok": false,
+    "error": "Dịch vụ AI đang giới hạn tần suất gọi (HTTP 429) (hạn mức 1.000 token/phút, đã dùng 543, yêu cầu này cần 520). Thử lại sau khoảng 4 giây.",
+    "seconds": 0.34
+  }
+]

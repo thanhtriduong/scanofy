@@ -6,7 +6,7 @@ from app.api.v1.documents import get_document_preview
 from app.db.session import get_db
 from app.models.document import Document
 from app.schemas.hierarchy import DocumentTreeRead, TreeBuildRequest, TreeNodeDetail, TreeNodeUpdate
-from app.services.hierarchy import node_source_blocks, persist_tree, stored_nodes, tree_response, update_node
+from app.services.hierarchy import builder_outdated, node_source_blocks, persist_tree, stored_nodes, tree_response, update_node
 
 router = APIRouter(prefix="/documents", tags=["hierarchy"])
 
@@ -14,7 +14,31 @@ router = APIRouter(prefix="/documents", tags=["hierarchy"])
 @router.get("/{document_id}/tree", response_model=DocumentTreeRead)
 def get_tree(document_id: str, db: Session = Depends(get_db)):
     preview = get_document_preview(document_id, db)
-    return tree_response(preview, stored_nodes(db, document_id))
+    nodes = stored_nodes(db, document_id)
+    if builder_outdated(preview, nodes):
+        preview, nodes = upgrade_tree(document_id, db)
+    return tree_response(preview, nodes)
+
+
+def upgrade_tree(document_id: str, db: Session):
+    """Rebuild a tree that a newer builder version made stale, so AI tools keep working after an upgrade."""
+    document = db.scalars(select(Document).where(Document.id == document_id).with_for_update()).first()
+    preview = get_document_preview(document_id, db)
+    nodes = stored_nodes(db, document_id)
+    if document is None or document.status not in {"parsed", "completed"} or not builder_outdated(preview, nodes):
+        db.rollback()
+        return preview, stored_nodes(db, document_id)
+    try:
+        nodes = persist_tree(db, preview)
+        db.commit()
+        return preview, nodes
+    except ValueError:
+        # Unversioned work still points at the old nodes: leave the tree stale for an explicit rebuild.
+        db.rollback()
+        return preview, stored_nodes(db, document_id)
+    except Exception:
+        db.rollback()
+        raise
 
 
 @router.post("/{document_id}/tree/build", response_model=DocumentTreeRead)
