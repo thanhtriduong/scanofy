@@ -1,6 +1,10 @@
 # Kế hoạch Heading Levels v2 — dữ liệu đa bố cục, đa engine
 
-Ngày lập: 17/12/2026. Trạng thái: kế hoạch, chưa tạo bộ dữ liệu v2 hoặc chạy thí nghiệm.
+Ngày lập: 17/12/2026. Đây là kế hoạch gốc, giữ để đối chiếu phạm vi nghiên cứu.
+Pilot 12 nguồn đã hoàn tất nhãn tự kiểm, grouped CV, ablation, đối chứng và freeze;
+đánh giá 5 nguồn giữ ngoài cũng đã hoàn tất. Chưa có người duyệt độc lập hoặc bộ
+chính thức 48 nguồn. Đọc [trạng thái hiện tại](HEADING_LEVELS_V2_STATUS.md) và
+[kết quả heldout](HEADING_LEVELS_V2_HELDOUT_ASSESSMENT.md) thay cho các mô tả tương lai bên dưới.
 
 ## 1. Mục tiêu và phạm vi
 

@@ -1,0 +1,12 @@
+{
+  "purpose": "Local research pilot acquisition, separate from labels and redistribution permission",
+  "sources": [
+    {"source_id":"paper-dthu-2823","domain":"paper","url":"https://dthujs.vn/index.php/dthujs/article/download/2823/1773","rights":"not_declared_verify_before_redistribution"},
+    {"source_id":"paper-dthu-2790","domain":"paper","url":"https://dthujs.vn/index.php/dthujs/article/download/2790/1757/14024","rights":"not_declared_verify_before_redistribution"},
+    {"source_id":"report-wb-human-capital","domain":"report","url":"https://documents1.worldbank.org/curated/en/487991596433786023/pdf/Vietnam-s-Human-Capital-Education-Success-and-Future-Challenges.pdf","rights":"public_document_local_research_redistribution_not_verified"},
+    {"source_id":"report-unicef-child-poverty","domain":"report","url":"https://www.unicef.org/vietnam/vi/media/17886/file/2022.MDCP%20Viet%20Nam.ENG.pdf","rights":"public_document_local_research_redistribution_not_verified"},
+    {"source_id":"report-unicef-vietnam2045","domain":"report","url":"https://www.unicef.org/vietnam/media/19751/file/Final%20-%20Designed%20Viet%20Nam%202045%20Full%20report%20-%20VI.pdf.pdf","rights":"public_document_local_research_redistribution_not_verified"},
+    {"source_id":"legal-higher-education-2025","domain":"legal","url":"https://cdnportal.vnu.edu.vn/data/0/documents/2026/07/31/upload_9/1-2-luat125-2025.pdf","landing":"https://vnu.edu.vn/gioi-thieu/co-cau-to-chuc/van-ban-phap-quy","rights":"public_legal_document"},
+    {"source_id":"legal-teachers-2025","domain":"legal","url":"https://cdnportal.vnu.edu.vn/data/0/documents/2026/07/31/upload_9/1-3-73-qh15-signed.pdf","landing":"https://vnu.edu.vn/gioi-thieu/co-cau-to-chuc/van-ban-phap-quy","rights":"public_legal_document"}
+  ]
+}
