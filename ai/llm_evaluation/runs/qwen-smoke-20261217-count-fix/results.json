@@ -1,0 +1,63 @@
+[
+  {
+    "task": "essay",
+    "document": "synthetic-photosynthesis",
+    "node_title": "Quang hợp",
+    "source_chars": 644,
+    "requested_model": "qwen/qwen3.8-27b",
+    "reasoning_effort": "none",
+    "cached": false,
+    "metadata": {
+      "response_model": "qwen/qwen3.8-27b",
+      "response_id": "resp_01ma1qta06eyn9bxfsfjr9cbx4",
+      "input_tokens": 735,
+      "output_tokens": 429
+    },
+    "draft": {
+      "items": [
+        {
+          "prompt": "Quang hợp là quá trình như thế nào được mô tả trong nguồn?",
+          "answer": "Đáp án gợi ý:\nLà quá trình thực vật sử dụng năng lượng ánh sáng để tổng hợp chất hữu cơ.\n\nTiêu chí chấm:\n- Phải nêu đúng thực vật là chủ thể.\n- Phải nêu đúng sử dụng năng lượng ánh sáng.\n- Phải nêu đúng mục đích là tổng hợp chất hữu cơ.\n\nGiới hạn nguồn:\n- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.",
+          "options": [],
+          "correct_option": null,
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Quang hợp là quá trình thực vật sử dụng năng lượng ánh sáng để tổng hợp chất hữu cơ."
+            }
+          ]
+        },
+        {
+          "prompt": "Diệp lục có chức năng gì theo nguồn?",
+          "answer": "Đáp án gợi ý:\nDiệp lục hấp thụ năng lượng ánh sáng.\n\nTiêu chí chấm:\n- Phải nêu đúng đối tượng là diệp lục.\n- Phải nêu đúng hành động là hấp thụ.\n- Phải nêu đúng đối tượng tác dụng là năng lượng ánh sáng.\n\nGiới hạn nguồn:\n- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.",
+          "options": [],
+          "correct_option": null,
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Diệp lục hấp thụ năng lượng ánh sáng."
+            }
+          ]
+        },
+        {
+          "prompt": "Quá trình quang hợp sử dụng và tạo ra những chất nào theo nguồn?",
+          "answer": "Đáp án gợi ý:\nSử dụng nước và carbon dioxide; tạo ra chất hữu cơ và giải phóng oxygen.\n\nTiêu chí chấm:\n- Phải nêu đủ hai chất phản ứng: nước và carbon dioxide.\n- Phải nêu đúng sản phẩm là chất hữu cơ.\n- Phải nêu đúng chất được giải phóng là oxygen.\n\nGiới hạn nguồn:\n- Chỉ trả lời trong phạm vi đoạn nguồn đã trích.",
+          "options": [],
+          "correct_option": null,
+          "evidence": [
+            {
+              "chunk_id": "qwen-smoke-chunk",
+              "block_id": "qwen-smoke-block",
+              "quote": "Quá trình quang hợp sử dụng nước và carbon dioxide, tạo ra chất hữu cơ và giải phóng oxygen."
+            }
+          ]
+        }
+      ]
+    },
+    "ok": true,
+    "evidence_count": 3,
+    "seconds": 1.3
+  }
+]

@@ -44,7 +44,8 @@ class Settings(BaseSettings):
     summary_min_selection_chars: int = Field(default=40, ge=1)
     # Some networks route IPv6 to the AI API into a ~20 s timeout per address before falling back.
     summary_ipv4_only: bool = False
-    summary_reasoning_effort: Literal["low", "medium", "high"] | None = "low"
+    # Qwen supports non-thinking mode; keep the provider's vocabulary explicit.
+    summary_reasoning_effort: Literal["none", "default", "low", "medium", "high"] | None = "low"
     summary_max_response_bytes: int = Field(default=256000, ge=1024, le=2000000)
     ocr_paddle_min_confidence: float = Field(default=0.5, ge=0, le=1)
     ocr_paddle_max_low_confidence_ratio: float = Field(default=0.5, gt=0, le=1)

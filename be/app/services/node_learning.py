@@ -1,6 +1,9 @@
 """Cited learning outputs using the same immutable source and publication guards as summaries."""
 import json
+from functools import lru_cache
 from uuid import NAMESPACE_URL, uuid5
+
+from pydantic import Field, create_model
 
 from sqlalchemy import select
 
@@ -61,6 +64,13 @@ def validate_items(kind, items, count):
             raise ValueError("Kết quả có trường lựa chọn không phù hợp tác vụ.")
 
 
+@lru_cache(maxsize=24)
+def counted_draft(base, count):
+    """Send the requested count as a schema constraint, rather than prose alone."""
+    return create_model(f"{base.__name__}Count{count}", __base__=base,
+                        items=(base.model_fields["items"].annotation, Field(min_length=count, max_length=count)))
+
+
 def generate(settings, sources, request):
     tasks = {
         "translation": "Dịch toàn bộ sources sang " + ("tiếng Anh" if request.target_language == "en" else "tiếng Việt")
@@ -111,6 +121,8 @@ def generate(settings, sources, request):
     )
     try:
         draft_type = {"essay": EssayDraft, "explanation": ExplanationDraft}.get(request.kind, LearningDraft)
+        if request.kind in {"multiple_choice", "essay", "flashcards"}:
+            draft_type = counted_draft(draft_type, request.item_count)
         draft, provider = generate_summary(settings, sources, draft_type=draft_type,
             instructions=instructions, format_name="node_learning")
     except GenerationError as exc:

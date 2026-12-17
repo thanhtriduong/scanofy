@@ -1,4 +1,4 @@
-"""Bounded OpenAI Responses transport. Never retries or publishes partial output."""
+"""Bounded OpenAI Responses transport; no partial output or quota retry loops."""
 import json
 import re
 import time
@@ -19,6 +19,46 @@ class _Retry(Exception):
         self.tokens = tokens
 
 
+class _ShortRateRetry(Exception):
+    def __init__(self, seconds):
+        super().__init__(seconds)
+        self.seconds = seconds
+
+
+def retry_after_seconds(response, message):
+    wait = response.headers.get("retry-after", "")
+    if re.fullmatch(r"\d+(\.\d+)?", wait):
+        return float(wait)
+    found = re.search(r"try again in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?", message, re.I)
+    if found and any(found.groups()):
+        h, m, sec = (float(x or 0) for x in found.groups())
+        return h * 3600 + m * 60 + sec
+    return None
+
+
+def limit_kind(message):
+    found = re.search(r"\((TPM|TPD|RPM|RPD|ASH|ASD)\)", message)
+    if found:
+        return found.group(1)
+    for phrase, kind in (("tokens per minute", "TPM"), ("tokens per day", "TPD"),
+                         ("requests per minute", "RPM"), ("requests per day", "RPD")):
+        if phrase in message.lower():
+            return kind
+    return ""
+
+
+def short_rate_limit_wait(response):
+    """Retry one rejected request only for a named minute limit with a short wait."""
+    try:
+        message = str((json.loads(response.read()).get("error") or {}).get("message") or "")
+    except Exception:
+        return None
+    seconds = retry_after_seconds(response, message)
+    if limit_kind(message) in {"TPM", "RPM"} and seconds is not None and 0 <= seconds <= 10:
+        return seconds + 0.25
+    return None
+
+
 class RequestTooLarge(Exception):
     """The provider refused one request as bigger than the account's per-minute token budget (nothing was processed)."""
     def __init__(self, text, limit, requested):
@@ -33,13 +73,8 @@ def rate_limit_text(response):
         message = str((json.loads(response.read()).get("error") or {}).get("message") or "")
     except Exception:
         message = ""
-    kind = re.search(r"\((TPM|TPD|RPM|RPD|ASH|ASD)\)", message)
-    kind = kind.group(1) if kind else ""
-    wait = response.headers.get("retry-after", "")
-    seconds = float(wait) if re.fullmatch(r"\d+(\.\d+)?", wait) else None
-    if seconds is None and (found := re.search(r"try again in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?", message)) and any(found.groups()):
-        h, m, sec = (float(x or 0) for x in found.groups())
-        seconds = h * 3600 + m * 60 + sec
+    kind = limit_kind(message)
+    seconds = retry_after_seconds(response, message)
     numbers = {name.lower(): int(value) for name, value in re.findall(r"\b(Limit|Used|Requested)\W{0,3}(\d{1,9})\b", message)}
     if not numbers.get("limit") and (header := response.headers.get("x-ratelimit-limit-tokens", "")).isdigit():
         numbers["limit"] = int(header)
@@ -85,7 +120,7 @@ def configured(settings):
                 and not url.username and not url.password and not url.query and not url.fragment)
 
 
-def generate_summary(settings, sources, *, draft_type=SummaryDraft, instructions=None, format_name="node_summary", extra_input=None, max_output_tokens=None, _retried=False):
+def generate_summary(settings, sources, *, draft_type=SummaryDraft, instructions=None, format_name="node_summary", extra_input=None, max_output_tokens=None, _retried=False, _deadline=None, _rate_retried=False):
     if not configured(settings):
         raise GenerationError("Chưa cấu hình API tóm tắt ở backend.")
     payload = {
@@ -110,14 +145,23 @@ def generate_summary(settings, sources, *, draft_type=SummaryDraft, instructions
     if len(body_json) > 512000:
         raise GenerationError("Nội dung gửi API quá lớn. Hãy chọn mục con nhỏ hơn.")
     try:
-        deadline = time.monotonic() + settings.summary_timeout_seconds
+        # The one permitted size adjustment shares the original time budget.
+        deadline = _deadline if _deadline is not None else time.monotonic() + settings.summary_timeout_seconds
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise GenerationError("API tóm tắt quá thời gian chờ; chưa lưu kết quả. Hãy thử lại với mục nhỏ hơn.")
         # Binding an IPv4 local address makes the client connect over IPv4 only.
         network = {"transport": httpx.HTTPTransport(local_address="0.0.0.0")} if settings.summary_ipv4_only else {}
-        with httpx.Client(timeout=settings.summary_timeout_seconds, follow_redirects=False, **network) as client:
+        with httpx.Client(timeout=httpx.Timeout(remaining, connect=min(10, remaining)), follow_redirects=False, **network) as client:
             with client.stream("POST", settings.summary_base_url.rstrip("/")+"/responses",
                     headers={"Authorization":"Bearer "+settings.summary_credential.get_secret_value(), "Content-Type":"application/json"}, content=body_json) as response:
                 if response.status_code != 200:
                     if response.status_code in {413, 429}:
+                        if response.status_code == 429 and not _rate_retried:
+                            wait = short_rate_limit_wait(response)
+                            if wait is not None and time.monotonic() + wait + 1 < deadline:
+                                # Leave the response/client context before sleeping and retrying.
+                                raise _ShortRateRetry(wait)
                         try:
                             raise GenerationError(rate_limit_text(response))
                         except RequestTooLarge as too_large:
@@ -134,9 +178,15 @@ def generate_summary(settings, sources, *, draft_type=SummaryDraft, instructions
                     code = ""
                     try:
                         error = json.loads(response.read()).get("error") or {}
-                        code = str(error.get("code") or error.get("type") or "")[:60]
+                        candidate = str(error.get("code") or error.get("type") or "")
+                        code = candidate if re.fullmatch(r"[A-Za-z0-9_]{1,60}", candidate) else ""
                     except Exception:
                         pass
+                    if code == "json_validate_failed":
+                        raise GenerationError("API tóm tắt không tạo được JSON đúng cấu trúc (HTTP 400, json_validate_failed). "
+                                              "Chưa lưu kết quả; hãy thử lại với mục nhỏ hơn.")
+                    if response.status_code in {408, 504}:
+                        raise GenerationError(f"Dịch vụ AI hết thời gian xử lý (HTTP {response.status_code}); chưa lưu kết quả. Hãy thử lại sau.")
                     raise GenerationError(f"API tóm tắt chưa trả kết quả (HTTP {response.status_code}{', ' + code if code else ''}). "
                                           "Kiểm tra cấu hình hoặc hạn mức rồi thử lại.")
                 body = bytearray()
@@ -165,7 +215,15 @@ def generate_summary(settings, sources, *, draft_type=SummaryDraft, instructions
         return draft, dict(response_model=data["model"], response_id=data["id"], **tokens)
     except _Retry as retry:
         return generate_summary(settings, sources, draft_type=draft_type, instructions=instructions, format_name=format_name,
-                                extra_input=extra_input, max_output_tokens=retry.tokens, _retried=True)
+                                extra_input=extra_input, max_output_tokens=retry.tokens, _retried=True, _deadline=deadline,
+                                _rate_retried=_rate_retried)
+    except _ShortRateRetry as retry:
+        time.sleep(retry.seconds)
+        return generate_summary(settings, sources, draft_type=draft_type, instructions=instructions, format_name=format_name,
+                                extra_input=extra_input, max_output_tokens=max_output_tokens, _retried=_retried,
+                                _deadline=deadline, _rate_retried=True)
+    except httpx.TimeoutException:
+        raise GenerationError("API tóm tắt quá thời gian chờ; chưa lưu kết quả. Hãy thử lại với mục nhỏ hơn.") from None
     except httpx.HTTPError:
         raise GenerationError("Không kết nối được API tóm tắt. Chưa lưu kết quả; bạn có thể thử lại.") from None
     except (ValueError, TypeError, KeyError, AttributeError):

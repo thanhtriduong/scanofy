@@ -83,7 +83,8 @@ and limits. No new migration or model invocation is needed for chunk preparation
 
 [Node summaries](../docs/NODE_SUMMARIES.md) use an opt-in OpenAI Responses adapter
 with source-validated quotations, versioned cache and history. Configure the
-`SUMMARY_*` settings in `.env.example`; no live provider has been verified yet.
+`SUMMARY_*` settings in `.env.example`; see [Qwen setup and quota diagnosis](../docs/QWEN_API.md)
+for the current Groq configuration and live smoke checks.
 No additional migration is required.
 
 ## MinerU Integration

@@ -59,6 +59,9 @@ async def test_learning_roundtrip_cache_citations_export_and_scope(client, db_se
     if kind != "translation":
         assert (await client.post(base + "/learning/build", json={**payload, "kind":kind, "target_language":"vi"})).json() == data
     assert len(calls) == 1 and calls[0]["store"] is False
+    if kind in {"multiple_choice", "essay", "flashcards"}:
+        item_schema = calls[0]["text"]["format"]["schema"]["properties"]["items"]
+        assert item_schema["minItems"] == item_schema["maxItems"] == 3
     assert (await client.get(base + "/learning")).json()["features"] == [data]
     assert (await client.get(f"/documents/{doc.id}/learning/{data['id']}")).json() == data
     exported = await client.get(f"/documents/{doc.id}/learning/{data['id']}/export")
